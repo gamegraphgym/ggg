@@ -1,17 +1,17 @@
 # Known failures of solver_check.buechi.attractor.regions: games expected to fail until the bug is fixed.
 # Remove a game from this list in the change that makes it pass.
-buchi_test002.gv  # game has dead ends
-buchi_test003.gv  # game has dead ends
-buchi_test004.gv  # game has dead ends
-buchi_test005.gv  # game has dead ends
-buchi_test006.gv  # game has dead ends
-buchi_test007.gv  # game has dead ends
-buchi_test008.gv  # game has dead ends
-buchi_test009.gv  # game has dead ends
-buchi_test018.gv  # game has dead ends
-buchi_test019.gv  # game has dead ends
-buchi_test020.gv  # game has dead ends
-buchi_test021.gv  # game has dead ends
-buchi_test022.gv  # game has dead ends
-buchi_test023.gv  # game has dead ends
-buchi_test024.gv  # game has dead ends
+buechi_test002.gv  # game has dead ends
+buechi_test003.gv  # game has dead ends
+buechi_test004.gv  # game has dead ends
+buechi_test005.gv  # game has dead ends
+buechi_test006.gv  # game has dead ends
+buechi_test007.gv  # game has dead ends
+buechi_test008.gv  # game has dead ends
+buechi_test009.gv  # game has dead ends
+buechi_test018.gv  # game has dead ends
+buechi_test019.gv  # game has dead ends
+buechi_test020.gv  # game has dead ends
+buechi_test021.gv  # game has dead ends
+buechi_test022.gv  # game has dead ends
+buechi_test023.gv  # game has dead ends
+buechi_test024.gv  # game has dead ends

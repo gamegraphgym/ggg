@@ -43,7 +43,7 @@ endif()
 if(TOOLS_BUECHI)
     foreach(aspect regions strategies)
         ggg_add_solver_check(buechi.attractor.${aspect}
-            parity --suite ${GGG_SUITES}/buchi --suite ${GGG_REGRESSIONS}/buechi --aspect ${aspect}
+            parity --suite ${GGG_SUITES}/buechi --suite ${GGG_REGRESSIONS}/buechi --aspect ${aspect}
             --solver $<TARGET_FILE:ggg_buechi_solver_attractor>)
     endforeach()
 endif()

@@ -81,7 +81,7 @@ option(BUILD_TESTING "Build unit tests" OFF)
 # New global switch to enable all tool families at once. When ON it will
 # turn on the per-family TOOLS_* options below so the corresponding
 # subdirectories are configured/built.
-option(TOOLS_ALL "Enable building all CLI tool families (parity, stochastic_discounted, mean_payoff, buchi)" OFF)
+option(TOOLS_ALL "Enable building all CLI tool families (parity, stochastic_discounted, mean_payoff, buechi)" OFF)
 
 
 # Enable testing early if requested
@@ -98,7 +98,7 @@ if(TOOLS_ALL)
     set(TOOLS_PARITY ON CACHE BOOL "Build parity CLI tools from tools/parity" FORCE)
     set(TOOLS_STOCHASTIC_DISCOUNTED ON CACHE BOOL "Build stochastic discounted CLI tools from tools/stochastic_discounted" FORCE)
     set(TOOLS_MEAN_PAYOFF ON CACHE BOOL "Build mean-payoff CLI tools from tools/mean_payoff" FORCE)
-    set(TOOLS_BUECHI ON CACHE BOOL "Build Büchi CLI tools from tools/buchi" FORCE)
+    set(TOOLS_BUECHI ON CACHE BOOL "Build Büchi CLI tools from tools/buechi" FORCE)
 endif()
 
 
@@ -124,10 +124,10 @@ if(TOOLS_MEAN_PAYOFF)
 endif()
 
 # Tools: Büchi-specific CLIs
-option(TOOLS_BUECHI "Build Büchi CLI tools from tools/buchi" OFF)
+option(TOOLS_BUECHI "Build Büchi CLI tools from tools/buechi" OFF)
 if(TOOLS_BUECHI)
     message(STATUS "Building Büchi CLI tools (TOOLS_BUECHI=ON)")
-    add_subdirectory(tools/buchi)
+    add_subdirectory(tools/buechi)
 endif()
 
 # Tests (after the tools, so that solver checks can refer to their targets)
