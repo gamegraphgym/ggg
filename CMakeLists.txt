@@ -89,11 +89,6 @@ if(BUILD_TESTING)
     enable_testing()
 endif()
 
-# Add main tests (after solvers so targets exist)
-if(BUILD_TESTING)
-    add_subdirectory(tests)
-endif()
-
 # Optional: Build tools
 # If TOOLS_ALL is set, enable the per-family options and add the top-level
 # tools directory which contains shared tool helpers.
@@ -133,6 +128,11 @@ option(TOOLS_BUECHI "Build Büchi CLI tools from tools/buchi" OFF)
 if(TOOLS_BUECHI)
     message(STATUS "Building Büchi CLI tools (TOOLS_BUECHI=ON)")
     add_subdirectory(tools/buchi)
+endif()
+
+# Tests (after the tools, so that solver checks can refer to their targets)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
 endif()
 
 # Installation

@@ -8,7 +8,7 @@ Game Graph Gym (GGG) is a C++20 framework, built on the Boost Graph Library, for
 
 ## Build and test
 
-Dependencies: CMake and Boost. The core library needs Graph. The tools also need ProgramOptions, Filesystem and System. The tests also need Test.
+Dependencies: CMake and Boost. The core library needs Graph. The tools also need ProgramOptions, Filesystem and System. The tests also need Test, and the solver checks need Python 3.
 
 ```bash
 # Development build: all tools plus unit tests
@@ -17,6 +17,9 @@ cmake --build build -j$(nproc)
 
 # Run unit tests (single Boost.Test executable registered with ctest)
 cd build && ctest --output-on-failure
+
+# Run only the solver correctness checks (needs Python 3 and the tools)
+cd build && ctest -L solver_check --output-on-failure
 
 # Run a single Boost.Test suite or case (names come from BOOST_AUTO_TEST_SUITE / BOOST_AUTO_TEST_CASE)
 ./build/tests/test_ggg --run_test=ParityGraphTests
@@ -28,8 +31,8 @@ find . -name '*.hpp' -o -name '*.cpp' | xargs clang-format -i
 
 - `BUILD_TESTING` and all `TOOLS_*` options are **OFF** by default. Without them only the header-only interface target is configured, which builds nothing. Each tool family has its own option: `TOOLS_PARITY`, `TOOLS_MEAN_PAYOFF`, `TOOLS_BUECHI` and `TOOLS_STOCHASTIC_DISCOUNTED`. `TOOLS_ALL` turns on all four.
 - Logging is controlled by `-DENABLE_LOGGING=ON|OFF` (ON by default) and `-DLOG_LEVEL=0..5` (0=NONE through 5=TRACE; the default is 5 for Debug and 4 otherwise). Use the macros `LGG_ERROR`, `LGG_WARN`, `LGG_INFO`, `LGG_DEBUG` and `LGG_TRACE` from `libggg/utils/logging.hpp`. Solver binaries take `-v`, `-vv` or `-vvv` to show more.
-- CI (`.github/workflows/ci.yml`) has two jobs: a Debug build with tests and coverage, and a separate build with `TOOLS_ALL=ON` and tests off.
-- All binaries are written to `build/bin/`. Example: `./build/bin/ggg_parity_generate -o games -c 20 -v 100`, then `./build/bin/ggg_parity_solver_recursive games/parity_game_0.dot`.
+- CI (`.github/workflows/ci.yml`) has two jobs: a Debug build of the unit tests with coverage, and a Release build with `TOOLS_ALL=ON` that runs the solver checks. `.github/workflows/code-review.yml` runs clang-tidy and clang-format on changed files of a pull request.
+- All binaries are written to `build/bin/`. Example: `./build/bin/ggg_parity_generate -o games -c 20 -vx 100`, then `./build/bin/ggg_parity_solver_recursive games/parity_game_0.dot`.
 
 ## Architecture
 
@@ -64,9 +67,16 @@ Any external executable with this interface can be benchmarked alongside the bui
 **Tests.**
 - `tests/` builds one Boost.Test executable, `test_ggg` (`tests/main.cpp` defines the module). It currently covers graphs and parsing only.
 - New test files must be added to the `add_executable(test_ggg ...)` list in `tests/CMakeLists.txt`.
-- `tests/test-suites/<game>/` holds sample games in DOT format. No CMake or CI target uses them.
+- `tests/test-suites/<game>/` holds sample games in DOT format.
+- `tests/solver_checks/` runs the solver executables on those games (ctest label `solver_check`, registered only for tool families that are built). `check_solvers.py` compares parity and Büchi winning regions with its own reference implementation of Zielonka's algorithm and verifies that strategies are winning; for mean-payoff and stochastic discounted games it checks that the solvers agree. Games that fail a check because of known bugs are listed per check in `tests/solver_checks/known_failures/<check>.txt`. A check fails on any other failing game and on a listed game that now passes, so a fix must remove its games from the list in the same pull request. The checker cannot judge games with dead ends and counts them as failures.
 
-**Naming quirk:** the Büchi game is spelled `buechi` in the library (`include/`, `src/`, namespaces) but `buchi` in `tools/buchi` and `tests/test-suites/buchi`.
+**Known inconsistency, to be fixed:** the Büchi game is spelled `buechi` in the library (`include/`, `src/`, namespaces) but `buchi` in `tools/buchi` and `tests/test-suites/buchi`. Fix it at the source; don't add code that hides the difference.
+
+## Workflow for changes
+
+- One logical change per branch and pull request.
+- After a draft builds and the tests pass, run the `review-change` skill (`.claude/skills/review-change/`). It runs the reviewer agents in `.claude/agents/` in parallel: `minimal-change-reviewer` (scope and readability), `performance-reviewer` (complexity, data structures, measured timings) and `solver-correctness-reviewer` (algorithm, solver checks, counterexample search).
+- Show the user the diff and the consolidated review before committing, and commit only after they approve.
 
 ## Conventions
 
