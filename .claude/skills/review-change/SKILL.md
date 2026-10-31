@@ -14,6 +14,7 @@ Each change is one logical step, developed on its own branch and proposed as its
    - `solver-correctness-reviewer`: when the change touches a solver, `include/libggg/graphs/`, `include/libggg/solutions/`, `include/libggg/strategy/`, the solver wrapper, parsing, or the solver checks.
    - `performance-reviewer`: when the change touches a solver, graph or solution data structures, parsing, or anything on a solver's hot path.
    - Changes to docs, CI or `.claude/` only need the first.
+   - Models are set in each agent's front matter to keep cost proportionate: `minimal-change-reviewer` runs on Haiku, `performance-reviewer` on Sonnet, and `solver-correctness-reviewer` inherits the session's model, since finding counterexamples needs the strongest reasoning. Don't override them per call.
 
 3. **Spawn them in parallel**, in a single message, with the Agent tool. Give each the same brief: the goal statement, the diff range (and any untracked new files) and the repository path. Do not pass along your own assessment of the change or of where problems might be; independent reviews are the point.
 
