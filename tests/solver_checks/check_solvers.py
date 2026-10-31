@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Black-box correctness checks for GGG solver executables.
 
-Runs solver binaries (via their standard CLI, `-f json`) on a directory of games
+Runs solver binaries (via their standard CLI, `-f json`) on one or more directories of games
 and checks the results. Two modes:
 
   parity  Compare winning regions with an independent reference implementation
@@ -37,13 +37,43 @@ sys.setrecursionlimit(100_000)
 # --------------------------------------------------------------------------- I/O
 
 
+def strip_comments(text):
+    """Remove DOT comments (`//...`, `/*...*/`, and lines starting with `#`) outside quoted strings."""
+    out, i, quoted = [], 0, False
+    while i < len(text):
+        c = text[i]
+        if quoted:
+            out.append(c)
+            if c == "\\" and i + 1 < len(text):
+                out.append(text[i + 1])
+                i += 1
+            elif c == '"':
+                quoted = False
+        elif c == '"':
+            quoted = True
+            out.append(c)
+        elif text.startswith("//", i) or (c == "#" and (i == 0 or text[i - 1] == "\n")):
+            i = text.find("\n", i)
+            if i == -1:
+                break
+            continue
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = len(text) if end == -1 else end + 2
+            continue
+        else:
+            out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def parse_dot(path):
     """Parse the simple DOT subset used by the test suites into arrays.
 
     Vertex indices follow Boost's read_graphviz, which numbers vertices in
     lexicographic order of their DOT node ids (v0, v1, v10, ..., v2, ...).
     """
-    text = path.read_text()
+    text = strip_comments(path.read_text())
     nodes = sorted(re.findall(r"^\s*(\w+)\s*\[([^\]]*)\]\s*;", text, re.M))
     node_lines = [line for line in text.splitlines() if "[" in line and "->" not in line]
     if len(node_lines) != len(nodes):
@@ -272,7 +302,7 @@ def check_agree(args, games):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mode", choices=["parity", "agree"])
-    parser.add_argument("--suite", required=True, type=Path, help="directory of games (*.dot, *.gv)")
+    parser.add_argument("--suite", required=True, type=Path, action="append", help="directory of games (*.dot, *.gv); repeatable")
     parser.add_argument("--solver", required=True, action="append", help="solver executable (repeat for 'agree')")
     parser.add_argument("--aspect", choices=["regions", "strategies"], default="regions", help="parity mode only")
     # Solvers print values with 6 decimals, so allow a difference of a few units in the last place.
@@ -281,9 +311,13 @@ def main():
     parser.add_argument("--known-failures", type=Path, help="file listing games expected to fail")
     args = parser.parse_args()
 
-    games = sorted(p for p in args.suite.iterdir() if p.suffix in (".dot", ".gv"))
+    # A missing suite directory counts as empty (regression directories exist only once they hold a game).
+    games = sorted(p for suite in args.suite if suite.is_dir() for p in suite.iterdir() if p.suffix in (".dot", ".gv"))
     if not games:
-        print(f"no games found in {args.suite}", file=sys.stderr)
+        print(f"no games found in {', '.join(map(str, args.suite))}", file=sys.stderr)
+        return 2
+    if len({game.name for game in games}) != len(games):
+        print("game file names must be unique across suites", file=sys.stderr)
         return 2
     if args.mode == "agree" and len(args.solver) < 2:
         print("'agree' needs at least two --solver arguments", file=sys.stderr)

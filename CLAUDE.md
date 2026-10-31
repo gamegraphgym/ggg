@@ -67,7 +67,7 @@ Any external executable with this interface can be benchmarked alongside the bui
 **Tests.**
 - `tests/` builds one Boost.Test executable, `test_ggg` (`tests/main.cpp` defines the module). It currently covers graphs and parsing only.
 - New test files must be added to the `add_executable(test_ggg ...)` list in `tests/CMakeLists.txt`.
-- `tests/test-suites/<game>/` holds sample games in DOT format.
+- `tests/test-suites/<game>/` holds sample games in DOT format; `tests/regressions/<game type>/` holds one minimal game per fixed bug. The solver checks run on both.
 - `tests/solver_checks/` runs the solver executables on those games (ctest label `solver_check`, registered only for tool families that are built). `check_solvers.py` compares parity and Büchi winning regions with its own reference implementation of Zielonka's algorithm and verifies that strategies are winning; for mean-payoff and stochastic discounted games it checks that the solvers agree. Games that fail a check because of known bugs are listed per check in `tests/solver_checks/known_failures/<check>.txt`. A check fails on any other failing game and on a listed game that now passes, so a fix must remove its games from the list in the same pull request. The checker cannot judge games with dead ends and counts them as failures.
 
 **Known inconsistency, to be fixed:** the Büchi game is spelled `buechi` in the library (`include/`, `src/`, namespaces) but `buchi` in `tools/buchi` and `tests/test-suites/buchi`. Fix it at the source; don't add code that hides the difference.
@@ -75,6 +75,7 @@ Any external executable with this interface can be benchmarked alongside the bui
 ## Workflow for changes
 
 - One logical change per branch and pull request.
+- A pull request that fixes a solver bug adds a regression game to `tests/regressions/<game type>/` that fails on `main` and passes with the fix (see `tests/regressions/README.md`).
 - After a draft builds and the tests pass, run the `review-change` skill (`.claude/skills/review-change/`). It runs the reviewer agents in `.claude/agents/` in parallel: `minimal-change-reviewer` (scope and readability), `performance-reviewer` (complexity, data structures, measured timings) and `solver-correctness-reviewer` (algorithm, solver checks, counterexample search).
 - Show the user the diff and the consolidated review before committing, and commit only after they approve.
 
