@@ -11,4 +11,4 @@ Every pull request that fixes a solver bug adds one:
 
 `solver_check.regressions_layout` fails if a file here would not be read (wrong directory name, subdirectory, other extension).
 
-Limitations: for mean-payoff and stochastic discounted games the checks only compare solvers, so a bug that all solvers share can't have a failing game yet; games with dead ends can't pass the parity checks.
+Limitations: mean-payoff regression games are only checked by comparing solvers, so a bug that all solvers share can't have a failing game yet; games with dead ends can't pass the parity checks.
