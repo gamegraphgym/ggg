@@ -126,6 +126,10 @@ RecursiveParitySolution RecursiveParitySolver::solve_internal(const graph::Graph
     }
 
     if (!working_set_.empty()) {
+        // The opponent wins somewhere: the priority player's attractor no longer
+        // describes the result, so build the solution afresh.
+        solution = RecursiveParitySolution{};
+
         auto [opponentAttractor, opponentStrategy] = ggg::graphs::player_utilities::compute_attractor(graph, working_set_, 1 - priority_player);
 
         for (auto vertex : opponentAttractor) {
@@ -134,6 +138,15 @@ RecursiveParitySolution RecursiveParitySolver::solve_internal(const graph::Graph
 
         for (auto [from, to] : opponentStrategy) {
             solution.set_strategy(from, to);
+        }
+
+        // The subgame is a trap for the priority player, so the opponent's winning
+        // strategy there stays winning in the full game.
+        for (auto [subgame_from, subgame_to] : sub_solution.get_strategies()) {
+            const auto from = vertex_mapping_.at(subgame_from);
+            if (working_set_.contains(from)) {
+                solution.set_strategy(from, vertex_mapping_.at(subgame_to));
+            }
         }
 
         if (enable_statistics_) {
