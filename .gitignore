@@ -64,6 +64,7 @@ conan/
 *.temp
 *.dot
 !tests/test-suites/**/*.dot
+!tests/regressions/**/*.dot
 *.pg
 
 # Python cache

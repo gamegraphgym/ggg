@@ -5,7 +5,7 @@ description: Run the independent reviews on a drafted change before it is commit
 
 # Reviewing a drafted change
 
-Each change is one logical step, developed on its own branch and proposed as its own pull request. After the first draft builds and `ctest --output-on-failure` passes, review it as follows.
+Each change is one logical step, developed on its own branch and proposed as its own pull request. A bug fix includes a regression game in `tests/regressions/<game type>/` that fails on `main`. After the first draft builds and `ctest --output-on-failure` passes, review it as follows.
 
 1. **Fix the range to review.** Use the branch's diff against its base, for example `git diff main...HEAD` for committed work, or `git status` plus `git diff HEAD` for uncommitted work (new untracked files do not appear in the diff and must be read directly). Write a one-paragraph statement of the change's *goal* (what problem it solves, which issue), not of your reasoning about it.
 
