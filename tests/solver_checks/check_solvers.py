@@ -21,7 +21,8 @@ a comment) that are expected to fail because of known, not yet fixed bugs. The
 check then fails on any other failing game, and also on a listed game that now
 passes, so that fixed games are removed from the list.
 
-Exit codes: 0 = check passed, 1 = check failed, 2 = harness error.
+Exit codes: 0 = check passed, 1 = check failed, 2 = harness error,
+77 = not applicable (the solver's solution type provides no strategies).
 """
 
 import argparse
@@ -32,6 +33,8 @@ import sys
 from pathlib import Path
 
 sys.setrecursionlimit(100_000)
+
+SKIPPED = 77  # ctest reports this exit code as "skipped" (SKIP_RETURN_CODE)
 
 
 # --------------------------------------------------------------------------- I/O
@@ -241,8 +244,14 @@ def verify_strategy(names, owner, priority, succ, region, strategy, player):
 
 
 def check_parity(args, games):
-    """Return {game file name: [problems]} for the games that fail."""
+    """Return {game file name: [problems]} for the games that fail.
+
+    Return None for the strategies aspect if the solver's solution type provides
+    no strategies (its output has no "strategy" member on any game).
+    """
     failures = {}
+    solved = 0  # games the solver ran on without error
+    without_strategies = []  # games whose output has no "strategy" member
     for game in games:
         names, owner, priority, succ = parse_dot(game)
         n = len(owner)
@@ -254,6 +263,7 @@ def check_parity(args, games):
         if error:
             problems.append(error)
             continue
+        solved += 1
         index = {name: i for i, name in enumerate(names)}
         try:
             regions = by_index(solution["winning_regions"], index)
@@ -271,7 +281,10 @@ def check_parity(args, games):
             if wrong:
                 problems.append(f"{len(wrong)}/{n} vertices assigned the wrong winner (e.g. {names[wrong[0]]})")
         else:
-            moves = {k: v for k, v in solution.get("strategy", {}).items() if v is not None}
+            if "strategy" not in solution:
+                without_strategies.append(game.name)
+                continue
+            moves = {k: v for k, v in solution["strategy"].items() if v is not None}
             try:
                 strategy = {k: index[v] for k, v in by_index(moves, index).items()}
             except KeyError as exc:
@@ -282,7 +295,12 @@ def check_parity(args, games):
                 problem = verify_strategy(names, owner, priority, succ, region, strategy, player)
                 if problem:
                     problems.append(f"player {player} strategy is not winning: {problem}")
-    return {game: problems for game, problems in failures.items() if problems}
+    failures = {game: problems for game, problems in failures.items() if problems}
+    if without_strategies and len(without_strategies) == solved:
+        return None  # the solution type gives no strategies; crashes and dead ends fail the regions check
+    for game in without_strategies:
+        failures[game] = ["output has no strategy, but the solver gives strategies for other games"]
+    return failures
 
 
 def check_agree(args, games):
@@ -340,6 +358,11 @@ def main():
         return 2
 
     failures = check_parity(args, games) if args.mode == "parity" else check_agree(args, games)
+    if failures is None:
+        print("The solver's solution type provides no strategies; nothing to check.")
+        if args.known_failures:
+            print(f"Note: {args.known_failures} is no longer used by this check.")
+        return SKIPPED
     known = set()
     if args.known_failures:
         lines = (line.split("#")[0].strip() for line in args.known_failures.read_text().splitlines())

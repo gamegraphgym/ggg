@@ -20,7 +20,8 @@ function(ggg_add_solver_check name)
     endif()
     add_test(NAME solver_check.${name}
              COMMAND ${Python3_EXECUTABLE} ${GGG_CHECK_SCRIPT} ${ARGN} ${extra_args})
-    set_tests_properties(solver_check.${name} PROPERTIES LABELS solver_check TIMEOUT 1800)
+    # Exit code 77: not applicable (the solver's solution type gives no strategies).
+    set_tests_properties(solver_check.${name} PROPERTIES LABELS solver_check TIMEOUT 1800 SKIP_RETURN_CODE 77)
 endfunction()
 
 # Every regression game must be where the checks below read it.
