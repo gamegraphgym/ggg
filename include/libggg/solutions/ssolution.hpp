@@ -1,6 +1,5 @@
 #pragma once
 
-#include "libggg/solutions/formatting_utils.hpp"
 #include "libggg/solutions/isolution.hpp"
 #include "libggg/strategy/deterministic.hpp"
 #include "libggg/strategy/finite_memory.hpp"
@@ -46,15 +45,6 @@ class SSolution : public virtual ISolution {
     bool has_strategy(Vertex vertex) const { return strategy_.find(vertex) != strategy_.end(); }
     void set_strategy(Vertex vertex, const StrategyType &strategy) { strategy_[vertex] = strategy; }
     const std::map<Vertex, StrategyType> &get_strategies() const { return strategy_; }
-
-    std::string to_json() const {
-        auto member = detail::map_member_json<Vertex>("strategy", strategy_, [](const StrategyType &s) { return ggg::strategy::to_json<GraphType>(s); });
-        return detail::merge_json_members({member});
-    }
-
-    friend std::ostream &operator<<(std::ostream &os, const SSolution<GraphType, StrategyType> &sol) {
-        return detail::stream_map_label(os, "Strategy", sol.strategy_, [](std::ostream &os, const StrategyType &s) -> std::ostream & { return ggg::strategy::to_stream<GraphType>(os, s); });
-    }
 };
 
 } // namespace solutions

@@ -9,8 +9,11 @@
 #include <boost/property_map/transform_value_property_map.hpp>
 #include <iomanip>
 #include <limits>
+#include <map>
+#include <set>
 #include <sstream>
 #include <stdexcept>
+#include <string>
 #include <type_traits>
 
 namespace ggg {
@@ -125,6 +128,28 @@ struct NoDuplicateEdgesValidator {
                 throw GraphValidationError(
                     "Duplicate edge found between vertices '" +
                     graph[source].name + "' and '" + graph[target].name + "'");
+            }
+        }
+    }
+};
+
+/**
+ * @brief Validator that checks that every vertex has a non-empty, unique name
+ *
+ * Names identify vertices in solver output, so they must be unambiguous.
+ */
+struct UniqueNamesValidator {
+    template <typename GraphType>
+    static void validate(const GraphType &graph) {
+        std::set<std::string> seen;
+        const auto [vertices_begin, vertices_end] = boost::vertices(graph);
+        for (const auto &vertex : boost::make_iterator_range(vertices_begin, vertices_end)) {
+            const auto &name = graph[vertex].name;
+            if (name.empty()) {
+                throw GraphValidationError("Vertex " + std::to_string(vertex) + " has no name");
+            }
+            if (!seen.insert(name).second) {
+                throw GraphValidationError("Vertex name '" + name + "' is not unique");
             }
         }
     }
@@ -313,10 +338,18 @@ struct ParseError : public std::runtime_error {
         auto g = std::make_shared<Graph>();                                                            \
         boost::dynamic_properties dp(boost::ignore_other_properties);                                  \
         register_dynamic_properties(dp, *g);                                                           \
+        std::map<Vertex, std::string> node_ids;                                                        \
+        dp.property("__ggg_node_id", boost::make_assoc_property_map(node_ids));                        \
         try {                                                                                          \
-            boost::read_graphviz(in, *g, dp, "node_id");                                               \
+            boost::read_graphviz(in, *g, dp, "__ggg_node_id");                                         \
         } catch (const std::exception &e) {                                                            \
             throw ggg::graphs::ParseError(std::string("DOT parsing error: ") + e.what());              \
+        }                                                                                              \
+        /* Vertices without a name attribute are named by their DOT node id. */                        \
+        for (const auto &[vertex, node_id] : node_ids) {                                               \
+            if ((*g)[vertex].name.empty()) {                                                           \
+                (*g)[vertex].name = node_id;                                                           \
+            }                                                                                          \
         }                                                                                              \
         return g;                                                                                      \
     }                                                                                                  \

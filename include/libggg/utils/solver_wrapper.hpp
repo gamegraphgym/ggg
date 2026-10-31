@@ -3,6 +3,7 @@
 #include "libggg/graphs/graph_utilities.hpp"
 #include "libggg/graphs/validator.hpp"
 #include "libggg/solutions/concepts.hpp"
+#include "libggg/solutions/serialize.hpp"
 #include "libggg/solvers/solver.hpp"
 #include "libggg/utils/logging.hpp"
 #include <boost/graph/adjacency_list.hpp>
@@ -21,12 +22,6 @@ namespace utils {
 template <typename SolverType, typename GraphType>
 concept HasSolveMethod = requires(SolverType solver, const GraphType &graph) {
     solver.solve(graph);
-};
-
-// C++20 concept to detect solutions with generic statistics
-template <typename SolutionType>
-concept HasStatistics = requires(const SolutionType &solution) {
-    { solution.get_statistics() } -> std::convertible_to<std::map<std::string, std::string>>;
 };
 
 /**
@@ -139,62 +134,6 @@ class GameSolverWrapper {
         return ParseResult{std::move(vm), std::move(input_file)};
     }
 
-    /**
-     * @brief Output solution in human-readable format
-     * TODO:instead of printing to stdout, make this return a string representation of the solution
-     * (and put this function somewhere more apropriate)
-     */
-    template <typename SolutionType>
-    static void output_human(const GraphType &graph,
-                             const SolutionType &solution,
-                             double time_to_solve)
-        requires solutions::HasRegions<SolutionType, GraphType> && solutions::HasStrategy<SolutionType, GraphType>
-    {
-        using Vertex = typename boost::graph_traits<GraphType>::vertex_descriptor;
-
-        std::cout << "Time to solve: " << time_to_solve << "ms" << std::endl;
-
-        auto vertices = boost::vertices(graph);
-        for (auto it = vertices.first; it != vertices.second; ++it) {
-            Vertex vertex = *it;
-            std::string vertex_name = graph[vertex].name;
-
-            std::cout << "  " << vertex_name << ": ";
-            if (solution.is_won_by_player0(vertex)) {
-                std::cout << "Player 0";
-            } else if (solution.is_won_by_player1(vertex)) {
-                std::cout << "Player 1";
-            } else {
-                std::cout << "Unknown";
-            }
-
-            auto strategy_vertex = solution.get_strategy(vertex);
-            if (strategy_vertex != boost::graph_traits<GraphType>::null_vertex()) {
-                std::cout << " -> " << graph[strategy_vertex].name;
-            }
-
-            // Print quantitative values if available
-            if constexpr (solutions::HasValueMapping<SolutionType, GraphType>) {
-                if (solution.has_value(vertex)) {
-                    std::cout << " (value: " << solution.get_value(vertex) << ")";
-                }
-            }
-
-            std::cout << std::endl;
-        }
-
-        // Print statistics if available
-        if constexpr (HasStatistics<SolutionType>) {
-            auto stats = solution.get_statistics();
-            if (!stats.empty()) {
-                std::cout << "Statistics:" << std::endl;
-                for (const auto &[key, value] : stats) {
-                    std::cout << "  " << key << ": " << value << std::endl;
-                }
-            }
-        }
-    }
-
   public:
     static int run(int argc, char *argv[], ParserFunc parser_func, ValidatorFunc validator_func) {
         try {
@@ -253,11 +192,12 @@ class GameSolverWrapper {
             } else {
                 if (output_format == "json") {
                     // One struct with time and solution JSON
-                    std::cout << "{\"time\": " << time_to_solve << ", \"solution\": " << solution.to_json() << "}" << std::endl;
+                    std::cout << "{\"time\": " << time_to_solve << ", \"solution\": " << solutions::to_json(*graph, solution) << "}" << std::endl;
                 } else {
-                    // plain: use operator<< on solution with formatted output
+                    // plain: human-readable, vertices identified by name
                     std::cout << "Game solved in " << time_to_solve << " ms." << std::endl;
-                    std::cout << solution << std::endl;
+                    solutions::write_plain(std::cout, *graph, solution);
+                    std::cout << std::endl;
                 }
             }
 

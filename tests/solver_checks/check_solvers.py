@@ -70,18 +70,21 @@ def strip_comments(text):
 def parse_dot(path):
     """Parse the simple DOT subset used by the test suites into arrays.
 
-    Vertex indices follow Boost's read_graphviz, which numbers vertices in
-    lexicographic order of their DOT node ids (v0, v1, v10, ..., v2, ...).
+    Returns (names, owner, priority, succ), indexed by vertex in declaration order.
+    Solvers identify vertices by their `name` attribute.
     """
     text = strip_comments(path.read_text())
-    nodes = sorted(re.findall(r"^\s*(\w+)\s*\[([^\]]*)\]\s*;", text, re.M))
+    nodes = re.findall(r"^\s*(\w+)\s*\[([^\]]*)\]\s*;", text, re.M)
     node_lines = [line for line in text.splitlines() if "[" in line and "->" not in line]
     if len(node_lines) != len(nodes):
         raise ValueError(f"{path.name}: could not parse all vertex declarations")
     index = {node_id: i for i, (node_id, _) in enumerate(nodes)}
-    owner, priority = [], []
-    for _, attrs in nodes:
-        fields = dict(re.findall(r'(\w+)\s*=\s*"?([^",\]]*)"?', attrs))
+    names, owner, priority = [], [], []
+    for node_id, attrs in nodes:
+        fields = {}
+        for key, quoted, bare in re.findall(r'(\w+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^,\]\s]*))', attrs):
+            fields[key] = bare or quoted.replace('\\"', '"')
+        names.append(fields.get("name") or node_id)  # the parser names unnamed vertices by their id
         owner.append(int(fields["player"]))
         priority.append(int(fields["priority"]))
     succ = [[] for _ in nodes]
@@ -89,7 +92,9 @@ def parse_dot(path):
         if src not in index or dst not in index:
             raise ValueError(f"{path.name}: edge {src} -> {dst} uses an undeclared vertex")
         succ[index[src]].append(index[dst])
-    return owner, priority, succ
+    if len(set(names)) != len(names):
+        raise ValueError(f"{path.name}: vertex names are not unique")
+    return names, owner, priority, succ
 
 
 def run_solver(binary, game, timeout):
@@ -109,8 +114,9 @@ def run_solver(binary, game, timeout):
     return solution, None
 
 
-def int_keys(mapping):
-    return {int(k): v for k, v in mapping.items()}
+def by_index(mapping, index):
+    """Translate a {vertex name: value} map to {vertex index: value} using {name: index}."""
+    return {index[k]: v for k, v in mapping.items()}
 
 
 # ------------------------------------------------------------ reference solver
@@ -200,7 +206,7 @@ def sccs(vertices, edges):
     return result
 
 
-def verify_strategy(owner, priority, succ, region, strategy, player):
+def verify_strategy(names, owner, priority, succ, region, strategy, player):
     """Check that `strategy` wins for `player` from every vertex in `region`.
 
     Returns None if it does, else a description of the first problem found.
@@ -209,13 +215,13 @@ def verify_strategy(owner, priority, succ, region, strategy, player):
         if owner[v] == player:
             t = strategy.get(v)
             if t is None:
-                return f"v{v}: no strategy given"
+                return f"{names[v]}: no strategy given"
             if t not in succ[v]:
-                return f"v{v}: strategy move to v{t} is not an edge"
+                return f"{names[v]}: strategy move to {names[t]} is not an edge"
             if t not in region:
-                return f"v{v}: strategy leaves the winning region"
+                return f"{names[v]}: strategy leaves the winning region"
         elif any(t not in region for t in succ[v]):
-            return f"v{v}: opponent can leave the winning region"
+            return f"{names[v]}: opponent can leave the winning region"
 
     def moves(v):
         return [strategy[v]] if owner[v] == player else succ[v]
@@ -227,7 +233,7 @@ def verify_strategy(owner, priority, succ, region, strategy, player):
         for comp in sccs(sorted(sub), lambda v: [w for w in moves(v) if w in sub]):
             is_cycle = len(comp) > 1 or comp[0] in moves(comp[0])
             if is_cycle and any(priority[v] == d for v in comp):
-                return f"opponent can force a cycle with maximal priority {d} (through v{comp[0]})"
+                return f"opponent can force a cycle with maximal priority {d} (through {names[comp[0]]})"
     return None
 
 
@@ -238,7 +244,7 @@ def check_parity(args, games):
     """Return {game file name: [problems]} for the games that fail."""
     failures = {}
     for game in games:
-        owner, priority, succ = parse_dot(game)
+        names, owner, priority, succ = parse_dot(game)
         n = len(owner)
         problems = failures.setdefault(game.name, [])
         if any(not s for s in succ):
@@ -248,7 +254,12 @@ def check_parity(args, games):
         if error:
             problems.append(error)
             continue
-        regions = int_keys(solution["winning_regions"])
+        index = {name: i for i, name in enumerate(names)}
+        try:
+            regions = by_index(solution["winning_regions"], index)
+        except KeyError as exc:
+            problems.append(f"output names an unknown vertex {exc}")
+            continue
         if args.aspect == "regions":
             pred = [[] for _ in range(n)]
             for v in range(n):
@@ -258,12 +269,17 @@ def check_parity(args, games):
             expected = {v: 0 for v in w0} | {v: 1 for v in w1}
             wrong = [v for v in range(n) if regions.get(v) != expected[v]]
             if wrong:
-                problems.append(f"{len(wrong)}/{n} vertices assigned the wrong winner (e.g. v{wrong[0]})")
+                problems.append(f"{len(wrong)}/{n} vertices assigned the wrong winner (e.g. {names[wrong[0]]})")
         else:
-            strategy = int_keys(solution.get("strategy", {}))
+            moves = {k: v for k, v in solution.get("strategy", {}).items() if v is not None}
+            try:
+                strategy = {k: index[v] for k, v in by_index(moves, index).items()}
+            except KeyError as exc:
+                problems.append(f"strategy names an unknown vertex {exc}")
+                continue
             for player in (0, 1):
                 region = {v for v, w in regions.items() if w == player}
-                problem = verify_strategy(owner, priority, succ, region, strategy, player)
+                problem = verify_strategy(names, owner, priority, succ, region, strategy, player)
                 if problem:
                     problems.append(f"player {player} strategy is not winning: {problem}")
     return {game: problems for game, problems in failures.items() if problems}

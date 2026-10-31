@@ -1,6 +1,5 @@
 #pragma once
 
-#include "libggg/solutions/formatting_utils.hpp"
 #include "libggg/solutions/isolution.hpp"
 #include <boost/graph/graph_traits.hpp>
 #include <map>
@@ -43,15 +42,6 @@ class RSolution : public virtual ISolution {
     }
     void set_winning_player(Vertex vertex, int player) { winning_regions_[vertex] = player; }
     const std::map<Vertex, int> &get_winning_regions() const { return winning_regions_; }
-
-    std::string to_json() const {
-        auto member = detail::map_member_json<Vertex>("winning_regions", winning_regions_, [](int player) { return std::to_string(player); });
-        return detail::merge_json_members({member});
-    }
-
-    friend std::ostream &operator<<(std::ostream &os, const RSolution<GraphType> &sol) {
-        return detail::stream_map_label(os, "Winning regions", sol.winning_regions_, [](std::ostream &os, int player) -> std::ostream & { os << player; return os; });
-    }
 };
 
 } // namespace solutions

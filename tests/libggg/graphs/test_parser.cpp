@@ -70,9 +70,9 @@ digraph TestGraph {
             continue;
         }
 
-        // This should be v3 with default values
+        // This should be v3: named by its DOT node id, other properties default
         found_v3 = true;
-        BOOST_CHECK_EQUAL((*graph)[v].name, "");
+        BOOST_CHECK_EQUAL((*graph)[v].name, "v3");
         BOOST_CHECK_EQUAL((*graph)[v].player, -1);
         BOOST_CHECK_EQUAL((*graph)[v].priority, -1);
         BOOST_TEST_MESSAGE("Found auto-created v3 with default values");
