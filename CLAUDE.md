@@ -78,10 +78,12 @@ Any external executable with this interface can be benchmarked alongside the bui
 - A pull request that fixes a solver bug adds a regression game to `tests/regressions/<game type>/` that fails on `main` and passes with the fix (see `tests/regressions/README.md`).
 - After a draft builds and the tests pass, run the `review-change` skill (`.claude/skills/review-change/`). It runs the reviewer agents in `.claude/agents/` in parallel: `minimal-change-reviewer` (scope and readability), `performance-reviewer` (complexity, data structures, measured timings) and `solver-correctness-reviewer` (algorithm, solver checks, counterexample search).
 - Show the user the diff and the consolidated review before committing, and commit only after they approve.
+- Keep issues, pull requests, reviews and reports short and scannable: make the case in a few lines, no walls of text.
+- Each pull request is one small commit with only the necessary changes: rework it by amending and force-pushing, not by adding fix-up commits. Its description states what was wrong, why, how it is fixed, and the evidence.
 
 ## Conventions
 
-These come from `.github/copilot-instructions.md` and `docs/developing.md`. Note that some build flags and method names in `copilot-instructions.md` are out of date: it says `BUILD_ALL_SOLVERS` where the option is now `TOOLS_ALL`, and `getName` where the method is now `get_name`.
+- **Design principle:** data structures and procedures are generic, not tied to individual game types. Fix or improve a game type through the shared machinery (graphs, attractors, solutions); don't special-case or optimise a single game type.
 
 - Use the Boost Graph Library idioms:
   - Destructure ranges: `const auto [b, e] = boost::vertices(g);`
@@ -94,4 +96,4 @@ These come from `.github/copilot-instructions.md` and `docs/developing.md`. Note
 - In any `CMakeLists.txt` that uses Boost, set `cmake_policy(SET CMP0167 NEW)` before `find_package(Boost ...)`.
 - Give public APIs Doxygen comments. For solvers, document the time and space complexity.
 - The API is a work in progress. Never add backwards-compatibility shims or legacy wrappers; update the callers directly instead.
-- Code must comply with `.clang-format` and `.clang-tidy`.
+- Code must comply with `.clang-format` and `.clang-tidy`. CI checks changed files with version 21 (`.github/workflows/code-review.yml`); older clang-format versions format differently, so check locally with the same version (`pip install clang-format==21.1.8`) before pushing.
