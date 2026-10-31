@@ -70,8 +70,6 @@ Any external executable with this interface can be benchmarked alongside the bui
 - `tests/test-suites/<game>/` holds sample games in DOT format; `tests/regressions/<game type>/` holds one minimal game per fixed bug. The solver checks run on both.
 - `tests/solver_checks/` runs the solver executables on those games (ctest label `solver_check`, registered only for tool families that are built). `check_solvers.py` compares parity and Büchi winning regions with its own reference implementation of Zielonka's algorithm and verifies that strategies are winning; for mean-payoff and stochastic discounted games it checks that the solvers agree. Games that fail a check because of known bugs are listed per check in `tests/solver_checks/known_failures/<check>.txt`. A check fails on any other failing game and on a listed game that now passes, so a fix must remove its games from the list in the same pull request. The checker cannot judge games with dead ends and counts them as failures.
 
-**Known inconsistency, to be fixed:** the Büchi game is spelled `buechi` in the library (`include/`, `src/`, namespaces) but `buchi` in `tools/buchi` and `tests/test-suites/buchi`. Fix it at the source; don't add code that hides the difference.
-
 ## Workflow for changes
 
 - One logical change per branch and pull request.

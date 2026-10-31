@@ -28,7 +28,7 @@ ggg::solutions::RSSolution<ggg::parity::graph::Graph> AttractorSolver::solve(con
 
     const auto [vertices_begin, vertices_end] = boost::vertices(graph);
     std::set<ggg::parity::graph::Vertex> current_active(vertices_begin, vertices_end);
-    const auto target_vertices = get_buchi_accepting_vertices(graph);
+    const auto target_vertices = get_buechi_accepting_vertices(graph);
 
     LGG_TRACE("Found ", target_vertices.size(), " Buechi accepting vertices (priority 1)");
 
@@ -179,7 +179,7 @@ std::set<ggg::parity::graph::Vertex> AttractorSolver::compute_attractor(const gg
     return attractor;
 }
 
-bool AttractorSolver::validate_buchi_game(const ggg::parity::graph::Graph &graph) const {
+bool AttractorSolver::validate_buechi_game(const ggg::parity::graph::Graph &graph) const {
     const auto [vertices_begin, vertices_end] = boost::vertices(graph);
     return std::all_of(vertices_begin, vertices_end, [&graph](const auto &curr_vertex) {
         int priority = graph[curr_vertex].priority;
@@ -187,7 +187,7 @@ bool AttractorSolver::validate_buchi_game(const ggg::parity::graph::Graph &graph
     });
 }
 
-std::set<ggg::parity::graph::Vertex> AttractorSolver::get_buchi_accepting_vertices(const ggg::parity::graph::Graph &graph) const {
+std::set<ggg::parity::graph::Vertex> AttractorSolver::get_buechi_accepting_vertices(const ggg::parity::graph::Graph &graph) const {
     auto vertices_vector = graphs::priority_utilities::get_vertices_with_priority(graph, 1);
     return std::set<ggg::parity::graph::Vertex>(vertices_vector.begin(), vertices_vector.end());
 }
