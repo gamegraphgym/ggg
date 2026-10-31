@@ -1,0 +1,11 @@
+// Player 0 wins every vertex and must move v0 -> v1. Was: v0 -> v0, looping on accepting v0 forever (player 1 wins that play).
+digraph G {
+v0 [name="v0", player=0, priority=1];
+v1 [name="v1", player=0, priority=0];
+v2 [name="v2", player=1, priority=1];
+v0->v1;
+v0->v0;
+v1->v2;
+v1->v1;
+v2->v1;
+}

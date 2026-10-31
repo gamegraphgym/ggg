@@ -5,6 +5,7 @@
 #include <boost/graph/adjacency_list.hpp>
 #include <boost/graph/graph_traits.hpp>
 #include <algorithm>
+#include <cassert>
 #include <map>
 #include <queue>
 #include <set>
@@ -89,6 +90,9 @@ struct PlayerValidator {
  * @param graph  The game graph.
  * @param target Seed set of vertices to attract to; included in the result.
  * @param player The player whose attractor is computed (0 or 1).
+ * @param subgame The attractor is computed in the subgame induced by these
+ *        vertices: other vertices and edges into them are ignored. nullptr
+ *        (the default) means the whole graph. @p target must lie within it.
  * @return A pair `{attractor, strategy}` where @c attractor is the full
  *         attractor set and @c strategy maps each attracted @p player-owned
  *         vertex to a successor inside the attractor.
@@ -99,8 +103,11 @@ inline std::pair<std::set<typename boost::graph_traits<GraphType>::vertex_descri
                           typename boost::graph_traits<GraphType>::vertex_descriptor>>
 compute_attractor(const GraphType &graph,
                   const std::set<typename boost::graph_traits<GraphType>::vertex_descriptor> &target,
-                  int player) {
+                  int player,
+                  const std::set<typename boost::graph_traits<GraphType>::vertex_descriptor> *subgame = nullptr) {
     using VertexDescriptor = typename boost::graph_traits<GraphType>::vertex_descriptor;
+    const auto in_subgame = [subgame](VertexDescriptor v) { return subgame == nullptr || subgame->count(v) > 0; };
+    assert(std::all_of(target.begin(), target.end(), in_subgame));
 
     std::set<VertexDescriptor> attractor = target;
     std::map<VertexDescriptor, VertexDescriptor> strategy;
@@ -119,7 +126,7 @@ compute_attractor(const GraphType &graph,
         for (auto edge_it = in_edges_begin; edge_it != in_edges_end; ++edge_it) {
             const auto predecessor = boost::source(*edge_it, graph);
 
-            if (attractor.count(predecessor)) {
+            if (attractor.count(predecessor) || !in_subgame(predecessor)) {
                 continue;
             }
 
@@ -130,11 +137,12 @@ compute_attractor(const GraphType &graph,
                 should_add = true;
                 strategy[predecessor] = current;
             } else {
-                // Opponent vertex: attracted only when every successor is
-                // already in the attractor (no escape route).
+                // Opponent vertex: attracted only when every successor in the
+                // subgame is already in the attractor (no escape route).
                 const auto [out_edges_begin, out_edges_end] = boost::out_edges(predecessor, graph);
                 const auto all_to_attractor = std::all_of(out_edges_begin, out_edges_end, [&](const auto &edge) {
-                    return attractor.count(boost::target(edge, graph));
+                    const auto successor = boost::target(edge, graph);
+                    return !in_subgame(successor) || attractor.count(successor);
                 });
 
                 if (all_to_attractor && boost::out_degree(predecessor, graph) > 0) {

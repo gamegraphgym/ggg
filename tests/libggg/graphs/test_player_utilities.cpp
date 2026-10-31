@@ -134,6 +134,32 @@ BOOST_AUTO_TEST_CASE(TestComputeAttractorSimple) {
     BOOST_CHECK_EQUAL(strategy[v2], v3); // Player 1 forced to go to v3
 }
 
+BOOST_AUTO_TEST_CASE(ComputeAttractorInSubgame) {
+    // v2 (player 1) escapes to v4, which is outside the subgame; within the
+    // subgame its only successor is the target, so it is attracted there.
+    // v1 (player 0) is outside the subgame and must not be attracted.
+    TestPlayerGraph graph;
+    TestPlayerVertex v1 = add_vertex(graph, "v1", 0, 1.0);
+    TestPlayerVertex v2 = add_vertex(graph, "v2", 1, 2.0);
+    TestPlayerVertex v3 = add_vertex(graph, "v3", 0, 3.0);
+    TestPlayerVertex v4 = add_vertex(graph, "v4", 0, 4.0);
+    add_edge(graph, v1, v3, "e1");
+    add_edge(graph, v2, v3, "e2");
+    add_edge(graph, v2, v4, "e3");
+
+    const std::set<TestPlayerVertex> target = {v3};
+    const std::set<TestPlayerVertex> subgame = {v2, v3};
+
+    auto [whole, whole_strategy] = compute_attractor(graph, target, 0);
+    BOOST_CHECK(whole.count(v1));
+    BOOST_CHECK(!whole.count(v2)); // v2 can escape to v4 in the whole graph
+
+    auto [restricted, restricted_strategy] = compute_attractor(graph, target, 0, &subgame);
+    BOOST_CHECK(!restricted.count(v1)); // outside the subgame
+    BOOST_CHECK(restricted.count(v2));  // its escape v4 is outside the subgame
+    BOOST_CHECK(restricted.count(v3));
+}
+
 BOOST_AUTO_TEST_CASE(TestComputeAttractorOpponentForced) {
     // Create a graph where opponent vertex is forced into attractor
     TestPlayerGraph graph;
