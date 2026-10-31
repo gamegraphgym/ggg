@@ -1,45 +1,50 @@
 #pragma once
 
+#include "libggg/strategy/deterministic.hpp"
 #include <boost/graph/graph_traits.hpp>
 #include <ostream>
-#include <sstream>
-#include <string>
 #include <utility>
 #include <vector>
 
 namespace ggg {
 namespace strategy {
 
+/// Mixing (randomised) strategy: successors with their probabilities.
 template <typename GraphType>
 using MixingStrategy = std::vector<std::pair<typename boost::graph_traits<GraphType>::vertex_descriptor, double>>;
 
+/// Write as `[{"succ": "<name>", "prob": <p>}, ...]`.
 template <typename GraphType>
-inline std::string to_json(const MixingStrategy<GraphType> &m) {
-    std::ostringstream oss;
-    oss << '[';
-    bool first = true;
-    for (const auto &pr : m) {
-        if (!first)
-            oss << ',';
-        first = false;
-        oss << "{" << "\"succ\":" << static_cast<std::size_t>(pr.first) << ",\"prob\":" << pr.second << '}';
-    }
-    oss << ']';
-    return oss.str();
-}
-
-template <typename GraphType>
-inline std::ostream &to_stream(std::ostream &os, const MixingStrategy<GraphType> &m) {
+void write_json(std::ostream &os, const GraphType &graph, const MixingStrategy<GraphType> &m) {
     os << '[';
     bool first = true;
-    for (const auto &pr : m) {
-        if (!first)
+    for (const auto &[succ, prob] : m) {
+        if (!first) {
             os << ',';
+        }
         first = false;
-        os << '(' << static_cast<std::size_t>(pr.first) << '@' << pr.second << ')';
+        os << "{\"succ\":";
+        write_json<GraphType>(os, graph, succ);
+        os << ",\"prob\":" << prob << '}';
     }
     os << ']';
-    return os;
+}
+
+/// Write as `[(<name>@<p>),...]`.
+template <typename GraphType>
+void write_plain(std::ostream &os, const GraphType &graph, const MixingStrategy<GraphType> &m) {
+    os << '[';
+    bool first = true;
+    for (const auto &[succ, prob] : m) {
+        if (!first) {
+            os << ',';
+        }
+        first = false;
+        os << '(';
+        write_plain<GraphType>(os, graph, succ);
+        os << '@' << prob << ')';
+    }
+    os << ']';
 }
 
 } // namespace strategy

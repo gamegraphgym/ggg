@@ -20,31 +20,7 @@ class ISolution {
      * @brief Default constructor. Initializes as unsolved.
      */
     ISolution() : winner(-1) {}
-
-    // Defaulted special member functions are sufficient.
-
-    // No solved-state tracking.
-
-    /**
-     * @brief Serializes the solution to a JSON string.
-     * @return JSON representation of the solution.
-     */
-    std::string to_json() const { return std::string("{") + "\"winner\":" + std::to_string(winner) + '}'; }
 };
-
-/**
- * @brief Stream insertion operator for ISolution.
- *
- * Outputs a human-readable description of the solution's winner state.
- *
- * @param os Output stream.
- * @param sol ISolution instance.
- * @return Reference to the output stream.
- */
-inline std::ostream &operator<<(std::ostream &os, const ISolution &sol) {
-    os << "Winner: " << sol.winner;
-    return os;
-}
 
 } // namespace solutions
 } // namespace ggg

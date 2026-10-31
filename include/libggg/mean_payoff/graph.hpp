@@ -27,6 +27,7 @@ DEFINE_GAME_GRAPH(MEAN_PAYOFF_VERTEX_FIELDS, MEAN_PAYOFF_EDGE_FIELDS, MEAN_PAYOF
 // Standard validators for mean-payoff graphs
 using graphs::NoDuplicateEdgesValidator;
 using graphs::OutDegreeValidator;
+using graphs::UniqueNamesValidator;
 using graphs::player_utilities::PlayerValidator;
 
 /**
@@ -41,7 +42,8 @@ using StandardValidator = graphs::CompositeValidator<
     Graph,
     PlayerValidator<0, 1>,
     OutDegreeValidator<1>,
-    NoDuplicateEdgesValidator>;
+    NoDuplicateEdgesValidator,
+    UniqueNamesValidator>;
 
 } // namespace graph
 } // namespace mean_payoff

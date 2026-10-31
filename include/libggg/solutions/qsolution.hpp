@@ -1,6 +1,5 @@
 #pragma once
 
-#include "libggg/solutions/formatting_utils.hpp"
 #include "libggg/solutions/isolution.hpp"
 #include <boost/graph/graph_traits.hpp>
 #include <map>
@@ -37,15 +36,6 @@ class QSolution : public virtual ISolution {
     bool has_value(Vertex vertex) const { return values_.find(vertex) != values_.end(); }
     void set_value(Vertex vertex, const ValueType &value) { values_[vertex] = value; }
     const std::map<Vertex, ValueType> &get_values() const { return values_; }
-
-    std::string to_json() const {
-        auto member = detail::map_member_json<Vertex>("values", values_, [](const ValueType &v) { return std::to_string(v); });
-        return detail::merge_json_members({member});
-    }
-
-    friend std::ostream &operator<<(std::ostream &os, const QSolution<GraphType, ValueType> &sol) {
-        return detail::stream_map_label(os, "Values", sol.values_, [](std::ostream &os, const ValueType &v) -> std::ostream & { os << v; return os; });
-    }
 };
 
 } // namespace solutions

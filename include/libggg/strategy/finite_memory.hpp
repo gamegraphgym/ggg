@@ -1,28 +1,31 @@
 #pragma once
 
+#include "libggg/strategy/deterministic.hpp"
 #include <boost/graph/graph_traits.hpp>
 #include <ostream>
-#include <sstream>
-#include <string>
 #include <utility>
 
 namespace ggg {
 namespace strategy {
 
+/// Finite-memory strategy: the chosen successor and the next memory state.
 template <typename GraphType>
 using FiniteMemoryStrategy = std::pair<typename boost::graph_traits<GraphType>::vertex_descriptor, int>;
 
+/// Write as `{"move": "<successor name>", "memory": <state>}`.
 template <typename GraphType>
-inline std::string to_json(const FiniteMemoryStrategy<GraphType> &fm) {
-    std::ostringstream oss;
-    oss << "{" << "\"move\":" << static_cast<std::size_t>(fm.first) << ",\"memory\":" << fm.second << '}';
-    return oss.str();
+void write_json(std::ostream &os, const GraphType &graph, const FiniteMemoryStrategy<GraphType> &fm) {
+    os << "{\"move\":";
+    write_json<GraphType>(os, graph, fm.first);
+    os << ",\"memory\":" << fm.second << '}';
 }
 
+/// Write as `(<successor name>,<state>)`.
 template <typename GraphType>
-inline std::ostream &to_stream(std::ostream &os, const FiniteMemoryStrategy<GraphType> &fm) {
-    os << '(' << static_cast<std::size_t>(fm.first) << ',' << fm.second << ')';
-    return os;
+void write_plain(std::ostream &os, const GraphType &graph, const FiniteMemoryStrategy<GraphType> &fm) {
+    os << '(';
+    write_plain<GraphType>(os, graph, fm.first);
+    os << ',' << fm.second << ')';
 }
 
 } // namespace strategy

@@ -91,6 +91,7 @@ struct CycleValidator {
 // Standard validators for stochastic discounted graphs
 using graphs::NoDuplicateEdgesValidator;
 using graphs::OutDegreeValidator;
+using graphs::UniqueNamesValidator;
 using graphs::discount_utilities::DiscountValidator;
 using graphs::player_utilities::PlayerValidator;
 using graphs::probability_utilities::ProbabilityValidator;
@@ -126,6 +127,7 @@ using StandardValidator = graphs::CompositeValidator<
     OutDegreeValidator<1>,
     FilteredValidator,
     NoDuplicateEdgesValidator,
+    UniqueNamesValidator,
     CycleValidator>;
 
 inline double get_min_discount(const Graph &g) {
