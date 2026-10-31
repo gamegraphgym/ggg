@@ -20,4 +20,6 @@ digraph test008 {
     v7 -> v8;
     v4 -> v9;
     v8 -> v1;
+    v1 -> v1;
+    v9 -> v9;
 }
