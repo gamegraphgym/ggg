@@ -1,4 +1,5 @@
 #include "libggg/buechi/solvers/attractor.hpp"
+#include "libggg/parity/parser.hpp"
 #include "libggg/utils/solver_wrapper.hpp"
 
 #include "libggg/graphs/graph_utilities.hpp"
@@ -22,6 +23,6 @@ using BuechiGraphValidator = ggg::graphs::CompositeValidator<
 // Use the unified macro to create a main function for the Buechi solver
 // note that it uses parity graphs
 GGG_GAME_SOLVER_MAIN(ggg::parity::graph::Graph,
-                     ggg::parity::graph::parse_dot,
+                     ggg::parity::graph::parse,
                      BuechiGraphValidator,
                      ggg::buechi::AttractorSolver)

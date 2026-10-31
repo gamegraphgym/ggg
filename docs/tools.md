@@ -31,6 +31,16 @@ digraph ParityGame {
 }
 ```
 
+The parity and Büchi solvers also accept the PGSolver format (standard in benchmark suites, Oink and PGSolver), detected by content:
+`parity <max_id>;`, then one `<id> <priority> <owner> <succ>,<succ>,... ["<name>"];` per vertex. Ids may be sparse; a vertex without a (unique) name is named by its id.
+
+```
+parity 2;
+0 2 0 1;
+1 1 1 2 "v1";
+2 0 0 0;
+```
+
 ## Random Game Graph Generators
 
 The executables for randome game graph generators are called `ggg_X_generate`, where `X` identifies the game graph type. For instance, a generator for Parity game graphs is compiled into a binary named `ggg_parity_generate`.

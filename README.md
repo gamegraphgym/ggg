@@ -67,7 +67,7 @@ Solvers follow the naming scheme `ggg_X_solver_Y` where `X` refers to the type o
 ## Included Game Types and their Representations
 
 So far, supported are (two-player, zero-sum, non-stochastic) games with parity, mean-payoff, buechi, and  reachability conditions.  
-Game graphs can be imported from and exported to [Graphviz DOT](https://graphviz.org/doc/info/lang.html) format with custom attributes for vertices and (directed) edges:
+Game graphs can be imported from and exported to [Graphviz DOT](https://graphviz.org/doc/info/lang.html) format with custom attributes for vertices and (directed) edges. The parity and Büchi solvers also read parity games in PGSolver format (detected by content):
 
 - **All Game Graph Types** admit properties `name` (string), `player` (int) on vertices and `label` (string) on edges.
 - **Parity game graphs** add a property `priority` (int) on edges;
