@@ -40,7 +40,7 @@ For instance, benchmark parity game solvers like so:
 
 ```bash
 # Generate 20 parity games with 100 vertices each and store them in directory `./games/`
-./build/bin/ggg_parity_generate -o games -c 20 -v 100
+./build/bin/ggg_parity_generate -o games -c 20 -vx 100
 
 # List available solvers for `parity` games
 ls -1 build/bin/ggg_parity_solver_*

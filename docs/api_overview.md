@@ -271,7 +271,7 @@ GGG_GAME_SOLVER_MAIN(
 
 The macro generates a complete `main()` function that:
 
-1. Parses command-line arguments (supports `--csv`, `--time-only`, `--solver-name`)
+1. Parses command-line arguments (supports `-f plain|json`, `--time-only`, `--solver-name`)
 2. Reads the graph from stdin using the provided parser
 3. Validates the graph using the specified validator
 4. Runs the solver

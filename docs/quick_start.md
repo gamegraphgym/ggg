@@ -35,13 +35,13 @@ After building, try running the basic usage example. All binaries are placed in 
 ```bash
 # Generate some test games (generator executables live in build/bin)
 # Example: parity generator
-./build/bin/ggg_parity_generate -o test_games -n 5 -v 20
+./build/bin/ggg_parity_generate -o test_games -c 5 -vx 20
 
 # Run a solver on the generated games (solver CLIs are in build/bin/)
-./build/bin/ggg_parity_solver_recursive test_games/game_0.dot
+./build/bin/ggg_parity_solver_recursive test_games/parity_game_0.dot
 
 # As above but with debug log on stderr (and moved to log.txt)
-./build/bin/ggg_parity_solver_recursive test_games/game_0.dot -vv 2&> log.txt
+./build/bin/ggg_parity_solver_recursive test_games/parity_game_0.dot -vv 2> log.txt
 ```
 
 ## Using the API in Your Code
