@@ -122,26 +122,6 @@ PriorityPromotionSolver::Solution PriorityPromotionSolver::solve(const Graph &gr
         }
     }
 
-    // Transfer strategies from internal representation to solution
-    // Only set strategies for vertices owned by the same player who wins them
-    const auto [VERTICES_BEGIN2, VERTICES_END2] = boost::vertices(graph);
-    for (auto it = VERTICES_BEGIN2; it != VERTICES_END2; ++it) {
-        Vertex v = *it;
-        // Only set strategy if:
-        // 1. Vertex was solved (disabled)
-        // 2. Vertex has a strategy from the algorithm
-        // 3. Vertex owner matches the winning player
-        if (is_disabled(v) && has_strategy(v)) {
-            int vertex_owner = get_player(v);
-            int winning_player = solution.get_winning_player(v);
-
-            // Only set strategy if the vertex owner is the same as the winning player
-            if (vertex_owner == winning_player) {
-                solution.set_strategy(v, get_strategy(v));
-            }
-        }
-    }
-
     LGG_TRACE("Solved with ", iterations, " iterations");
     LGG_TRACE("Solved with ", totpromos, " promotions");
     LGG_TRACE("Solved with ", doms, " dominions");
@@ -387,8 +367,14 @@ void PriorityPromotionSolver::set_dominion(int priority, Solution &solution) {
         disabled_[v] = true;
     }
 
-    // Step 4: Set strategies from attractor computation
-    // Only set strategies for vertices owned by the winning player
+    // Step 4: Set strategies of the winning player: inside the dominion from the
+    // region, outside it from the attractor computation. Read the region's strategies
+    // now: entries of other vertices may be left over from earlier, reset regions.
+    for (Vertex v : dominion_core) {
+        if (get_player(v) == player && has_strategy(v)) {
+            solution.set_strategy(v, get_strategy(v));
+        }
+    }
     for (const auto &[from, to] : strategy_map) {
         int vertex_owner = get_player(from);
         // PLAYER is the winning player for this dominion
