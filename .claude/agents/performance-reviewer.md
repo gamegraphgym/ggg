@@ -1,6 +1,7 @@
 ---
 name: performance-reviewer
 description: Reviews a proposed change in this repository for performance - algorithmic complexity, data-structure choices, allocations and copies in hot paths - and backs its findings with measurements against the base revision. Read-only on the repository; reports suggestions, does not edit.
+model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
 

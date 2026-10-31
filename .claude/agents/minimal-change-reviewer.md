@@ -1,6 +1,7 @@
 ---
 name: minimal-change-reviewer
 description: Reviews a proposed change in this repository for scope and readability - is it the smallest change that does the job, and is the code easy to follow and consistent with the project's conventions. Read-only; reports suggestions, does not edit.
+model: haiku
 tools: Read, Grep, Glob, Bash
 ---
 
