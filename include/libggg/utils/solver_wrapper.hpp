@@ -46,17 +46,14 @@ class GameSolverWrapper {
         desc.add_options()("help,h", "Show help message");
         // Output format flag: plain (default) or json
         desc.add_options()("format,f", boost::program_options::value<std::string>()->default_value("plain"), "Output format: plain | json (default: plain)");
-        desc.add_options()("time-only,t", "Only output time to solve (in milliseconds)");
+        desc.add_options()("time-only,t", "Only output solve time and, separately, parse time (in milliseconds)");
         desc.add_options()("solver-name", "Output solver name");
         // Do not declare a named --input; we'll treat the first non-option token as input.
 
 #ifdef ENABLE_LOGGING
-#if LOG_LEVEL == 3
+#if LOG_LEVEL >= 3 // below INFO there is nothing for -v to reveal
         desc.add_options()("verbose,v", boost::program_options::value<std::vector<std::string>>()->multitoken()->zero_tokens(),
-                           "Increase verbosity");
-#elif LOG_LEVEL == 5
-        desc.add_options()("verbose,v", boost::program_options::value<std::vector<std::string>>()->multitoken()->zero_tokens(),
-                           "Increase verbosity (can be used multiple times: -v, -vv, or -vvv)");
+                           "Increase verbosity (-v, -vv or -vvv, up to the compiled log level)");
 #endif
 #endif
 
@@ -155,6 +152,12 @@ class GameSolverWrapper {
 
             LGG_INFO("Parsing input from: ", (input_file == "-" ? "stdin" : input_file));
 
+            // Parsing (with validation) and solving are timed separately, in ms truncated to microseconds.
+            const auto elapsed_ms = [](auto since) {
+                const auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - since);
+                return us.count() / 1000.0;
+            };
+            const auto parse_start = std::chrono::steady_clock::now();
             if (input_file == "-") {
                 graph = parser_func(std::cin);
             } else {
@@ -167,6 +170,7 @@ class GameSolverWrapper {
             LGG_DEBUG("Validating graph");
             validator_func(*graph);
             LGG_DEBUG("Graph validation passed");
+            const double time_to_parse = elapsed_ms(parse_start);
 
             // Create solver and measure time
             SolverType solver;
@@ -175,12 +179,9 @@ class GameSolverWrapper {
             static_assert(HasSolveMethod<SolverType, GraphType>,
                           "Solver must have solve() method");
 
-            auto start = std::chrono::high_resolution_clock::now();
+            const auto solve_start = std::chrono::steady_clock::now();
             auto solution = solver.solve(*graph);
-            auto end = std::chrono::high_resolution_clock::now();
-
-            auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-            double time_to_solve = duration.count() / 1000.0;
+            const double time_to_solve = elapsed_ms(solve_start);
 
             LGG_DEBUG("Solver completed in ", time_to_solve, " milliseconds");
 
@@ -189,13 +190,14 @@ class GameSolverWrapper {
             // Output results
             if (vm.count("time-only")) {
                 std::cout << "Time to solve: " << time_to_solve << " ms" << std::endl;
+                std::cout << "Time to parse: " << time_to_parse << " ms" << std::endl;
             } else {
                 if (output_format == "json") {
                     // One struct with time and solution JSON
-                    std::cout << "{\"time\": " << time_to_solve << ", \"solution\": " << solutions::to_json(*graph, solution) << "}" << std::endl;
+                    std::cout << "{\"time\": " << time_to_solve << ", \"parse_time\": " << time_to_parse << ", \"solution\": " << solutions::to_json(*graph, solution) << "}" << std::endl;
                 } else {
                     // plain: human-readable, vertices identified by name
-                    std::cout << "Game solved in " << time_to_solve << " ms." << std::endl;
+                    std::cout << "Game parsed in " << time_to_parse << " ms, solved in " << time_to_solve << " ms." << std::endl;
                     solutions::write_plain(std::cout, *graph, solution);
                     std::cout << std::endl;
                 }

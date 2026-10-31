@@ -30,7 +30,7 @@ find . -name '*.hpp' -o -name '*.cpp' | xargs clang-format -i
 ```
 
 - `BUILD_TESTING` and all `TOOLS_*` options are **OFF** by default. Without them only the header-only interface target is configured, which builds nothing. Each tool family has its own option: `TOOLS_PARITY`, `TOOLS_MEAN_PAYOFF`, `TOOLS_BUECHI` and `TOOLS_STOCHASTIC_DISCOUNTED`. `TOOLS_ALL` turns on all four.
-- Logging is controlled by `-DENABLE_LOGGING=ON|OFF` (ON by default) and `-DLOG_LEVEL=0..5` (0=NONE through 5=TRACE; the default is 5 for Debug and 4 otherwise). Use the macros `LGG_ERROR`, `LGG_WARN`, `LGG_INFO`, `LGG_DEBUG` and `LGG_TRACE` from `libggg/utils/logging.hpp`. Solver binaries take `-v`, `-vv` or `-vvv` to show more.
+- Logging is controlled by `-DENABLE_LOGGING=ON|OFF` (ON by default) and `-DLOG_LEVEL=0..5` (0=NONE through 5=TRACE; the default is 5 for Debug and 2 otherwise). Use the macros `LGG_ERROR`, `LGG_WARN`, `LGG_INFO`, `LGG_DEBUG` and `LGG_TRACE` from `libggg/utils/logging.hpp`. Solver binaries take `-v`, `-vv` or `-vvv` to show more.
 - CI (`.github/workflows/ci.yml`) is one optimised build with assertions enabled (`-O2`, no `NDEBUG`) and `TOOLS_ALL=ON` that runs all of `ctest` (unit tests and solver checks). `.github/workflows/code-review.yml` runs clang-tidy and clang-format on changed files of a pull request. A newer push to a pull request cancels its runs still in progress.
 - All binaries are written to `build/bin/`. Example: `./build/bin/ggg_parity_generate -o games -c 20 -vx 100`, then `./build/bin/ggg_parity_solver_recursive games/parity_game_0.dot`.
 
