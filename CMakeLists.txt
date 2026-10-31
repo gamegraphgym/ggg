@@ -18,10 +18,8 @@ if(NOT DEFINED LOG_LEVEL)
     # Set default log levels based on build type when not explicitly set
     if(CMAKE_BUILD_TYPE STREQUAL "Debug")
         set(LOG_LEVEL "5" CACHE STRING "Default logging level for Debug builds")
-    elseif(CMAKE_BUILD_TYPE STREQUAL "Release")
-        set(LOG_LEVEL "4" CACHE STRING "Default logging level for Release builds")
     else()
-        set(LOG_LEVEL "4" CACHE STRING "Default logging level: 0=NONE, 1=ERROR, 2=WARN, 3=INFO, 4=DEBUG, 5=TRACE")
+        set(LOG_LEVEL "2" CACHE STRING "Default logging level: 0=NONE, 1=ERROR, 2=WARN, 3=INFO, 4=DEBUG, 5=TRACE")
     endif()
 else()
     # User explicitly set LOG_LEVEL, keep their value

@@ -55,9 +55,9 @@ All solver binaries provide a standardized command-line interface:
 
 - `-h, --help`: Show help message and usage synopsis
 - `-f, --format`: Output format; one of `plain` (default) or `json`
-- `--time-only`: Only output timing information
+- `--time-only`: Only output timing information: solve time, then parse-and-validate time, in ms (JSON output has them as `time` and `parse_time`)
 - `--solver-name`: Display solver name and exit
-- `-v`: Increase verbosity (can be used multiple times: `-v`, `-vv`, `-vvv`) when logging is enabled
+- `-v`: Increase verbosity (can be used multiple times: `-v`, `-vv`, `-vvv`), up to the log level compiled in (`-DLOG_LEVEL`; Release builds default to warnings only, so build with `-DLOG_LEVEL=5` for debug output)
 
 The first non-option positional argument is interpreted as the input path (use `-` for stdin). If omitted, the input defaults to `-` (stdin).
 
