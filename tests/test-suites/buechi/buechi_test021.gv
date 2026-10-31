@@ -62,4 +62,8 @@ digraph buechi_test021 {
     v13 -> v15;
     v1 -> v19;
     v7 -> v14;
+    v8 -> v8;
+    v11 -> v11;
+    v14 -> v14;
+    v16 -> v16;
 }

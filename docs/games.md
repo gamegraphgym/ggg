@@ -6,3 +6,18 @@ We've defined data structures and solvers for some common game types:
 - **Parity Games**: Games with parity winning conditions
 - **Mean-Payoff Games**: Games with mean-payoff objectives
 - **Stochastic Discounted Games**: Probabilistic games with discounted payoffs
+
+## Conventions
+
+These hold for every game type and are checked when a game is read (each tool's validator; `StandardValidator` for parity, mean-payoff and stochastic games):
+
+- **No dead ends.** Every vertex has at least one successor; games with dead ends are rejected (exit code 3). To model "a player who cannot move loses", give the vertex a self-loop that the other player wins: in a parity game a priority of the opponent's parity; in a Büchi game priority 1 if the opponent is player 1, else 0; in a mean-payoff game weight −W for a player-0 vertex or +W for a player-1 vertex, with W larger than every |weight|.
+- **Players** are `0` and `1` (stochastic discounted games also have probabilistic vertices, player `-1`).
+- **Vertex names** are non-empty and unique; solver output identifies vertices by name. A vertex without a `name` attribute is named by its DOT id.
+
+Winning conditions:
+
+- **Parity:** the maximal priority seen infinitely often decides: even wins for player 0, odd for player 1.
+- **Büchi:** a parity game with priorities `0` and `1`; player 1 wins if a priority-1 vertex is seen infinitely often.
+- **Mean-payoff:** player 0 maximises, player 1 minimises the long-run average of vertex weights; player 0 wins where the value is positive (MSE does this; MSCA does not yet, #25); who wins at value exactly 0 is still to be decided (#45).
+- **Stochastic discounted:** player 0 maximises, player 1 minimises the expected discounted sum of edge weights; player 0 wins where the value is at least 0.
