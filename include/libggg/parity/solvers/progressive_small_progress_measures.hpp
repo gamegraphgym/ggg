@@ -12,7 +12,7 @@ namespace parity {
 /**
  * @brief Progressive Small Progress Measures parity game solver
  *
- * Implementation of the Progressive Small Progress Measures algorithm 
+ * Implementation of the Progressive Small Progress Measures algorithm
  * based on @cite DBLP:conf/stacs/Jurdzinski00. This algorithm uses
  * progress measures to efficiently solve parity games.
  */
@@ -40,6 +40,8 @@ class ProgressiveSmallProgressMeasuresSolver : public ggg::solvers::Solver<graph
     bool pm_less(int *a, int *b, int d, int pl);
     void pm_copy(int *dst, int *src, int pl);
     void prog(int *dst, int *src, int d, int pl);
+    int pm_cycles(int *a, int pl);
+    void analyse_cycles(int pl, int &top);
     bool canlift(int node, int pl);
     bool lift(int node, int target);
     void update(int pl);

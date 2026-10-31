@@ -53,23 +53,43 @@ ggg::solutions::RSSolution<graph::Graph> ProgressiveSmallProgressMeasuresSolver:
 
     int64_t last_update = 0;
 
-    while (!todo.empty()) {
-        int n = todo_pop();
-        auto vertex = node_to_vertex(*pv, n);
+    // Highest priority of each parity that occurs in the game.
+    int max0 = -1, max1 = -1;
+    for (int i = k - 1; i >= 0; i--) {
+        if (counts[i] > 0) {
+            int &max = (i & 1) ? max1 : max0;
+            if (max == -1) {
+                max = i;
+            }
+        }
+    }
 
-        const auto [in_edges_begin, in_edges_end] = boost::in_edges(vertex, *pv);
-        for (auto edge_it = in_edges_begin; edge_it != in_edges_end; ++edge_it) {
-            auto predecessor = boost::source(*edge_it, *pv);
-            int from_node = vertex_to_node(*pv, predecessor);
-            if (lift(from_node, n)) {
-                todo_push(from_node);
+    while (true) {
+        while (!todo.empty()) {
+            int n = todo_pop();
+            auto vertex = node_to_vertex(*pv, n);
+
+            const auto [in_edges_begin, in_edges_end] = boost::in_edges(vertex, *pv);
+            for (auto edge_it = in_edges_begin; edge_it != in_edges_end; ++edge_it) {
+                auto predecessor = boost::source(*edge_it, *pv);
+                int from_node = vertex_to_node(*pv, predecessor);
+                if (lift(from_node, n)) {
+                    todo_push(from_node);
+                }
+            }
+
+            if (last_update + 10 * boost::num_vertices(*pv) < lift_count) {
+                last_update = lift_count;
+                update(0);
+                update(1);
             }
         }
 
-        if (last_update + 10 * boost::num_vertices(*pv) < lift_count) {
-            last_update = lift_count;
-            update(0);
-            update(1);
+        // Lifting has stopped: resolve vertices whose measures exceed the bounds.
+        analyse_cycles(0, max0);
+        analyse_cycles(1, max1);
+        if (todo.empty()) {
+            break;
         }
     }
 
@@ -80,8 +100,7 @@ ggg::solutions::RSSolution<graph::Graph> ProgressiveSmallProgressMeasuresSolver:
         int node = vertex_to_node(*pv, vertex);
         int *pm = pms.data() + k * node;
 
-        if ((pm[0] == -1) == (pm[1] == -1)) {
-        }
+        assert((pm[0] == -1) != (pm[1] == -1)); // exactly one player wins each vertex
 
         int winner = pm[0] == -1 ? 0 : 1;
         solution.set_winning_player(vertex, winner);
@@ -140,25 +159,30 @@ void ProgressiveSmallProgressMeasuresSolver::prog(int *dst, int *src, int d, int
         return;
     }
 
+    // No wrap-around: an entry may exceed counts[i] ("cycle measure"); pm_less then
+    // treats such entries as equal, and analyse_cycles() resolves those vertices.
     int i = pl;
     for (; i < d; i += 2) {
         dst[i] = 0;
     }
-
-    int carry = (d % 2 == pl) ? 1 : 0;
+    if (i == d) {
+        dst[i] = src[i] + 1;
+        i += 2;
+    }
     for (; i < k; i += 2) {
-        int v = src[i] + carry;
-        if (v > counts[i]) {
-            dst[i] = 0;
-            carry = 1;
-        } else {
-            dst[i] = v;
-            carry = 0;
+        dst[i] = src[i];
+    }
+}
+
+int ProgressiveSmallProgressMeasuresSolver::pm_cycles(int *a, int pl) {
+    // Highest priority of parity pl at which the measure exceeds its bound, or -1.
+    const int start = ((k & 1) == pl) ? k - 2 : k - 1;
+    for (int i = start; i >= 0; i -= 2) {
+        if (a[i] > counts[i]) {
+            return i;
         }
     }
-
-    if (carry)
-        dst[pl] = -1;
+    return -1;
 }
 
 bool ProgressiveSmallProgressMeasuresSolver::canlift(int node, int pl) {
@@ -268,19 +292,7 @@ bool ProgressiveSmallProgressMeasuresSolver::lift(int node, int target) {
         }
     }
 
-    bool ch0 = best_ch0 != -1;
-    bool ch1 = best_ch1 != -1;
-
-    if (ch0 && pm[0] == -1) {
-        if ((d & 1) == 0)
-            counts[d]--;
-    }
-    if (ch1 && pm[1] == -1) {
-        if ((d & 1) == 1)
-            counts[d]--;
-    }
-
-    if (ch0 || ch1) {
+    if (best_ch0 != -1 || best_ch1 != -1) {
         lift_count++;
         return true;
     }
@@ -294,7 +306,7 @@ void ProgressiveSmallProgressMeasuresSolver::update(int pl) {
 
     for (int i = 0; i < boost::num_vertices(*pv); i++) {
         unstable[i] = 0;
-        if (pms[k * i + pl] == -1 || canlift(i, pl)) {
+        if (pms[k * i + pl] == -1 || canlift(i, pl) || pm_cycles(pms.data() + k * i, pl) != -1) {
             unstable[i] = 1;
             q.push(i);
         }
@@ -333,26 +345,152 @@ void ProgressiveSmallProgressMeasuresSolver::update(int pl) {
                     }
                 }
 
-                if (best_to == -1)
+                // m stays stable only if a stable successor still justifies its measure
+                if (best_to != -1 && !pm_less(pms.data() + k * m, best.data(), d, pl)) {
                     continue;
-
-                if (pm_less(pms.data() + k * m, best.data(), d, pl))
-                    continue;
-
-                unstable[m] = 1;
-                q.push(m);
+                }
             }
+
+            unstable[m] = 1;
+            q.push(m);
         }
     }
 
+    // Every vertex that stayed stable is won by player 1-pl: set its measure to top.
+    // Only the counts depend on parity (counts[d] tracks measures of parity d & 1).
     for (int i = 0; i < boost::num_vertices(*pv); i++) {
         if (unstable[i] == 0 && pms[k * i + 1 - pl] != -1) {
             auto vertex = node_to_vertex(*pv, i);
             if (((*pv)[vertex].priority & 1) != pl) {
                 counts[(*pv)[vertex].priority]--;
-                pms[k * i + 1 - pl] = -1;
-                todo_push(i);
             }
+            pms[k * i + 1 - pl] = -1;
+            todo_push(i);
+        }
+    }
+}
+
+/**
+ * Resolve vertices with cycle measures for player pl once lifting has stopped
+ * (after Oink's SPMSolver, van Dijk, TACAS 2018; Apache 2.0).
+ *
+ * A cycle measure exceeds its bound at some priority. If it exceeds it at the
+ * highest remaining priority of parity pl (top; -1 if there is none), the vertex
+ * is won by pl. top is lowered as priorities are used up. Otherwise the
+ * opponent's best exit from the cycle vertices is taken (one lift, with its
+ * strategy recorded); if there is no exit, the cycle vertices that cannot escape
+ * are won by pl.
+ */
+void ProgressiveSmallProgressMeasuresSolver::analyse_cycles(int pl, int &top) {
+    const int n_vertices = boost::num_vertices(*pv);
+    std::vector<int> cycles;
+    int best_from = -1, best_to = -1;
+    for (int i = 0; i < k; i++) {
+        best[i] = 0;
+    }
+
+    for (int n = 0; n < n_vertices; n++) {
+        int *pm = pms.data() + k * n;
+        if (pm[pl] == -1) {
+            continue; // already won
+        }
+        const int c = pm_cycles(pm, pl);
+        if (c == -1) {
+            continue; // not a cycle measure
+        }
+        const auto vertex = node_to_vertex(*pv, n);
+        const int d = (*pv)[vertex].priority;
+        if (c == top) {
+            pm[pl] = -1;
+            todo_push(n);
+            if ((d & 1) == pl) {
+                counts[d]--;
+            }
+            continue;
+        }
+
+        cycles.push_back(n);
+        if ((*pv)[vertex].player != pl) {
+            // Candidate exit: a successor not won by pl whose measure increases n's measure least.
+            for (const auto &edge : boost::make_iterator_range(boost::out_edges(vertex, *pv))) {
+                const int to = vertex_to_node(*pv, boost::target(edge, *pv));
+                int *pm_to = pms.data() + k * to;
+                if (pm_to[pl] == -1) {
+                    continue;
+                }
+                prog(tmp.data(), pm_to, d, pl);
+                if (!pm_less(pm, tmp.data(), d, pl)) {
+                    continue;
+                }
+                // Compare from priority 0: candidates come from cycle vertices of different priorities.
+                if (best_to == -1 || pm_less(tmp.data(), best.data(), 0, pl)) {
+                    for (int i = pl; i < k; i += 2) {
+                        best[i] = tmp[i];
+                    }
+                    best_from = n;
+                    best_to = to;
+                }
+            }
+        }
+    }
+
+    if (best_to != -1) {
+        strategy[best_from] = best_to;
+        pm_copy(pms.data() + k * best_from, best.data(), pl);
+        todo_push(best_from);
+    } else {
+        // No exit: the cycle vertices from which the opponent cannot escape are won by pl.
+        std::vector<char> cm(n_vertices, 0);
+        std::queue<int> escaped;
+        for (int n : cycles) {
+            cm[n] = 1;
+        }
+        const auto can_escape = [&](int n) {
+            const auto vertex = node_to_vertex(*pv, n);
+            const bool owned = (*pv)[vertex].player == pl;
+            for (const auto &edge : boost::make_iterator_range(boost::out_edges(vertex, *pv))) {
+                const int m = vertex_to_node(*pv, boost::target(edge, *pv));
+                if (owned && cm[m]) {
+                    return false; // pl can stay in the cycle set
+                }
+                if (!owned && pms[k * m + pl] != -1 && !cm[m]) {
+                    return true; // the opponent can leave to a vertex not won by pl
+                }
+            }
+            return owned;
+        };
+        for (int n : cycles) {
+            if (can_escape(n)) {
+                cm[n] = 0;
+                escaped.push(n);
+            }
+        }
+        while (!escaped.empty()) {
+            const int n = escaped.front();
+            escaped.pop();
+            for (const auto &edge : boost::make_iterator_range(boost::in_edges(node_to_vertex(*pv, n), *pv))) {
+                const int m = vertex_to_node(*pv, boost::source(edge, *pv));
+                if (cm[m] && can_escape(m)) {
+                    cm[m] = 0;
+                    escaped.push(m);
+                }
+            }
+        }
+        for (int n : cycles) {
+            if (cm[n]) {
+                pms[k * n + pl] = -1;
+                todo_push(n);
+                const int d = (*pv)[node_to_vertex(*pv, n)].priority;
+                if ((d & 1) == pl) {
+                    counts[d]--;
+                }
+            }
+        }
+    }
+
+    if (top >= 0 && counts[top] == 0) {
+        while (top > 0 && counts[top] == 0) {
+            top -= 2;
         }
     }
 }
@@ -372,25 +510,11 @@ int ProgressiveSmallProgressMeasuresSolver::todo_pop() {
 }
 
 int ProgressiveSmallProgressMeasuresSolver::vertex_to_node(const graph::Graph &game, graph::Vertex vertex) {
-    auto vertices = boost::vertices(game);
-    int index = 0;
-    for (auto it = vertices.first; it != vertices.second; ++it) {
-        if (*it == vertex)
-            return index;
-        index++;
-    }
-    return -1;
+    return static_cast<int>(boost::get(boost::vertex_index, game, vertex));
 }
 
 graph::Vertex ProgressiveSmallProgressMeasuresSolver::node_to_vertex(const graph::Graph &game, int node) {
-    auto vertices = boost::vertices(game);
-    int index = 0;
-    for (auto it = vertices.first; it != vertices.second; ++it) {
-        if (index == node)
-            return *it;
-        index++;
-    }
-    return graph::Vertex();
+    return boost::vertex(node, game);
 }
 
 } // namespace parity
