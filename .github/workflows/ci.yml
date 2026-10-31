@@ -54,15 +54,19 @@ jobs:
           sudo apt-get install -y -o Acquire::Retries=3 \
             libboost-graph-dev libboost-program-options-dev \
             libboost-filesystem-dev libboost-system-dev \
-            cmake build-essential
+            libboost-test-dev cmake build-essential python3
       - name: Create Build Directory
         run: cmake -E make_directory ${{github.workspace}}/build_tools
 
       - name: Configure CMake (Tools)
         working-directory: ${{github.workspace}}/build_tools
         run: |
-          cmake $GITHUB_WORKSPACE -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF -DTOOLS_ALL=ON
+          cmake $GITHUB_WORKSPACE -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DTOOLS_ALL=ON
 
       - name: Build Tools
         working-directory: ${{github.workspace}}/build_tools
-        run: cmake --build .
+        run: cmake --build . -j$(nproc)
+
+      - name: Run Solver Checks
+        working-directory: ${{github.workspace}}/build_tools
+        run: ctest -L solver_check -j$(nproc) --output-on-failure

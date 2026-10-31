@@ -35,3 +35,8 @@ target_include_directories(test_ggg
 
 # Add test
 add_test(NAME ggg_tests COMMAND test_ggg)
+
+# Solver correctness checks (only for tool families that are built)
+if(TOOLS_PARITY OR TOOLS_BUECHI OR TOOLS_MEAN_PAYOFF OR TOOLS_STOCHASTIC_DISCOUNTED)
+    add_subdirectory(solver_checks)
+endif()
