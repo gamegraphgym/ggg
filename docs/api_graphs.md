@@ -42,6 +42,9 @@ This will generate (in the call-site namespace)
     return `std::shared_ptr<Graph>` on success (or `nullptr` on failure)
 - `write_dot(std::ostream&)` and `write_dot(const std::string&)` - DOT writers
 
+For parity graphs, `libggg/parity/parser.hpp` adds `parse_pgsolver(std::istream&)` (PGSolver format)
+and `parse(std::istream&)` / `parse(const std::string&)`, which choose DOT or PGSolver by content.
+
 To use the generated types and functions:
 
 ```cpp
