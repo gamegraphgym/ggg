@@ -23,7 +23,7 @@ ggg_X_solver_Y [options] <input>
 
 The output lists whatever the solver computes: winning regions (vertex name → winning player), strategies (vertex name → successor) and values. Vertices are identified by their `name`. In JSON the solution is `{"time": <solve ms>, "parse_time": <ms>, "solution": {"winning_regions": {...}, "strategy": {...}, "values": {...}}}`.
 
-Exit codes: 0 on success, 2 for input that cannot be parsed or a missing `<input>`, 3 for a game that fails validation (see [the game conventions](@ref games)), 1 for any other error (for example a file that cannot be opened).
+Exit codes: 0 on success, 2 for a bad command line (unknown option, invalid `--format`, missing or extra `<input>`) or input that cannot be parsed, 3 for a game that fails validation (see [the game conventions](@ref games)), 1 for any other error (for example a file that cannot be opened).
 
 
 ### Input File Formats {#input_formats}

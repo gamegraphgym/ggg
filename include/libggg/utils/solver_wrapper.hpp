@@ -36,7 +36,7 @@ class GameSolverWrapper {
   private:
     struct ParseResult {
         boost::program_options::variables_map vm;
-        std::string input; // first positional token; "-" means stdin
+        std::string input; // "-" means stdin
     };
     /**
      * @brief Parse command line options
@@ -48,77 +48,63 @@ class GameSolverWrapper {
         desc.add_options()("format,f", boost::program_options::value<std::string>()->default_value("plain"), "Output format: plain | json (default: plain)");
         desc.add_options()("time-only,t", "Only output solve time and, separately, parse time (in milliseconds)");
         desc.add_options()("solver-name", "Output solver name");
-        // Do not declare a named --input; we'll treat the first non-option token as input.
 
 #ifdef ENABLE_LOGGING
 #if LOG_LEVEL >= 3 // below INFO there is nothing for -v to reveal
-        desc.add_options()("verbose,v", boost::program_options::value<std::vector<std::string>>()->multitoken()->zero_tokens(),
-                           "Increase verbosity (-v, -vv or -vvv, up to the compiled log level)");
+        // Listed for --help; -v, -vv, ... are counted below, before Boost sees them.
+        desc.add_options()("verbose,v", "Increase verbosity (-v, -vv or -vvv, up to the compiled log level)");
 #endif
 #endif
+
+        boost::program_options::options_description hidden;
+        hidden.add_options()("input", boost::program_options::value<std::string>());
+        boost::program_options::options_description all;
+        all.add(desc).add(hidden);
+        boost::program_options::positional_options_description positional;
+        positional.add("input", 1);
+
+        // Count -v, -vv, -vvv and --verbose (repeatable) and pass all other arguments on to Boost.
+        // Only interpret -v when logging is enabled; otherwise Boost rejects it.
+        std::vector<char *> args{argv[0]};
+        int verbosity = 0;
+        for (int i = 1; i < argc; ++i) {
+            const std::string arg = argv[i];
+#ifdef ENABLE_LOGGING
+            if (arg == "--verbose") {
+                verbosity++;
+                continue;
+            }
+            if (arg.size() >= 2 && arg[0] == '-' && arg.find_first_not_of('v', 1) == std::string::npos) {
+                verbosity += static_cast<int>(arg.size()) - 1;
+                continue;
+            }
+#endif
+            args.push_back(argv[i]);
+        }
 
         boost::program_options::variables_map vm;
-
-        // Parse manually to handle multiple -v flags and -vv, -vvv style flags.
-        // Only interpret -v when logging is enabled; otherwise treat all args as positional.
-#ifdef ENABLE_LOGGING
-        std::vector<std::string> args;
-        int verbosity = 0;
-
-        for (int i = 1; i < argc; ++i) {
-            std::string arg = argv[i];
-            if (arg == "-v" || arg == "--verbose") {
-                verbosity++;
-            } else if (arg.size() > 2 && arg.rfind("-v", 0) == 0) {
-                // Count multiple v's in -vvv style
-                verbosity = static_cast<int>(arg.size()) - 1;
-            } else {
-                args.push_back(arg);
-            }
-        }
-#else
-        // Logging disabled: preserve all args
-        std::vector<std::string> args;
-        int verbosity = 0;
-        for (int i = 1; i < argc; ++i)
-            args.push_back(argv[i]);
-#endif
-
-        // Create modified argv (args contains either filtered args or all args)
-        std::vector<char *> new_argv;
-        new_argv.push_back(argv[0]);
-        for (const auto &arg : args) {
-            new_argv.push_back(const_cast<char *>(arg.c_str()));
-        }
-
-        // Parse known options; allow unrecognized to collect the first positional token as input
-        auto parsed = boost::program_options::command_line_parser(static_cast<int>(new_argv.size()), new_argv.data())
-                          .options(desc)
-                          .allow_unregistered()
-                          .run();
-
-        boost::program_options::store(parsed, vm);
+        boost::program_options::store(boost::program_options::command_line_parser(static_cast<int>(args.size()), args.data())
+                                          .options(all)
+                                          .positional(positional)
+                                          .run(),
+                                      vm);
         boost::program_options::notify(vm);
 
-        // Collect positional tokens (unrecognized by Boost) and choose the first as input
-        auto unrecognized = boost::program_options::collect_unrecognized(parsed.options, boost::program_options::include_positional);
-
-        // If help requested, print a synopsis that includes the positional input parameter
         if (vm.count("help")) {
             std::cout << "Usage: " << argv[0] << " [options] <input>\n\n";
             std::cout << desc << std::endl;
             exit(0);
         }
 
-        // Determine input file: first positional token (required). Do not accept a missing positional.
-        if (unrecognized.empty()) {
-            std::cerr << "Error: missing required positional argument <input>\n";
-            std::cerr << "Usage: " << argv[0] << " [options] <input>\n\n";
-            std::cerr << desc << std::endl;
-            exit(2);
+        const auto &format = vm["format"].template as<std::string>();
+        if (format != "plain" && format != "json") {
+            throw boost::program_options::error("--format must be plain or json, not '" + format + "'");
         }
 
-        std::string input_file = unrecognized.front();
+        if (!vm.count("input")) {
+            throw boost::program_options::error("missing required positional argument <input>");
+        }
+        std::string input_file = vm["input"].template as<std::string>();
 
 #ifdef ENABLE_LOGGING
         if (verbosity > 0) {
@@ -133,8 +119,14 @@ class GameSolverWrapper {
 
   public:
     static int run(int argc, char *argv[], ParserFunc parser_func, ValidatorFunc validator_func) {
+        ParseResult parsed;
         try {
-            auto parsed = parse_command_line(argc, argv);
+            parsed = parse_command_line(argc, argv);
+        } catch (const boost::program_options::error &e) {
+            std::cerr << "Error: " << e.what() << "\nUsage: " << argv[0] << " [options] <input> (see --help)" << std::endl;
+            return 2;
+        }
+        try {
             auto &vm = parsed.vm;
 
             LGG_DEBUG("Starting GameSolverWrapper");
