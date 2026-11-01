@@ -72,7 +72,7 @@ Any external executable with this interface can be benchmarked alongside the bui
 
 ## Workflow for changes
 
-- One logical change per branch and pull request.
+- One logical change per branch and pull request. Split work into the smallest pieces that can be reviewed on their own, even when one issue covers several (e.g. input validation, output format and a solver precondition are three pull requests). When one piece needs another, stack it: base its branch and pull request on the other's branch.
 - A pull request that fixes a solver bug adds a regression game to `tests/regressions/<game type>/` that fails on `main` and passes with the fix (see `tests/regressions/README.md`).
 - After a draft builds and the tests pass, run the `review-change` skill (`.claude/skills/review-change/`). It runs the reviewer agents in `.claude/agents/` in parallel: `minimal-change-reviewer` (scope and readability), `performance-reviewer` (complexity, data structures, measured timings) and `solver-correctness-reviewer` (algorithm, solver checks, counterexample search).
 - Show the user the diff and the consolidated review before committing, and commit only after they approve.
