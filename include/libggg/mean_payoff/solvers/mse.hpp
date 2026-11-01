@@ -10,10 +10,9 @@
 namespace ggg {
 namespace mean_payoff {
 
-/// Solution of the MSE solver: regions, strategies, values (credit of player 1, or
-/// `sum of positive weights + 1` where player 0 wins), statistics.
+/// Solution of the MSE solver: winning regions, strategies and statistics.
 using MSESolution = ggg::solutions::WithStatistics<
-    ggg::solutions::RSQSolution<graph::Graph, ggg::strategy::DeterministicStrategy<graph::Graph>, long long>>;
+    ggg::solutions::RSSolution<graph::Graph, ggg::strategy::DeterministicStrategy<graph::Graph>>>;
 using SolutionType = MSESolution;
 
 /**
@@ -21,7 +20,7 @@ using SolutionType = MSESolution;
  *
  * Small energy progress measures of @cite DBLP:journals/fmsd/BrimCDGR11, in the implementation with
  * support counters used as a baseline in @cite DBLP:journals/iandc/BenerecettiDM24. The game is read as
- * an energy game for player 1 (cost(v) >= cost(u) + w(v)); values above the sum of positive weights mean
+ * an energy game for player 1 (cost(v) >= cost(u) + w(v)); costs above the sum of positive weights mean
  * that player 0 wins.
  *
  * Strategies: player 1 plays a move that supports its credit; player 0's strategy on its region is

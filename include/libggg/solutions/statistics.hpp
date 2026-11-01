@@ -12,9 +12,6 @@ namespace solutions {
  * @brief Solver statistics attached to a solution (counters, timings, notes), as key/value strings.
  *
  * Capability: T (statistics)
- *
- * Any solution type that exposes `get_statistics()` is printed by the CLI wrapper: after the solution
- * in plain output, and under the top-level key "statistics" in JSON output.
  */
 class StatisticsCapability {
   protected:
@@ -35,7 +32,7 @@ class StatisticsCapability {
 
 /**
  * @brief Adds the statistics capability to any solution type, e.g.
- * `WithStatistics<RSQSolution<Graph, Strategy, long long>>`.
+ * `WithStatistics<RSSolution<Graph, Strategy>>`.
  */
 template <typename Base>
 class WithStatistics : public Base, public StatisticsCapability {

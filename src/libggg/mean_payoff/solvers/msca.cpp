@@ -41,14 +41,11 @@ MSCASolution MSCASolver::solve(const graph::Graph &graph) {
     std::vector<int> owner(n);
     std::vector<long long> weight(n);
     std::vector<std::vector<int>> succ(n);
-    long long limit = 1; // MSE convention for infinite credits: sum of positive weights + 1
     for (const auto v : boost::make_iterator_range(boost::vertices(graph))) {
         const int i = static_cast<int>(index[v]);
         vertex_of[i] = v;
         owner[i] = graph[v].player;
         weight[i] = graph[v].weight;
-        if (weight[i] > 0)
-            limit += weight[i];
         for (const auto e : boost::make_iterator_range(boost::out_edges(v, graph)))
             succ[i].push_back(static_cast<int>(index[boost::target(e, graph)]));
     }
@@ -93,7 +90,6 @@ MSCASolution MSCASolver::solve(const graph::Graph &graph) {
     for (int v = 0; v < n; ++v) {
         const auto vd = vertex_of[v];
         solution.set_winning_player(vd, wins1[v] ? 1 : 0);
-        solution.set_value(vd, wins1[v] ? ra.credit[v] : limit);
         if (strategy[v] >= 0)
             solution.set_strategy(vd, vertex_of[strategy[v]]);
     }

@@ -10,10 +10,9 @@
 namespace ggg {
 namespace mean_payoff {
 
-/// Solution of the MSCA solver (regions, strategies, credits, statistics); values as in MSE:
-/// the credit of player 1 where finite, `sum of positive weights + 1` where player 0 wins.
+/// Solution of the MSCA solver: winning regions, strategies and statistics.
 using MSCASolution = ggg::solutions::WithStatistics<
-    ggg::solutions::RSQSolution<graph::Graph, ggg::strategy::DeterministicStrategy<graph::Graph>, long long>>;
+    ggg::solutions::RSSolution<graph::Graph, ggg::strategy::DeterministicStrategy<graph::Graph>>>;
 using MSCASolutionType = MSCASolution;
 
 /**

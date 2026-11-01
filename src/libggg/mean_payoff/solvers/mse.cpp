@@ -144,7 +144,6 @@ MSESolution MSESolver::solve(const graph::Graph &graph) {
 
     for (int v = 0; v < n; ++v) {
         const auto vd = vertex_of[v];
-        solution.set_value(vd, cost[v]);
         solution.set_winning_player(vd, wins1[v] ? 1 : 0);
         if (strategy[v] >= 0)
             solution.set_strategy(vd, vertex_of[strategy[v]]);
