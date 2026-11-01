@@ -50,12 +50,20 @@ concept Arena = requires(const A &arena, Vertex v, int player, const typename A:
  * @brief Game arena with explicit adjacency: vertex owners and forward and backward CSR arrays
  *
  * Vertices are ids 0 .. n-1. Each vertex is owned by player 0 or 1, or by
- * -1 for probabilistic vertices (not used by any solver yet). The arena is
- * immutable; solvers restrict it to subgames with VertexSet masks.
+ * -1 for probabilistic vertices (not used by any solver yet). Edges are ids
+ * 0 .. m-1, their positions in the forward CSR: the edge to successors(v)[k]
+ * is first_out_edge(v) + k, and in_edges(v) lists the edges from
+ * predecessors(v). The arena is immutable; solvers restrict it to subgames
+ * with VertexSet masks.
+ *
+ * The arena holds structure only. Labels (priorities, weights, discounts,
+ * probabilities, ...) live outside it as flat arrays indexed by vertex or
+ * edge id (vertex_labels, edge_labels), so no game type needs arena code. A
+ * symbolic backend would encode finite-valued labels as sets or relations
+ * (e.g. one set per priority); numeric labels stay explicit arrays.
  *
  * ### Complexity
- * Construction O(n + m) time; space O(n + m). Owner, successors and
- * predecessors take O(1).
+ * Construction O(n + m) time; space O(n + m). All accessors take O(1).
  */
 class ExplicitArena {
   public:
@@ -81,9 +89,12 @@ class ExplicitArena {
             pred_offsets_[v + 1] += pred_offsets_[v];
         }
         pred_.resize(succ_.size());
+        in_edges_.resize(succ_.size());
+        std::size_t edge = 0;
         std::vector<std::size_t> next(pred_offsets_.begin(), pred_offsets_.end() - 1);
         for (Vertex v = 0; v < n; ++v) {
             for (const Vertex w : successors(v)) {
+                in_edges_[next[w]] = edge++;
                 pred_[next[w]++] = v;
             }
         }
@@ -96,6 +107,13 @@ class ExplicitArena {
     }
     std::span<const Vertex> predecessors(Vertex v) const {
         return {pred_.data() + pred_offsets_[v], pred_.data() + pred_offsets_[v + 1]};
+    }
+    std::size_t num_edges() const { return succ_.size(); }
+    /// Edge id of the edge to successors(v)[0]; the edge to successors(v)[k] has id first_out_edge(v) + k.
+    std::size_t first_out_edge(Vertex v) const { return succ_offsets_[v]; }
+    /// Edge ids of the edges from predecessors(v), in the same order.
+    std::span<const std::size_t> in_edges(Vertex v) const {
+        return {in_edges_.data() + pred_offsets_[v], in_edges_.data() + pred_offsets_[v + 1]};
     }
 
     Set empty_set() const { return Set(num_vertices()); }
@@ -115,6 +133,7 @@ class ExplicitArena {
     std::vector<int> owner_;
     std::vector<std::size_t> succ_offsets_, pred_offsets_;
     std::vector<Vertex> succ_, pred_;
+    std::vector<std::size_t> in_edges_; // parallel to pred_
 };
 
 /**
@@ -133,6 +152,31 @@ auto vertex_labels(const GraphType &graph, Get get) {
     const auto [vertices_begin, vertices_end] = boost::vertices(graph);
     for (const auto vertex : boost::make_iterator_range(vertices_begin, vertices_end)) {
         labels[index[vertex]] = get(graph[vertex]);
+    }
+    return labels;
+}
+
+/**
+ * @brief Pull a per-edge label of a Boost graph into a flat array indexed by edge id
+ *
+ * @p game must have been made from @p graph by make_arena: the k-th out-edge
+ * of a vertex v has id `game.first_out_edge(id of v) + k`. Example:
+ * `edge_labels(graph, game, [](const auto &p) { return p.weight; })`. O(m) time and space.
+ *
+ * @param get Maps the edge's bundled properties to its label.
+ */
+template <typename GraphType, typename Get>
+auto edge_labels(const GraphType &graph, const ExplicitArena &game, Get get) {
+    using Label = std::decay_t<std::invoke_result_t<Get, const typename boost::edge_bundle_type<GraphType>::type &>>;
+    std::vector<Label> labels(game.num_edges());
+    const auto index = boost::get(boost::vertex_index, graph);
+    const auto [vertices_begin, vertices_end] = boost::vertices(graph);
+    for (const auto vertex : boost::make_iterator_range(vertices_begin, vertices_end)) {
+        auto edge_id = game.first_out_edge(index[vertex]);
+        const auto [out_begin, out_end] = boost::out_edges(vertex, graph);
+        for (const auto edge : boost::make_iterator_range(out_begin, out_end)) {
+            labels[edge_id++] = get(graph[edge]);
+        }
     }
     return labels;
 }

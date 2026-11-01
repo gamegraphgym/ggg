@@ -3,6 +3,7 @@
 #include "libggg/arena/vertex_set.hpp"
 #include "libggg/graphs/player_utilities.hpp"
 #include "libggg/parity/graph.hpp"
+#include "libggg/stochastic_discounted/graph.hpp"
 #include <boost/test/unit_test.hpp>
 #include <algorithm>
 #include <random>
@@ -81,6 +82,10 @@ BOOST_AUTO_TEST_CASE(MakeArenaFromGraph) {
     BOOST_CHECK((vec(arena.successors(2)) == std::vector<Vertex>{2}));
     BOOST_CHECK((vec(arena.predecessors(0)) == std::vector<Vertex>{1}));
     BOOST_CHECK((vec(arena.predecessors(2)) == std::vector<Vertex>{0, 2}));
+    BOOST_CHECK_EQUAL(arena.num_edges(), 4);
+    BOOST_CHECK_EQUAL(arena.first_out_edge(1), 2); // edges in order a->b, a->c, b->a, c->c
+    const auto in_c = arena.in_edges(2);
+    BOOST_CHECK((std::vector<std::size_t>(in_c.begin(), in_c.end()) == std::vector<std::size_t>{1, 3}));
 
     VertexSet within = arena.empty_set();
     within.insert(2);
@@ -89,6 +94,43 @@ BOOST_AUTO_TEST_CASE(MakeArenaFromGraph) {
 
     const auto priority = ggg::arena::vertex_labels(graph, [](const auto &p) { return p.priority; });
     BOOST_CHECK((priority == std::vector<int>{2, 1, 0}));
+}
+
+// Edge labels line up with successors (via first_out_edge) and with predecessors (via in_edges).
+BOOST_AUTO_TEST_CASE(EdgeLabels) {
+    using namespace ggg::stochastic_discounted::graph;
+    Graph graph;
+    const auto a = add_vertex(graph, "a", 0);
+    const auto b = add_vertex(graph, "b", 1);
+    const auto c = add_vertex(graph, "c", -1);
+    add_edge(graph, a, b, "", 1.0, 0.5, 0.0);
+    add_edge(graph, a, c, "", 2.0, 0.6, 0.0);
+    add_edge(graph, b, a, "", 3.0, 0.7, 0.0);
+    add_edge(graph, c, a, "", 0.0, 0.0, 0.25);
+    add_edge(graph, c, b, "", 0.0, 0.0, 0.75);
+
+    const auto game = ggg::arena::make_arena(graph);
+    BOOST_CHECK_EQUAL(game.owner(2), -1);
+    const auto weight = ggg::arena::edge_labels(graph, game, [](const auto &p) { return p.weight; });
+    const auto discount = ggg::arena::edge_labels(graph, game, [](const auto &p) { return p.discount; });
+    const auto probability = ggg::arena::edge_labels(graph, game, [](const auto &p) { return p.probability; });
+    BOOST_REQUIRE_EQUAL(weight.size(), 5);
+
+    // Every Boost edge's labels are found at the id of (source, target) in the arena, both ways.
+    const auto [edges_begin, edges_end] = boost::edges(graph);
+    for (const auto edge : boost::make_iterator_range(edges_begin, edges_end)) {
+        const auto source = static_cast<ggg::arena::Vertex>(boost::source(edge, graph));
+        const auto target = static_cast<ggg::arena::Vertex>(boost::target(edge, graph));
+        const auto succ = game.successors(source);
+        const auto k = std::find(succ.begin(), succ.end(), target) - succ.begin();
+        const auto forward = game.first_out_edge(source) + k;
+        const auto pred = game.predecessors(target);
+        const auto backward = game.in_edges(target)[std::find(pred.begin(), pred.end(), source) - pred.begin()];
+        BOOST_CHECK_EQUAL(forward, backward);
+        BOOST_CHECK_EQUAL(weight[forward], graph[edge].weight);
+        BOOST_CHECK_EQUAL(discount[forward], graph[edge].discount);
+        BOOST_CHECK_EQUAL(probability[forward], graph[edge].probability);
+    }
 }
 
 // The arena attractor agrees with graphs::player_utilities::compute_attractor on random games
