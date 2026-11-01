@@ -56,6 +56,11 @@ add_test(NAME solver_check.regressions_layout
 set_tests_properties(solver_check.regressions_layout PROPERTIES LABELS solver_check)
 
 if(TOOLS_PARITY)
+    # The solver command line, shared by all solvers, rejects bad arguments with exit code 2.
+    add_test(NAME solver_check.cli
+             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_cli.py
+                     $<TARGET_FILE:ggg_parity_solver_recursive> ${GGG_SUITES}/parity/test000.dot)
+    set_tests_properties(solver_check.cli PROPERTIES LABELS solver_check)
     ggg_add_random_games(parity ggg_parity_generate --seed 1 -vx 10 -mo 1 -mxo 3 -c 300)
     foreach(solver recursive priority_promotion progressive_small_progress_measures)
         foreach(aspect regions strategies)
