@@ -72,7 +72,22 @@ Game Graph Gym provides several CMake options to customize the build:
 | `TOOLS_MEAN_PAYOFF` | OFF | Build executables for mean-payoff game tools |
 | `TOOLS_STOCHASTIC_DISCOUNTED` | OFF | Build executables for discounted stochastic games |
 | `BUILD_TESTING` | OFF | Build unit tests and enable CTest integration |
-| `CMAKE_BUILD_TYPE` | None | Build configuration (Debug/Release/RelWithDebInfo/MinSizeRel) |
+| `CMAKE_BUILD_TYPE` | None | Build configuration, see below |
+| `LOG_LEVEL` | 5 (Debug), 2 (otherwise) | Most verbose log level compiled in: 0=NONE, 1=ERROR, 2=WARN, 3=INFO, 4=DEBUG, 5=TRACE. Solvers' `-v` flags can only show levels up to this one. |
+
+### Build Types
+
+`CMAKE_BUILD_TYPE` sets the compiler flags (GCC/Clang shown):
+
+| Build type | Flags | Use it for |
+|------------|-------|------------|
+| `Release` | `-O3 -DNDEBUG` | Benchmarking and normal use: optimised, assertions off |
+| `Debug` | `-g` | Development: debug symbols, assertions on, no optimisation, all log levels compiled in |
+| `RelWithDebInfo` | `-O2 -g -DNDEBUG` | Profiling: optimised with debug symbols |
+| `MinSizeRel` | `-Os -DNDEBUG` | Small binaries |
+| none (default) | none | Unoptimised, with assertions; avoid for timing |
+
+Use `Release` for any timing results; the other types are slower or keep assertions.
 
 ### Complete Build
 

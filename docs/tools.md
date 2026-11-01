@@ -2,9 +2,28 @@
 
 GGG provides macros to define command-line tools with a uniform interface, input parsing and validation.
 
+All executables are written to `build/bin`.
+
 ## Game solvers
 
 The executables for game solvers are called `ggg_X_solver_Y`, where `X` identifies the game graph type and `Y` is the name of the algorithm. For instance, the "priority promotion" algorithm for solving Parity games is compiled into a binary  named `ggg_parity_solver_priority_promotion`.
+
+All solvers share one interface:
+
+```
+ggg_X_solver_Y [options] <input>
+```
+
+- `<input>`: the game file, or `-` to read standard input. It is required.
+- `-f`, `--format plain|json`: output format (default `plain`).
+- `-t`, `--time-only`: print only the solve time and, on a second line, the parse time (including validation), in ms.
+- `--solver-name`: print the solver's name and exit.
+- `-v`, `-vv`, `-vvv`: show more log output on standard error, up to the compiled `LOG_LEVEL` (see [build options](@ref install)).
+- `-h`, `--help`: show the options and exit.
+
+The output lists whatever the solver computes: winning regions (vertex name → winning player), strategies (vertex name → successor) and values. Vertices are identified by their `name`. In JSON the solution is `{"time": <solve ms>, "parse_time": <ms>, "solution": {"winning_regions": {...}, "strategy": {...}, "values": {...}}}`.
+
+Exit codes: 0 on success, 2 for input that cannot be parsed or a missing `<input>`, 3 for a game that fails validation (see [the game conventions](@ref games)), 1 for any other error (for example a file that cannot be opened).
 
 
 ### Input File Formats {#input_formats}
@@ -43,8 +62,29 @@ parity 2;
 
 ## Random Game Graph Generators
 
-The executables for randome game graph generators are called `ggg_X_generate`, where `X` identifies the game graph type. For instance, a generator for Parity game graphs is compiled into a binary named `ggg_parity_generate`.
+The executables for random game graph generators are called `ggg_X_generate`, where `X` identifies the game graph type. For instance, a generator for Parity game graphs is compiled into a binary named `ggg_parity_generate`.
 
-## Benchmarking Scripts
+Common options:
 
-GGG ships some convenience scripts in `/extra/scripts` to run and plot benchmarks and convert file formats.
+- `-o`, `--output-dir DIR`: where to write the games (default `./generated`).
+- `-c`, `--count N`: number of games (default 1).
+- `-vx N`: vertices per game (default 10); `--vertices`, or `--player-vertices` for stochastic discounted games, where it counts the player vertices only.
+- `--seed S`: random seed, for reproducible games (default: random).
+- `-mo`, `-mxo`: minimum and maximum out-degree per vertex (default 1 and all others); for stochastic discounted games, per player vertex (default 1 and 3).
+
+Per game type:
+
+- `ggg_parity_generate`: `-mp`, `--max-priority` (default 5).
+- `ggg_mean_payoff_generate`: `-mw`, `-mxw`, the weight range (default −10 to 10).
+- `ggg_stochastic_discounted_generate`: `-mw`, `-mxw` as above, and `-d`, `--discount` (default 0.95). Player vertices and probabilistic vertices alternate.
+
+Run a generator with `--help` for the full list. Example: `ggg_parity_generate -o games -c 20 -vx 100`.
+
+## Scripts
+
+`extra/scripts` contains:
+
+- `benchmark.sh`: run solvers on a directory of games with a timeout and collect the times (`benchmark.sh <games_dir> <solver_dir> [--time SECONDS] [-o OUTPUT] [--solvers NAME,...]`). Any executable with the solver interface above can be benchmarked.
+- `plot_time_by_vertex_count.py`, `plot_time_by_game_index.py`, `plot_performance_by_game_type.py`: plot the benchmark output.
+- `pgsolver_to_ggg.py`, `hoa_to_dot.py`: convert parity games from PGSolver and HOA format to DOT. The solvers also read PGSolver directly.
+- `ggg_to_dot.py`: turn a game file into a styled Graphviz drawing (shapes and colours by player and attributes).
