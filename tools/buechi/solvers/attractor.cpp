@@ -22,6 +22,6 @@ using BuechiGraphValidator = ggg::graphs::CompositeValidator<
 // Use the unified macro to create a main function for the Buechi solver
 // note that it uses parity graphs
 GGG_GAME_SOLVER_MAIN(ggg::parity::graph::Graph,
-                     ggg::parity::graph::parse,
+                     ggg::parity::graph::parse_dot,
                      BuechiGraphValidator,
                      ggg::buechi::AttractorSolver)

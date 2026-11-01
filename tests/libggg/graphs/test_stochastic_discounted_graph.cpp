@@ -197,9 +197,9 @@ BOOST_AUTO_TEST_CASE(WriteParseRoundTripPreservesProbabilityPrecision) {
     }
 
     std::stringstream buffer;
-    write(graph, buffer);
+    write_dot(graph, buffer);
 
-    auto parsed = parse(buffer);
+    auto parsed = parse_dot(buffer);
     BOOST_REQUIRE(parsed != nullptr);
     BOOST_CHECK_NO_THROW(StandardValidator::validate(*parsed));
 }

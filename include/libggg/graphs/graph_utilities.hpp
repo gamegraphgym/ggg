@@ -194,8 +194,8 @@ struct ParseError : public std::runtime_error {
  *  - register_dynamic_properties(boost::dynamic_properties&, Graph&)
  *  - Vertex add_vertex(Graph&, (params from VERTEX_FIELDS))
  *  - std::pair<Edge,bool> add_edge(Graph&, Vertex, Vertex, (params from EDGE_FIELDS))
- *  - std::shared_ptr<Graph> parse(std::istream&), parse(const std::string&)
- *  - void write(const Graph&, std::ostream&), write(const Graph&, const std::string&)
+ *  - std::shared_ptr<Graph> parse_dot(std::istream&), parse_dot(const std::string&)
+ *  - void write_dot(const Graph&, std::ostream&), write_dot(const Graph&, const std::string&)
  *
  * @param VERTEX_FIELDS Macro that expands a field macro to declare vertex fields
  *                      (F(type, name, default_value) ...)
@@ -333,7 +333,7 @@ struct ParseError : public std::runtime_error {
      *                                                                                                 \
      * This function populates bundled vertex/edge/graph properties from                               \
      * attributes present in the DOT representation using dynamic properties. */                       \
-    inline std::shared_ptr<Graph> parse(std::istream &in) {                                            \
+    inline std::shared_ptr<Graph> parse_dot(std::istream &in) {                                        \
         LGG_DEBUG("Starting DOT graph parsing from stream");                                           \
         auto g = std::make_shared<Graph>();                                                            \
         boost::dynamic_properties dp(boost::ignore_other_properties);                                  \
@@ -358,14 +358,14 @@ struct ParseError : public std::runtime_error {
      * @param fn Path to the DOT file to read                                                          \
      * @returns Shared pointer to the parsed Graph, or nullptr on failure                              \
      *                                                                                                 \
-     * Convenience overload that opens the file and forwards to parse(std::istream&). */               \
-    inline std::shared_ptr<Graph> parse(const std::string &fn) {                                       \
+     * Convenience overload that opens the file and forwards to parse_dot(std::istream&). */           \
+    inline std::shared_ptr<Graph> parse_dot(const std::string &fn) {                                   \
         LGG_DEBUG("Parsing DOT file: ", fn);                                                           \
         std::ifstream file(fn);                                                                        \
         if (!file.is_open()) {                                                                         \
             throw std::ios_base::failure(std::string("Failed to open file: ") + fn);                   \
         }                                                                                              \
-        return parse(file);                                                                            \
+        return parse_dot(file);                                                                        \
     }                                                                                                  \
     /** @} */                                                                                          \
     /* Writer utilities (public in call-site namespace) */                                             \
@@ -377,7 +377,7 @@ struct ParseError : public std::runtime_error {
      *                                                                                                 \
      * The function registers the same dynamic properties used for parsing so                          \
      * that bundled properties are emitted as DOT attributes. */                                       \
-    inline void write(const Graph &g, std::ostream &os) {                                              \
+    inline void write_dot(const Graph &g, std::ostream &os) {                                          \
         boost::dynamic_properties dp(boost::ignore_other_properties);                                  \
         register_dynamic_properties_for_write(dp, g);                                                  \
         boost::write_graphviz_dp(os, g, dp, "name");                                                   \
@@ -391,13 +391,13 @@ struct ParseError : public std::runtime_error {
      * @param fn Path to the output file                                                               \
      * @throws std::ios_base::failure on failure to open or write the output file                      \
      *                                                                                                 \
-     * Convenience overload that opens the file and forwards to write(std::ostream&). */               \
-    inline void write(const Graph &g, const std::string &fn) {                                         \
+     * Convenience overload that opens the file and forwards to write_dot(std::ostream&). */           \
+    inline void write_dot(const Graph &g, const std::string &fn) {                                     \
         std::ofstream file(fn);                                                                        \
         if (!file.is_open()) {                                                                         \
             throw std::ios_base::failure(std::string("Failed to open file for writing: ") + fn);       \
         }                                                                                              \
-        write(g, file);                                                                                \
+        write_dot(g, file);                                                                            \
     }
 
 } // namespace graphs

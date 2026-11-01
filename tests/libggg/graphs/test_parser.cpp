@@ -35,7 +35,7 @@ digraph TestGraph {
 )";
 
     std::istringstream input(dot_content);
-    auto graph = test_graph::parse(input);
+    auto graph = test_graph::parse_dot(input);
 
     BOOST_REQUIRE(graph != nullptr);
     BOOST_CHECK_EQUAL(boost::num_vertices(*graph), 2);
@@ -56,7 +56,7 @@ digraph TestGraph {
     std::istringstream input(dot_content);
 
     // Parser allows this - v3 will be auto-created with default (sentinel) values
-    auto graph = test_graph::parse(input);
+    auto graph = test_graph::parse_dot(input);
     BOOST_REQUIRE(graph != nullptr);
     BOOST_CHECK_EQUAL(boost::num_vertices(*graph), 3);
     BOOST_CHECK_EQUAL(boost::num_edges(*graph), 1);
@@ -94,7 +94,7 @@ digraph TestGraph {
     std::istringstream input(dot_content);
 
     // Parse the graph (will succeed with sentinel value for missing player)
-    auto graph = test_graph::parse(input);
+    auto graph = test_graph::parse_dot(input);
     BOOST_REQUIRE(graph != nullptr);
 
     // Find v2 and check if player has sentinel value -1 (indicating it wasn't set)
@@ -118,7 +118,7 @@ BOOST_AUTO_TEST_CASE(TestParseInvalidDOTSyntax) {
     std::istringstream input(dot_content);
 
     // Should throw ParseError due to completely invalid format
-    BOOST_CHECK_THROW(test_graph::parse(input), ggg::graphs::ParseError);
+    BOOST_CHECK_THROW(test_graph::parse_dot(input), ggg::graphs::ParseError);
 }
 
 BOOST_AUTO_TEST_CASE(TestParseEmptyGraph) {
@@ -128,7 +128,7 @@ digraph TestGraph {
 )";
 
     std::istringstream input(dot_content);
-    auto graph = test_graph::parse(input);
+    auto graph = test_graph::parse_dot(input);
 
     BOOST_REQUIRE(graph != nullptr);
     BOOST_CHECK_EQUAL(boost::num_vertices(*graph), 0);
@@ -144,7 +144,7 @@ digraph TestGraph {
 )";
 
     std::istringstream input(dot_content);
-    auto graph = test_graph::parse(input);
+    auto graph = test_graph::parse_dot(input);
 
     BOOST_REQUIRE(graph != nullptr);
     BOOST_CHECK_EQUAL(boost::num_vertices(*graph), 1);
@@ -160,7 +160,7 @@ BOOST_AUTO_TEST_CASE(TestParseMalformedLineWithEdgeReference) {
     // IMPORTANT: This is a known limitation of Boost's GraphViz parser.
     // To catch malformed DOT files, use validators that check for:
     // - Empty vertex names
-    // - Sentinel values (-1) in required fields  
+    // - Sentinel values (-1) in required fields
     // - Out-degree constraints
     std::string dot_content = R"(
 digraph TestGraph {
@@ -171,12 +171,12 @@ digraph TestGraph {
 )";
 
     std::istringstream input(dot_content);
-    
+
     // Boost's parser won't throw - it creates vertices with sentinel defaults
-    auto graph = test_graph::parse(input);
+    auto graph = test_graph::parse_dot(input);
     BOOST_REQUIRE(graph != nullptr);
-    
-    // Boost creates: 
+
+    // Boost creates:
     // - An unnamed vertex (from malformed line)
     // - v0 (properly defined)
     // - Another unnamed vertex (auto-created v4 referenced by edge)
@@ -184,14 +184,14 @@ digraph TestGraph {
     {
         const auto [v_begin, v_end] = boost::vertices(*graph);
         for (auto v : boost::make_iterator_range(v_begin, v_end)) {
-            BOOST_TEST_MESSAGE("Vertex: name='" + (*graph)[v].name + 
-                              "', player=" + std::to_string((*graph)[v].player) +
-                              ", priority=" + std::to_string((*graph)[v].priority));
+            BOOST_TEST_MESSAGE("Vertex: name='" + (*graph)[v].name +
+                               "', player=" + std::to_string((*graph)[v].player) +
+                               ", priority=" + std::to_string((*graph)[v].priority));
         }
     }
-    
+
     BOOST_CHECK_EQUAL(boost::num_edges(*graph), 1);
-    
+
     // Multiple vertices will have sentinel values due to malformed input
     int vertices_with_sentinels = 0;
     {
