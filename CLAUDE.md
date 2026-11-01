@@ -47,7 +47,7 @@ find . -name '*.hpp' -o -name '*.cpp' | xargs clang-format -i
 - `add_vertex` and `add_edge` helpers whose parameters are the fields,
 - `parse` and `write` functions for Graphviz DOT, where each field becomes a DOT attribute.
 
-To change a game's file format or properties, edit the field lists, not the parser. Each `graph.hpp` also defines a `StandardValidator`, which is a `graphs::CompositeValidator<...>` combining checks for player range, priority, out-degree and duplicate edges. Other per-property helpers are in `include/libggg/graphs/*_utilities.hpp`.
+To change a game's file format or properties, edit the field lists, not the parser. Each `graph.hpp` also defines a `StandardValidator`, which is a `graphs::CompositeValidator<...>` combining checks for player range, priority, out-degree and unique vertex names. Other per-property helpers are in `include/libggg/graphs/*_utilities.hpp`.
 
 **Solver interface.** Every solver derives from `ggg::solvers::Solver<GraphType, SolutionType>` (`include/libggg/solvers/solver.hpp`) and implements `solve(const GraphType&)` and `get_name()`. The solution types in `include/libggg/solutions/` are named after what they record:
 - `I`: the initial winner only.
@@ -60,7 +60,7 @@ They combine as `RSolution`, `RSSolution`, `RSQSolution` and so on. The concepts
 **Command-line front end.** `GGG_GAME_SOLVER_MAIN(Graph, parse_dot, Validator, Solver)` (`include/libggg/utils/solver_wrapper.hpp`) gives every solver binary the same interface:
 - Arguments: a positional `<input>` (`-` reads stdin), `-f plain|json`, `--time-only`, `--solver-name` and `-v`.
 - Behaviour: parse, then validate, then solve, then print whatever the solution type supports (winning regions, strategies, values), identifying vertices by their `name` property (`include/libggg/solutions/serialize.hpp`).
-- Exit codes: 3 for a validation error, 1 for other exceptions.
+- Exit codes: 2 for a parse error or missing input, 3 for a validation error, 1 for other exceptions.
 
 Any external executable with this interface can be benchmarked alongside the built-in solvers (see `extra/scripts/benchmark.sh`).
 

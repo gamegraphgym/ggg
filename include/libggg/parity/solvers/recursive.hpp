@@ -48,13 +48,11 @@ class RecursiveParitySolver : public ggg::solvers::Solver<graph::Graph, Recursiv
     explicit RecursiveParitySolver(size_t max_depth);
     RecursiveParitySolution solve(const graph::Graph &graph) override;
     std::string get_name() const override { return "Recursive Parity Game Solver"; }
-    size_t get_current_depth() const { return current_depth_; }
 
   private:
     size_t max_recursion_depth_;
     bool enable_statistics_;
 
-    size_t current_depth_;
     size_t max_reached_depth_;
     size_t subgames_created_;
 
@@ -65,10 +63,6 @@ class RecursiveParitySolver : public ggg::solvers::Solver<graph::Graph, Recursiv
     void reset_solve_state();
     graph::Graph create_subgame(const graph::Graph &graph,
                                 const std::set<graph::Vertex> &to_remove);
-    void merge_solutions(RecursiveParitySolution &original_solution,
-                         const RecursiveParitySolution &subgame_solution,
-                         const std::map<graph::Vertex, graph::Vertex> &vertex_mapping,
-                         const graph::Graph &graph);
 };
 
 } // namespace parity

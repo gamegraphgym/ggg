@@ -35,7 +35,7 @@ ggg::solutions::RSSolution<graph::Graph> ProgressiveSmallProgressMeasuresSolver:
         dirty[n] = 0;
     }
 
-    lift_count = lift_attempt = 0;
+    lift_count = 0;
 
     for (int n = boost::num_vertices(*pv) - 1; n >= 0; n--) {
         if (lift(n, -1)) {
@@ -297,7 +297,6 @@ bool ProgressiveSmallProgressMeasuresSolver::lift(int node, int target) {
         return true;
     }
 
-    lift_attempt++;
     return false;
 }
 

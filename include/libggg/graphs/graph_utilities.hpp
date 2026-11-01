@@ -109,31 +109,6 @@ struct OutDegreeValidator {
 };
 
 /**
- * @brief Validator that checks for duplicate edges
- *
- * This validator ensures that there are no duplicate edges (multiple edges
- * between the same source and target vertices) in the graph.
- */
-struct NoDuplicateEdgesValidator {
-    template <typename GraphType>
-    static void validate(const GraphType &graph) {
-        using Vertex = typename boost::graph_traits<GraphType>::vertex_descriptor;
-        std::set<std::pair<Vertex, Vertex>> seen_edges;
-        const auto [edges_begin, edges_end] = boost::edges(graph);
-        for (const auto &edge : boost::make_iterator_range(edges_begin, edges_end)) {
-            auto source = boost::source(edge, graph);
-            auto target = boost::target(edge, graph);
-            const auto edge_key = std::make_pair(source, target);
-            if (!seen_edges.insert(edge_key).second) {
-                throw GraphValidationError(
-                    "Duplicate edge found between vertices '" +
-                    graph[source].name + "' and '" + graph[target].name + "'");
-            }
-        }
-    }
-};
-
-/**
  * @brief Validator that checks that every vertex has a non-empty, unique name
  *
  * Names identify vertices in solver output, so they must be unambiguous.

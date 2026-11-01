@@ -45,16 +45,9 @@ class PriorityPromotionSolver : public ggg::solvers::Solver<graph::Graph, ggg::s
         return "Priority Promotion (PP) Parity Game Solver";
     }
 
-    /**
-     * @brief Get number of promotions performed during last solve
-     * @return Number of promotions
-     */
-    int get_promotions() const { return promotions_; }
-
   private:
     // Algorithm state
     int max_priority_;
-    int promotions_;
 
     // Vertex mappings - using maps for safe vertex ID handling
     std::map<Vertex, int> region_;        // vertex -> current priority/region
@@ -78,9 +71,6 @@ class PriorityPromotionSolver : public ggg::solvers::Solver<graph::Graph, ggg::s
 
     // Priority-sorted vertex list (highest to lowest)
     std::vector<Vertex> sorted_vertices_;
-
-    // Vertex to index mapping for array operations
-    std::map<Vertex, size_t> vertex_to_index_;
 
     /**
      * @brief Initialize algorithm state from graph

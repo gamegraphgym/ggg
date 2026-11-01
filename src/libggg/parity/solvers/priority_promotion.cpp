@@ -25,12 +25,6 @@ PriorityPromotionSolver::Solution PriorityPromotionSolver::solve(const Graph &gr
     // Get vertices sorted by priority (highest to lowest) using new priority utilities
     sorted_vertices_ = graphs::priority_utilities::get_vertices_by_priority_descending(graph);
 
-    // Create vertex to index mapping for safe array access
-    vertex_to_index_.clear();
-    for (size_t i = 0; i < sorted_vertices_.size(); i++) {
-        vertex_to_index_[sorted_vertices_[i]] = i;
-    }
-
     // Initialize tracking data structures using maps for safety
     region_.clear();
     strategy_.clear();
