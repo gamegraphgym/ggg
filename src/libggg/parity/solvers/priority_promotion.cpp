@@ -1,6 +1,7 @@
 #include "libggg/parity/solvers/priority_promotion.hpp"
 #include "libggg/graphs/graph_utilities.hpp"
 #include "libggg/graphs/player_utilities.hpp"
+#include "libggg/graphs/priority_utilities.hpp"
 #include <algorithm>
 #include <cassert>
 
@@ -8,6 +9,9 @@ namespace ggg {
 namespace parity {
 
 PriorityPromotionSolver::Solution PriorityPromotionSolver::solve(const Graph &graph) {
+    assert(graphs::priority_utilities::get_max_priority(graph) <= static_cast<int>(boost::num_vertices(graph)) &&
+           "priorities must be compressed (see compress_priorities)");
+
     // Initialize solution
     Solution solution;
 

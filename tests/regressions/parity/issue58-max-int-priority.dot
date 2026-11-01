@@ -1,0 +1,5 @@
+// Player 1 wins a (its self-loop has odd priority INT_MAX). Was: progressive SPM crashed, priority promotion threw on allocation.
+digraph G {
+a [name="a", player=0, priority=2147483647];
+a -> a;
+}

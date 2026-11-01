@@ -31,7 +31,8 @@ class PriorityPromotionSolver : public ggg::solvers::Solver<graph::Graph, ggg::s
 
     /**
      * @brief Solve the parity game using priority promotion algorithm
-     * @param graph Parity graph to solve
+     * @param graph Parity graph to solve; its priorities must be compressed
+     *        (largest priority <= number of vertices, see priority_utilities::compress_priorities)
      * @return Solution with winning regions and strategies
      */
     Solution solve(const Graph &graph) override;

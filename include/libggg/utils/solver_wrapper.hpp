@@ -1,6 +1,7 @@
 #pragma once
 
 #include "libggg/graphs/graph_utilities.hpp"
+#include "libggg/graphs/priority_utilities.hpp"
 #include "libggg/graphs/validator.hpp"
 #include "libggg/solutions/concepts.hpp"
 #include "libggg/solutions/serialize.hpp"
@@ -46,7 +47,7 @@ class GameSolverWrapper {
         desc.add_options()("help,h", "Show help message");
         // Output format flag: plain (default) or json
         desc.add_options()("format,f", boost::program_options::value<std::string>()->default_value("plain"), "Output format: plain | json (default: plain)");
-        desc.add_options()("time-only,t", "Only output solve time and, separately, parse time (in milliseconds)");
+        desc.add_options()("time-only,t", "Only output the times to solve, parse and prepare (validate and compress priorities), and the total (in milliseconds)");
         desc.add_options()("solver-name", "Output solver name");
 
 #ifdef ENABLE_LOGGING
@@ -144,7 +145,8 @@ class GameSolverWrapper {
 
             LGG_INFO("Parsing input from: ", (input_file == "-" ? "stdin" : input_file));
 
-            // Parsing (with validation) and solving are timed separately, in ms truncated to microseconds.
+            // Parsing, preparation (validation and priority compression) and solving are timed separately,
+            // in ms truncated to microseconds.
             const auto elapsed_ms = [](auto since) {
                 const auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - since);
                 return us.count() / 1000.0;
@@ -156,13 +158,18 @@ class GameSolverWrapper {
                 graph = parser_func(input_file);
             }
 
+            const double parse_time = elapsed_ms(parse_start);
             LGG_INFO("Successfully parsed game with ", boost::num_vertices(*graph), " vertices");
 
-            // Validate graph
+            // Validate, then normalise: solvers assume compressed priorities (largest priority <= |V|)
+            const auto prep_start = std::chrono::steady_clock::now();
             LGG_DEBUG("Validating graph");
             validator_func(*graph);
             LGG_DEBUG("Graph validation passed");
-            const double time_to_parse = elapsed_ms(parse_start);
+            if constexpr (graphs::HasPriorityOnVertices<GraphType>) {
+                graphs::priority_utilities::compress_priorities(*graph);
+            }
+            const double prep_time = elapsed_ms(prep_start);
 
             // Create solver and measure time
             SolverType solver;
@@ -173,23 +180,27 @@ class GameSolverWrapper {
 
             const auto solve_start = std::chrono::steady_clock::now();
             auto solution = solver.solve(*graph);
-            const double time_to_solve = elapsed_ms(solve_start);
+            const double solve_time = elapsed_ms(solve_start);
+            const double total_time = elapsed_ms(parse_start);
 
-            LGG_DEBUG("Solver completed in ", time_to_solve, " milliseconds");
+            LGG_DEBUG("Solver completed in ", solve_time, " milliseconds");
 
             LGG_INFO("Solver completed; emitting results");
 
             // Output results
             if (vm.count("time-only")) {
-                std::cout << "Time to solve: " << time_to_solve << " ms" << std::endl;
-                std::cout << "Time to parse: " << time_to_parse << " ms" << std::endl;
+                std::cout << "Time to solve: " << solve_time << " ms" << std::endl;
+                std::cout << "Time to parse: " << parse_time << " ms" << std::endl;
+                std::cout << "Time to prepare: " << prep_time << " ms" << std::endl;
+                std::cout << "Total time: " << total_time << " ms" << std::endl;
             } else {
                 if (output_format == "json") {
                     // One struct with time and solution JSON
-                    std::cout << "{\"time\": " << time_to_solve << ", \"parse_time\": " << time_to_parse << ", \"solution\": " << solutions::to_json(*graph, solution) << "}" << std::endl;
+                    std::cout << "{\"time\": " << total_time << ", \"parse_time\": " << parse_time << ", \"prep_time\": " << prep_time
+                              << ", \"solve_time\": " << solve_time << ", \"solution\": " << solutions::to_json(*graph, solution) << "}" << std::endl;
                 } else {
                     // plain: human-readable, vertices identified by name
-                    std::cout << "Game parsed in " << time_to_parse << " ms, solved in " << time_to_solve << " ms." << std::endl;
+                    std::cout << "Game parsed in " << parse_time << " ms, prepared in " << prep_time << " ms, solved in " << solve_time << " ms." << std::endl;
                     solutions::write_plain(std::cout, *graph, solution);
                     std::cout << std::endl;
                 }

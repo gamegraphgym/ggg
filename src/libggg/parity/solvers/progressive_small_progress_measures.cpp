@@ -9,6 +9,8 @@ namespace ggg {
 namespace parity {
 
 ggg::solutions::RSSolution<graph::Graph> ProgressiveSmallProgressMeasuresSolver::solve(const graph::Graph &graph) {
+    assert(graphs::priority_utilities::get_max_priority(graph) <= static_cast<int>(boost::num_vertices(graph)) &&
+           "priorities must be compressed (see compress_priorities)");
     // Implementation moved from solvers/parity/progressive_small_progress_measures
     init(graph);
 
