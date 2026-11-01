@@ -54,7 +54,7 @@ struct ProbabilityValidator {
 
                 for (const auto &edge : boost::make_iterator_range(out_begin, out_end)) {
                     const double prob = graph[edge].probability;
-                    if (prob <= 0.0 || prob > 1.0) {
+                    if (!(prob > 0.0 && prob <= 1.0)) { // also rejects NaN
                         throw GraphValidationError(
                             "Invalid probability " + std::to_string(prob) +
                             " on edge from vertex " + std::to_string(vertex) +

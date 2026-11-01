@@ -204,4 +204,23 @@ BOOST_AUTO_TEST_CASE(WriteParseRoundTripPreservesProbabilityPrecision) {
     BOOST_CHECK_NO_THROW(StandardValidator::validate(*parsed));
 }
 
+BOOST_AUTO_TEST_CASE(NonFiniteNumbersRejected) {
+    using namespace ggg::stochastic_discounted::graph;
+
+    // Issue #58: NaN and infinite numbers passed validation and broke the solvers.
+    const std::vector<std::string> games = {
+        "digraph G { a [player=0]; a -> a [weight=1, discount=nan]; }",
+        "digraph G { a [player=0]; a -> a [weight=inf, discount=0.5]; }",
+        "digraph G { a [player=0]; a -> a [weight=nan, discount=0.5]; }",
+        "digraph G { a [player=0]; p [player=-1]; a -> p [discount=0.5]; p -> a [probability=nan];"
+        " p -> p [probability=1]; }",
+    };
+    for (const auto &text : games) {
+        std::istringstream in(text);
+        auto graph = parse_dot(in);
+        BOOST_REQUIRE_MESSAGE(graph != nullptr, text);
+        BOOST_CHECK_THROW(StandardValidator::validate(*graph), ggg::graphs::GraphValidationError);
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()
