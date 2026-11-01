@@ -1,0 +1,8 @@
+digraph G {
+    // Expected: v0 and v1 both value 2 (v0 earns 1 per step, discount 0.5), both won by player 0,
+    // no strategy entry for the probabilistic vertex v1. Was: v1 value 0 and a strategy entry for v1.
+    v0 [name="v0", player=0];
+    v1 [name="v1", player=-1];
+    v0 -> v1 [weight=1, discount=0.5];
+    v1 -> v0 [probability=1];
+}

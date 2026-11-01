@@ -160,20 +160,12 @@ inline auto get_non_probabilistic_vertices(const Graph &g) {
     return boost::make_iterator_range(vb, ve) | boost::adaptors::filtered([&g](const auto &v) { return g[v].player != -1; });
 }
 
-inline std::map<Vertex, double> get_reachable_through_probabilistic(const Graph &g, Vertex source, Vertex successor) {
+/// Distribution over the player vertices reached from the probabilistic vertex `c` through probabilistic vertices.
+inline std::map<Vertex, double> get_probabilistic_distribution(const Graph &g, Vertex c) {
     std::map<Vertex, double> reachable;
-    if (g[source].player == -1) {
-        return reachable;
-    }
-
     std::queue<std::pair<Vertex, double>> q;
     std::set<Vertex> visited;
-
-    if (g[successor].player == -1) {
-        q.push({successor, 1.0});
-    } else {
-        reachable[successor] = 1.0;
-    }
+    q.push({c, 1.0});
 
     while (!q.empty()) {
         auto [cur, prob] = q.front();
@@ -198,6 +190,17 @@ inline std::map<Vertex, double> get_reachable_through_probabilistic(const Graph 
         }
     }
     return reachable;
+}
+
+/// Distribution over the player vertices reached by the edge source -> successor (empty for a probabilistic source).
+inline std::map<Vertex, double> get_reachable_through_probabilistic(const Graph &g, Vertex source, Vertex successor) {
+    if (g[source].player == -1) {
+        return {};
+    }
+    if (g[successor].player == -1) {
+        return get_probabilistic_distribution(g, successor);
+    }
+    return {{successor, 1.0}};
 }
 
 } // namespace graph

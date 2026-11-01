@@ -1,4 +1,5 @@
 ﻿#include "libggg/stochastic_discounted/solvers/value.hpp"
+#include "libggg/stochastic_discounted/solvers/solution.hpp"
 #include "libggg/utils/logging.hpp"
 #include <boost/graph/graph_utility.hpp>
 #include <map>
@@ -120,16 +121,7 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ggg::solut
         }
     } while (max_change > epsilon);
 
-    for (const auto &vertex :
-         boost::make_iterator_range(vertices_begin, vertices_end)) {
-        if (sol[vertex] >= 0) {
-            solution.set_winning_player(vertex, 0);
-        } else {
-            solution.set_winning_player(vertex, 1);
-        }
-        solution.set_strategy(vertex, strategy[vertex]);
-        solution.set_value(vertex, sol[vertex]);
-    }
+    set_solution(graph, sol, strategy, solution);
 
     LGG_TRACE("Solved with ", iterations, " iterations");
     LGG_TRACE("Solved with ", lifts, " lifts");
