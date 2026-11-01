@@ -95,14 +95,16 @@ endif()
 if(TOOLS_BUECHI)
     # Büchi games are parity games with priorities 0 and 1.
     ggg_add_random_games(buechi ggg_parity_generate --seed 2 -vx 10 -mo 1 -mxo 3 -mp 1 -c 300)
-    foreach(aspect regions strategies)
-        ggg_add_solver_check(buechi.attractor.${aspect}
-            parity --suite ${GGG_SUITES}/buechi --suite ${GGG_REGRESSIONS}/buechi --aspect ${aspect}
-            --solver $<TARGET_FILE:ggg_buechi_solver_attractor>)
-        ggg_add_random_check(buechi random.buechi.attractor.${aspect}
-            parity --aspect ${aspect} --solver $<TARGET_FILE:ggg_buechi_solver_attractor>)
+    foreach(solver attractor attractor_arena)
+        foreach(aspect regions strategies)
+            ggg_add_solver_check(buechi.${solver}.${aspect}
+                parity --suite ${GGG_SUITES}/buechi --suite ${GGG_REGRESSIONS}/buechi --aspect ${aspect}
+                --solver $<TARGET_FILE:ggg_buechi_solver_${solver}>)
+            ggg_add_random_check(buechi random.buechi.${solver}.${aspect}
+                parity --aspect ${aspect} --solver $<TARGET_FILE:ggg_buechi_solver_${solver}>)
+        endforeach()
+        ggg_add_star_game_check(ggg_buechi_solver_${solver})
     endforeach()
-    ggg_add_star_game_check(ggg_buechi_solver_attractor)
 endif()
 
 if(TOOLS_MEAN_PAYOFF)
