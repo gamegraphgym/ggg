@@ -1,0 +1,7 @@
+// Player 1 wins every vertex (values -6 and -4). Was: MSCA did not terminate.
+digraph G {
+v0 [name="v0", player=0, weight=-6];
+v1 [name="v1", player=1, weight=-4];
+v0 -> v0;
+v1 -> v1;
+}

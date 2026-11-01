@@ -85,11 +85,12 @@ if(TOOLS_MEAN_PAYOFF)
         agree --suite ${GGG_SUITES}/meanpayoff --suite ${GGG_REGRESSIONS}/mean_payoff
         --solver $<TARGET_FILE:ggg_mean_payoff_solver_msca>
         --solver $<TARGET_FILE:ggg_mean_payoff_solver_mse>)
-    # Winning regions against brute force over positional strategies. MSCA is left out until it terminates
-    # on games with negative weights.
+    # Winning regions against brute force over positional strategies.
     ggg_add_random_games(mean_payoff ggg_mean_payoff_generate --seed 3 -vx 6 -mo 1 -mxo 3 -c 300)
-    ggg_add_random_check(mean_payoff random.mean_payoff.mse.values
-        mean-payoff --solver $<TARGET_FILE:ggg_mean_payoff_solver_mse>)
+    foreach(solver msca mse)
+        ggg_add_random_check(mean_payoff random.mean_payoff.${solver}.values
+            mean-payoff --solver $<TARGET_FILE:ggg_mean_payoff_solver_${solver}>)
+    endforeach()
 endif()
 
 if(TOOLS_STOCHASTIC_DISCOUNTED)

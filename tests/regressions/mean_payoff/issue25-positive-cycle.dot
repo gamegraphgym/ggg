@@ -1,0 +1,8 @@
+// Player 0 wins every vertex (cycle v0 v1 has mean 1). Was: MSCA gave v1 to player 1.
+digraph G {
+v0 [name="v0", player=0, weight=-2];
+v1 [name="v1", player=1, weight=4];
+v0 -> v0;
+v0 -> v1;
+v1 -> v0;
+}

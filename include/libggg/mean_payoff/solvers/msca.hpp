@@ -1,72 +1,42 @@
 #pragma once
 
 #include "libggg/mean_payoff/graph.hpp"
+#include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
-#include <boost/dynamic_bitset.hpp>
 #include <boost/graph/adjacency_list.hpp>
 #include <boost/graph/graph_traits.hpp>
-#include <map>
-#include <vector>
+#include <string>
 
 namespace ggg {
 namespace mean_payoff {
 
-using MSCASolutionType = ggg::solutions::RSQSolution<graph::Graph, ggg::strategy::DeterministicStrategy<graph::Graph>, long long>;
+/// Solution of the MSCA solver (regions, strategies, credits, statistics); values as in MSE:
+/// the credit of player 1 where finite, `sum of positive weights + 1` where player 0 wins.
+using MSCASolution = ggg::solutions::WithStatistics<
+    ggg::solutions::RSQSolution<graph::Graph, ggg::strategy::DeterministicStrategy<graph::Graph>, long long>>;
+using MSCASolutionType = MSCASolution;
 
 /**
- * @brief Mean-payoff Solver with Constraint Analysis (MSCA)
+ * @brief MSCA: the Dorfman/Kaplan/Zwick algorithm for mean-payoff (vertex-weighted) games.
  *
- * Implementation of the MSCA algorithm for solving mean-payoff games
- * based on @cite DBLP:journals/fmsd/BrimCDGR11 and @cite DBLP:conf/icalp/DorfmanKZ19. 
- * This algorithm uses constraint analysis and scaling techniques for efficient computation.
+ * Implementation of @cite DBLP:conf/icalp/DorfmanKZ19 with the corrections of Austin and Dell'Erba
+ * @cite DBLP:journals/corr/abs-2310-04130. The game is read as an energy game for player 1 with gain -w(v) on every move
+ * leaving v, which gives the same credits and regions as the MSE solver; it is then reduced to the
+ * finite game of DKZ (Sec. 2.2): opponent vertices that can reach a negative cycle of the opponent part
+ * are removed (with a precheck that skips the search when no such cycle is possible), a sink and escape
+ * moves of gain -2nW are added, and COMPUTE-ENERGY is run on the result.
+ *
+ * Strategies: player 1 plays a valid move on its region; player 0's strategy on its region is obtained
+ * by a second run on that region with player 0 as energy player and gains (n+1) w(v) - 1, which makes
+ * the strict mean-payoff condition of player 0 an energy condition.
+ *
+ * Statistics: preprocessing time, solving time, strategy time (ms), removed vertices, scaling levels,
+ * unit updates and Delta-lifts.
  */
-class MSCASolver : public ggg::solvers::Solver<graph::Graph, MSCASolutionType> {
+class MSCASolver : public ggg::solvers::Solver<graph::Graph, MSCASolution> {
   public:
-    ggg::solutions::RSQSolution<graph::Graph, ggg::strategy::DeterministicStrategy<graph::Graph>, long long> solve(const graph::Graph &graph) override;
-    std::string get_name() const override { return "MSCA (Mean-payoff Solver with Constraint Analysis) Solver"; }
-
-  private:
-    using Vertex = graph::Graph::vertex_descriptor;
-    using Bitset = boost::dynamic_bitset<unsigned long long>;
-
-    long long scaling_val_;
-    long long delta_value_;
-    long long nw_;
-    int working_vertex_index_;
-
-    std::map<Vertex, int> vertex_to_index_;
-    std::vector<Vertex> index_to_vertex_;
-
-    std::vector<long long> weight_;
-    std::vector<long long> msrfun_;
-    std::vector<int> count_;
-    std::vector<Vertex> strategy_;
-    Bitset rescaled_;
-    Bitset setL_;
-    Bitset setB_;
-
-    unsigned long count_update_;
-    unsigned long count_delta_;
-    unsigned long count_iter_delta_;
-    unsigned long count_super_delta_;
-    unsigned long count_null_delta_;
-    unsigned long count_scaling_;
-    unsigned long max_delta_;
-
-    const graph::Graph *graph_;
-
-    void init(const graph::Graph &graph);
-    long long calc_n_w();
-    long long wf(int predecessor_idx, int successor_idx);
-    long long delta_p1();
-    long long delta_p2();
-    void delta();
-    void update_func(int pos);
-    void update_energy();
-    void compute_energy();
-
-    bool is_empty() const;
-    void reset();
+    MSCASolution solve(const graph::Graph &graph) override;
+    std::string get_name() const override { return "MSCA (Dorfman-Kaplan-Zwick with errata) Solver"; }
 };
 
 } // namespace mean_payoff
