@@ -160,7 +160,12 @@ while [ $# -gt 0 ]; do
         usage
         exit 1
       }
-      timeout_sec="$2"
+      # Positive number only (timeout 0 means no limit); %g gives a valid JSON number
+      [[ "$2" =~ ^[0-9]+([.][0-9]+)?$ ]] && awk -v t="$2" 'BEGIN { exit !(t > 0) }' || {
+        echo "--time must be a positive number of seconds, got: $2" >&2
+        exit 1
+      }
+      timeout_sec=$(awk -v t="$2" 'BEGIN { printf "%g", t }')
       shift 2
       ;;
     -o|--output)
@@ -212,7 +217,13 @@ fi
 games_dir="$1"
 solvers_dir="$2"
 
-results="[\n"
+# Escape a string for use inside JSON double quotes
+json_escape() {
+  local s=${1//\\/\\\\}
+  printf '%s' "${s//\"/\\\"}"
+}
+
+results="["$'\n'
 first=1
 
 # Count vertices and edges
@@ -346,11 +357,11 @@ run_solver() {
     fi
   fi
 
-  [ $first -eq 0 ] && results+=",\n"
+  [ $first -eq 0 ] && results+=","$'\n'
   first=0
 
-  json="  {\"solver\":\"$solver\",\"game\":\"$game_name\""
-  [ -n "$type" ] && json+=",\"type\":\"$type\""
+  json="  {\"solver\":\"$(json_escape "$solver")\",\"game\":\"$(json_escape "$game_name")\""
+  [ -n "$type" ] && json+=",\"type\":\"$(json_escape "$type")\""
   json+=",\"status\":\"$status\",\"time\":$time_val,\"vertices\":$vertices,\"edges\":$edges,\"timestamp\":$(date +%s)}"
   results+="$json"
 
@@ -389,6 +400,6 @@ else
   done
 fi
 
-results+="\n]"
-printf "%b\n" "$results" > "$output_file"
+results+=$'\n'"]"
+printf '%s\n' "$results" > "$output_file"
 echo "Results written to $output_file"

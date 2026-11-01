@@ -86,5 +86,4 @@ Run a generator with `--help` for the full list. Example: `ggg_parity_generate -
 
 - `benchmark.sh`: run solvers on a directory of games with a timeout and collect the times (`benchmark.sh <games_dir> <solver_dir> [--time SECONDS] [-o OUTPUT] [--solvers NAME,...]`). Any executable with the solver interface above can be benchmarked.
 - `plot_time_by_vertex_count.py`, `plot_time_by_game_index.py`, `plot_performance_by_game_type.py`: plot the benchmark output.
-- `pgsolver_to_ggg.py`, `hoa_to_dot.py`: convert parity games from PGSolver and HOA format to DOT. The solvers also read PGSolver directly.
 - `ggg_to_dot.py`: turn a game file into a styled Graphviz drawing (shapes and colours by player and attributes).
