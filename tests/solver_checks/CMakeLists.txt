@@ -1,10 +1,11 @@
-# Black-box correctness checks for the solver executables (see check_solvers.py).
+# Black-box correctness checks for the solver executables (see check_solvers.py and check_values.py).
 # Registered only for the tool families that are being built. Run them with
 #   ctest -L solver_check --output-on-failure
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 set(GGG_CHECK_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check_solvers.py)
+set(GGG_VALUES_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check_values.py)
 set(GGG_SUITES ${CMAKE_CURRENT_SOURCE_DIR}/../test-suites)
 set(GGG_REGRESSIONS ${CMAKE_CURRENT_SOURCE_DIR}/../regressions)
 
@@ -18,10 +19,34 @@ function(ggg_add_solver_check name)
     if(EXISTS ${known_failures})
         set(extra_args --known-failures ${known_failures})
     endif()
+    # The first argument is the check's mode; it determines the script.
+    list(GET ARGN 0 mode)
+    set(script ${GGG_CHECK_SCRIPT})
+    if(mode STREQUAL "discounted" OR mode STREQUAL "mean-payoff")
+        set(script ${GGG_VALUES_SCRIPT})
+    endif()
     add_test(NAME solver_check.${name}
-             COMMAND ${Python3_EXECUTABLE} ${GGG_CHECK_SCRIPT} ${ARGN} ${extra_args})
+             COMMAND ${Python3_EXECUTABLE} ${script} ${ARGN} ${extra_args})
     # Exit code 77: not applicable (the solver's solution type gives no strategies).
     set_tests_properties(solver_check.${name} PROPERTIES LABELS solver_check TIMEOUT 1800 SKIP_RETURN_CODE 77)
+endfunction()
+
+# Random games: a fixed seed makes them reproducible, so the known-failures lists can name them
+# (they depend on libstdc++'s random distributions). They are generated into the build directory
+# by a fixture that the checks require.
+set(GGG_RANDOM_GAMES ${CMAKE_BINARY_DIR}/random_games)
+
+function(ggg_add_random_games name generator)
+    add_test(NAME solver_check.games.${name}
+             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/generate_games.py
+                     ${GGG_RANDOM_GAMES}/${name} $<TARGET_FILE:${generator}> ${ARGN})
+    set_tests_properties(solver_check.games.${name} PROPERTIES LABELS solver_check FIXTURES_SETUP random_games.${name})
+endfunction()
+
+# ggg_add_random_check(<games name> <check name> <check script arguments...>)
+function(ggg_add_random_check games name)
+    ggg_add_solver_check(${name} ${ARGN} --suite ${GGG_RANDOM_GAMES}/${games})
+    set_tests_properties(solver_check.${name} PROPERTIES FIXTURES_REQUIRED random_games.${games})
 endfunction()
 
 # Every regression game must be where the checks below read it.
@@ -31,20 +56,27 @@ add_test(NAME solver_check.regressions_layout
 set_tests_properties(solver_check.regressions_layout PROPERTIES LABELS solver_check)
 
 if(TOOLS_PARITY)
+    ggg_add_random_games(parity ggg_parity_generate --seed 1 -vx 10 -mo 1 -mxo 3 -c 300)
     foreach(solver recursive priority_promotion progressive_small_progress_measures)
         foreach(aspect regions strategies)
             ggg_add_solver_check(parity.${solver}.${aspect}
                 parity --suite ${GGG_SUITES}/parity --suite ${GGG_REGRESSIONS}/parity --aspect ${aspect}
                 --solver $<TARGET_FILE:ggg_parity_solver_${solver}>)
+            ggg_add_random_check(parity random.parity.${solver}.${aspect}
+                parity --aspect ${aspect} --solver $<TARGET_FILE:ggg_parity_solver_${solver}>)
         endforeach()
     endforeach()
 endif()
 
 if(TOOLS_BUECHI)
+    # Büchi games are parity games with priorities 0 and 1.
+    ggg_add_random_games(buechi ggg_parity_generate --seed 2 -vx 10 -mo 1 -mxo 3 -mp 1 -c 300)
     foreach(aspect regions strategies)
         ggg_add_solver_check(buechi.attractor.${aspect}
             parity --suite ${GGG_SUITES}/buechi --suite ${GGG_REGRESSIONS}/buechi --aspect ${aspect}
             --solver $<TARGET_FILE:ggg_buechi_solver_attractor>)
+        ggg_add_random_check(buechi random.buechi.attractor.${aspect}
+            parity --aspect ${aspect} --solver $<TARGET_FILE:ggg_buechi_solver_attractor>)
     endforeach()
 endif()
 
@@ -53,12 +85,31 @@ if(TOOLS_MEAN_PAYOFF)
         agree --suite ${GGG_SUITES}/meanpayoff --suite ${GGG_REGRESSIONS}/mean_payoff
         --solver $<TARGET_FILE:ggg_mean_payoff_solver_msca>
         --solver $<TARGET_FILE:ggg_mean_payoff_solver_mse>)
+    # Winning regions against brute force over positional strategies. MSCA is left out until it terminates
+    # on games with negative weights.
+    ggg_add_random_games(mean_payoff ggg_mean_payoff_generate --seed 3 -vx 6 -mo 1 -mxo 3 -c 300)
+    ggg_add_random_check(mean_payoff random.mean_payoff.mse.values
+        mean-payoff --solver $<TARGET_FILE:ggg_mean_payoff_solver_mse>)
 endif()
 
 if(TOOLS_STOCHASTIC_DISCOUNTED)
+    set(sd_solvers value strategy objective)
+    set(sd_solver_args "")
+    foreach(solver ${sd_solvers})
+        list(APPEND sd_solver_args --solver $<TARGET_FILE:ggg_stochastic_discounted_solver_${solver}>)
+    endforeach()
+    ggg_add_random_games(stochastic_discounted ggg_stochastic_discounted_generate --seed 5 -vx 8 -mo 1 -mxo 3 -c 150)
     ggg_add_solver_check(stochastic_discounted.agree
         agree --suite ${GGG_SUITES}/stochastic_discounted/generated --suite ${GGG_REGRESSIONS}/stochastic_discounted
-        --solver $<TARGET_FILE:ggg_stochastic_discounted_solver_value>
-        --solver $<TARGET_FILE:ggg_stochastic_discounted_solver_strategy>
-        --solver $<TARGET_FILE:ggg_stochastic_discounted_solver_objective>)
+        ${sd_solver_args})
+    ggg_add_random_check(stochastic_discounted random.stochastic_discounted.agree agree ${sd_solver_args})
+    # Values against the optimal values, and strategies achieving them.
+    foreach(solver ${sd_solvers})
+        ggg_add_solver_check(stochastic_discounted.${solver}.values
+            discounted --suite ${GGG_SUITES}/stochastic_discounted/generated
+            --suite ${GGG_REGRESSIONS}/stochastic_discounted
+            --solver $<TARGET_FILE:ggg_stochastic_discounted_solver_${solver}>)
+        ggg_add_random_check(stochastic_discounted random.stochastic_discounted.${solver}.values
+            discounted --solver $<TARGET_FILE:ggg_stochastic_discounted_solver_${solver}>)
+    endforeach()
 endif()
