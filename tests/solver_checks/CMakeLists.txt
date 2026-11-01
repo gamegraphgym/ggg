@@ -78,7 +78,7 @@ if(TOOLS_PARITY)
     set_tests_properties(solver_check.cli PROPERTIES LABELS solver_check)
     ggg_add_generator_check(ggg_parity_generate "-vx 0" "-c -3" "--max-priority -1" "-vx 1 -mo 2" "-mo 3 -mxo 2" "-vx 5 -mxo 6")
     ggg_add_random_games(parity ggg_parity_generate --seed 1 -vx 10 -mo 1 -mxo 3 -c 300)
-    foreach(solver recursive priority_promotion progressive_small_progress_measures)
+    foreach(solver recursive recursive_arena priority_promotion progressive_small_progress_measures)
         foreach(aspect regions strategies)
             ggg_add_solver_check(parity.${solver}.${aspect}
                 parity --suite ${GGG_SUITES}/parity --suite ${GGG_REGRESSIONS}/parity --aspect ${aspect}
@@ -88,6 +88,7 @@ if(TOOLS_PARITY)
         endforeach()
     endforeach()
     ggg_add_star_game_check(ggg_parity_solver_recursive)
+    ggg_add_star_game_check(ggg_parity_solver_recursive_arena)
     ggg_add_star_game_check(ggg_parity_solver_priority_promotion)
 endif()
 

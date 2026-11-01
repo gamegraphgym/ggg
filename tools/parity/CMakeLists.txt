@@ -50,6 +50,7 @@ endfunction()
 ggg_add_parity_solver_cli(priority_promotion solvers/priority_promotion.cpp ${CMAKE_SOURCE_DIR}/src/libggg/parity/solvers/priority_promotion.cpp)
 ggg_add_parity_solver_cli(progressive_small_progress_measures solvers/progressive_small_progress_measures.cpp ${CMAKE_SOURCE_DIR}/src/libggg/parity/solvers/progressive_small_progress_measures.cpp)
 ggg_add_parity_solver_cli(recursive solvers/recursive.cpp ${CMAKE_SOURCE_DIR}/src/libggg/parity/solvers/recursive.cpp)
+ggg_add_parity_solver_cli(recursive_arena solvers/recursive_arena.cpp ${CMAKE_SOURCE_DIR}/src/libggg/parity/solvers/recursive_arena.cpp)
 
 # Parity generator CLI (generate.cpp)
 add_executable(ggg_parity_generate ${CMAKE_CURRENT_SOURCE_DIR}/generate.cpp)
