@@ -34,7 +34,6 @@ class ProgressiveSmallProgressMeasuresSolver : public ggg::solvers::Solver<graph
     std::vector<int> unstable;
     std::queue<int> todo;
     int64_t lift_count;
-    int64_t lift_attempt;
 
     void init(const graph::Graph &game);
     bool pm_less(int *a, int *b, int d, int pl);

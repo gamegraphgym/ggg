@@ -33,18 +33,6 @@ concept HasPlayerOnVertices = requires(const GraphType &graph,
 };
 
 /**
- * @brief C++20 concept for graphs that have label properties on vertices
- *
- * This concept requires that vertices in the graph have a bundled property called
- * "label" of type string. This is used for vertex identification and naming.
- */
-template <typename GraphType>
-concept HasLabelOnVertices = requires(const GraphType &graph,
-                                      typename boost::graph_traits<GraphType>::vertex_descriptor vertex) {
-    { graph[vertex].label } -> std::convertible_to<std::string>;
-};
-
-/**
  * @brief C++20 concept for graphs that have weight properties on vertices
  *
  * This concept requires that vertices in the graph have a bundled property called
@@ -54,18 +42,6 @@ template <typename GraphType>
 concept HasWeightOnVertices = requires(const GraphType &graph,
                                        typename boost::graph_traits<GraphType>::vertex_descriptor vertex) {
     { graph[vertex].weight } -> std::convertible_to<int>;
-};
-
-/**
- * @brief C++20 concept for graphs that have label properties on edges
- *
- * This concept requires that edges in the graph have a bundled property called
- * "label" of type string. This is used for edge identification and naming.
- */
-template <typename GraphType>
-concept HasLabelOnEdges = requires(const GraphType &graph,
-                                   typename boost::graph_traits<GraphType>::edge_descriptor edge) {
-    { graph[edge].label } -> std::convertible_to<std::string>;
 };
 
 /**

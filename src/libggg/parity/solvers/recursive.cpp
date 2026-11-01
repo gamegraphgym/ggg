@@ -14,7 +14,6 @@ namespace parity {
 RecursiveParitySolver::RecursiveParitySolver()
     : max_recursion_depth_(0), // 0 means unlimited
       enable_statistics_(true),
-      current_depth_(0),
       max_reached_depth_(0),
       subgames_created_(0) {
     working_set_.clear();
@@ -24,7 +23,6 @@ RecursiveParitySolver::RecursiveParitySolver()
 RecursiveParitySolver::RecursiveParitySolver(size_t max_depth)
     : max_recursion_depth_(max_depth),
       enable_statistics_(true),
-      current_depth_(0),
       max_reached_depth_(0),
       subgames_created_(0) {
     working_set_.clear();
@@ -32,7 +30,6 @@ RecursiveParitySolver::RecursiveParitySolver(size_t max_depth)
 }
 
 void RecursiveParitySolver::reset_solve_state() {
-    current_depth_ = 0;
     max_reached_depth_ = 0;
     subgames_created_ = 0;
     working_set_.clear();
@@ -51,7 +48,6 @@ RecursiveParitySolution RecursiveParitySolver::solve(const graph::Graph &graph) 
 }
 
 RecursiveParitySolution RecursiveParitySolver::solve_internal(const graph::Graph &graph, size_t depth) {
-    current_depth_ = depth;
     if (enable_statistics_ && depth > max_reached_depth_) {
         max_reached_depth_ = depth;
     }
@@ -273,28 +269,6 @@ graph::Graph RecursiveParitySolver::create_subgame(const graph::Graph &graph,
     });
 
     return subgame;
-}
-
-void RecursiveParitySolver::merge_solutions(RecursiveParitySolution &original_solution,
-                                            const RecursiveParitySolution &subgame_solution,
-                                            const std::map<graph::Vertex, graph::Vertex> &vertex_mapping,
-                                            const graph::Graph &graph) {
-    const auto &sub_winning_regions = subgame_solution.get_winning_regions();
-    for (const auto &[subVertex, player] : sub_winning_regions) {
-        const auto it = vertex_mapping.find(subVertex);
-        if (it != vertex_mapping.end()) {
-            original_solution.set_winning_player(it->second, player);
-        }
-    }
-
-    const auto &sub_strategies = subgame_solution.get_strategies();
-    for (const auto &[subFrom, subTo] : sub_strategies) {
-        const auto from_it = vertex_mapping.find(subFrom);
-        const auto to_it = vertex_mapping.find(subTo);
-        if (from_it != vertex_mapping.end() && to_it != vertex_mapping.end()) {
-            original_solution.set_strategy(from_it->second, to_it->second);
-        }
-    }
 }
 
 } // namespace parity

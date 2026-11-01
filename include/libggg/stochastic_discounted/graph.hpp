@@ -89,7 +89,6 @@ struct CycleValidator {
 };
 
 // Standard validators for stochastic discounted graphs
-using graphs::NoDuplicateEdgesValidator;
 using graphs::OutDegreeValidator;
 using graphs::UniqueNamesValidator;
 using graphs::discount_utilities::DiscountValidator;
@@ -118,7 +117,6 @@ struct FilteredValidator {
  * - All vertices have at least one outgoing edge
  * - Probabilities on edges from probabilistic vertices (player == -1) are in (0,1] and sum to 1.0
  * - Discount factors on edges from non-probabilistic vertices (player != -1) are in (0,1)
- * - No duplicate edges exist
  * - No cycles exist within player 1 vertices
  */
 using StandardValidator = graphs::CompositeValidator<
@@ -126,34 +124,8 @@ using StandardValidator = graphs::CompositeValidator<
     PlayerValidator<-1, 0, 1>,
     OutDegreeValidator<1>,
     FilteredValidator,
-    NoDuplicateEdgesValidator,
     UniqueNamesValidator,
     CycleValidator>;
-
-inline double get_min_discount(const Graph &g) {
-    if (boost::num_edges(g) == 0) {
-        return 1.0;
-    }
-    const auto [eb, ee] = boost::edges(g);
-    const auto it = std::min_element(eb, ee, [&g](const auto &a, const auto &b) { return g[a].discount < g[b].discount; });
-    return g[*it].discount;
-}
-
-inline double get_max_discount(const Graph &g) {
-    if (boost::num_edges(g) == 0) {
-        return 0.0;
-    }
-    const auto [eb, ee] = boost::edges(g);
-    const auto it = std::max_element(eb, ee, [&g](const auto &a, const auto &b) { return g[a].discount < g[b].discount; });
-    return g[*it].discount;
-}
-
-inline std::map<double, int> get_weight_distribution(const Graph &g) {
-    std::map<double, int> dist;
-    const auto [eb, ee] = boost::edges(g);
-    std::for_each(eb, ee, [&g, &dist](const auto &e) { dist[g[e].weight]++; });
-    return dist;
-}
 
 inline auto get_non_probabilistic_vertices(const Graph &g) {
     const auto [vb, ve] = boost::vertices(g);

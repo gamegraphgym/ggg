@@ -13,7 +13,6 @@
 using BuechiGraphValidator = ggg::graphs::CompositeValidator<
     ggg::parity::graph::Graph,
     ggg::graphs::OutDegreeValidator<1>,
-    ggg::graphs::NoDuplicateEdgesValidator,
     ggg::graphs::UniqueNamesValidator,
     ggg::graphs::player_utilities::PlayerValidator<0, 1>,
     ggg::graphs::priority_utilities::PriorityValidator<0, 1>> // priorities must be 0 or 1 only (Buechi condition)

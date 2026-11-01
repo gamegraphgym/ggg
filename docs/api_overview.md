@@ -85,7 +85,7 @@ Graph graph;
 // Validate using StandardValidator
 try {
     StandardValidator::validate(graph);
-    // Checks: 2 players (0,1), non-negative priorities, out-degree >= 1, no duplicates
+    // Checks: 2 players (0,1), non-negative priorities, out-degree >= 1, unique names
 } catch (const ggg::graphs::GraphValidationError& e) {
     std::cerr << "Validation failed: " << e.what() << std::endl;
 }
@@ -97,7 +97,7 @@ Similarly for mean-payoff games:
 #include "libggg/mean_payoff/graph.hpp"
 
 using namespace ggg::mean_payoff::graph;
-StandardValidator::validate(graph);  // Checks: 2 players (0,1), out-degree >= 1, no duplicates
+StandardValidator::validate(graph);  // Checks: 2 players (0,1), out-degree >= 1, unique names
 ```
 
 And stochastic discounted games:
@@ -110,7 +110,7 @@ StandardValidator::validate(graph);
 // Checks: players in {-1, 0, 1}, out-degree >= 1, 
 //         probabilities sum to 1.0 for player -1 vertices,
 //         discounts in (0,1) for non-probabilistic vertices,
-//         no duplicates, no cycles in player 1 vertices
+//         unique names, no cycles in player 1 vertices
 ```
 
 ### Creating Custom Validators
@@ -132,8 +132,7 @@ using ThreePlayerValidator = CompositeValidator<
     Graph,
     player_utilities::PlayerValidator<0, 1, 2>,    // 3 players allowed
     priority_utilities::PriorityValidator<10>,     // Min priority = 10
-    OutDegreeValidator<2>,                         // At least 2 outgoing edges
-    NoDuplicateEdgesValidator                      // No duplicate edges
+    OutDegreeValidator<2>                          // At least 2 outgoing edges
 >;
 
 // Use the custom validator
@@ -187,7 +186,6 @@ discount_utilities::DiscountValidator::validate(graph, discount_filter, 0.5, 0.9
 **Edge validators** (`graphs/graph_utilities.hpp`):
 
 - `OutDegreeValidator<MinDegree>` - checks minimum outgoing edges per vertex (default: 1)
-- `NoDuplicateEdgesValidator` - ensures no duplicate edges between vertices
 
 **Utility validators** (`graphs/validator.hpp`):
 
