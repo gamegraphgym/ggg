@@ -17,7 +17,7 @@ void StochasticDiscountedStrategySolver::switch_str(const graphs_t &graph) {
         if (graph[vertex].player == 0) {
             const auto olde = edge(vertex, strategy[vertex], graph);
             double oldval = graph[olde.first].weight;
-            const auto reach = g::get_reachable_through_probabilistic(graph, vertex, strategy[vertex]);
+            const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, vertex, strategy[vertex]);
             for (const auto &[TARGET, PROB] : reach) {
                 oldval += PROB * graph[olde.first].discount * sol[TARGET];
             }
@@ -26,7 +26,7 @@ void StochasticDiscountedStrategySolver::switch_str(const graphs_t &graph) {
                 const auto successor = boost::target(gedge, graph);
                 const auto newe = edge(vertex, successor, graph);
                 double newval = graph[newe.first].weight;
-                const auto reach = g::get_reachable_through_probabilistic(graph, vertex, successor);
+                const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, vertex, successor);
                 for (const auto &[TARGET, PROB] : reach) {
                     newval += PROB * graph[newe.first].discount * sol[TARGET];
                 }
@@ -83,7 +83,7 @@ int StochasticDiscountedStrategySolver::setup_matrix_rows(const graphs_t &graph,
             const auto curre = edge(vertex, strategy[vertex], graph);
             obj_coeff_up[row] = graph[curre.first].weight;
             obj_coeff_low[row] = graph[curre.first].weight;
-            const auto reach = g::get_reachable_through_probabilistic(graph, vertex, strategy[vertex]);
+            const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, vertex, strategy[vertex]);
             matrix_coeff[row][matrixMap[vertex]] = 1.0;
             for (const auto &[TARGET, PROB] : reach) {
                 if (TARGET == vertex) {
@@ -100,7 +100,7 @@ int StochasticDiscountedStrategySolver::setup_matrix_rows(const graphs_t &graph,
                 const auto curre = edge(vertex, successor, graph);
                 obj_coeff_up[row] = graph[curre.first].weight;
                 obj_coeff_low[row] = -std::numeric_limits<double>::infinity();
-                const auto reach = g::get_reachable_through_probabilistic(graph, vertex, successor);
+                const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, vertex, successor);
                 matrix_coeff[row][matrixMap[vertex]] = 1.0;
                 for (const auto &[TARGET, PROB] : reach) {
                     if (TARGET == vertex) {
@@ -146,6 +146,7 @@ auto StochasticDiscountedStrategySolver::solve(const graphs_t &graph) -> ggg::so
     switches = 0;
     iterations = 0;
     lpiter = 0;
+    distributions = g::get_probabilistic_distributions(graph);
 
     const auto [vertices_begin, vertices_end] = boost::vertices(graph);
     matrixMap.clear();
@@ -227,7 +228,7 @@ auto StochasticDiscountedStrategySolver::solve(const graphs_t &graph) -> ggg::so
             strategy[vertex] = -1;
         }
     }
-    set_solution(graph, sol, strategy, solution);
+    set_solution(graph, distributions, sol, strategy, solution);
 
     LGG_TRACE("Solved with ", iterations, " iterations");
     LGG_TRACE("Solved with ", lpiter, " LP pivotes");

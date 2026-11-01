@@ -21,6 +21,7 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ggg::solut
 
     lifts = 0;
     iterations = 0;
+    const auto distributions = g::get_probabilistic_distributions(graph);
 
     int num_vertices = boost::num_vertices(graph);
     strategy.clear();
@@ -67,8 +68,7 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ggg::solut
                  boost::make_iterator_range(out_edges_begin, out_edges_end)) {
                 const auto successor = boost::target(gedge, graph);
                 const auto curre = edge(pos, successor, graph);
-                const auto reach = g::get_reachable_through_probabilistic(
-                    graph, pos, successor);
+                const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, pos, successor);
                 if (best_succ == -1) {
                     best_succ = successor;
                     best = 0;
@@ -121,7 +121,7 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ggg::solut
         }
     } while (max_change > epsilon);
 
-    set_solution(graph, sol, strategy, solution);
+    set_solution(graph, distributions, sol, strategy, solution);
 
     LGG_TRACE("Solved with ", iterations, " iterations");
     LGG_TRACE("Solved with ", lifts, " lifts");

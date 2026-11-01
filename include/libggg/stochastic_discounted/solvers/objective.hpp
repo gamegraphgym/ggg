@@ -48,6 +48,7 @@ class StochasticDiscountedObjectiveSolver : public ggg::solvers::Solver<graph::G
     std::map<int, graph::Vertex> reverseMap;
     std::map<graph::Vertex, int> strategy;
     std::map<graph::Vertex, double> sol;
+    std::vector<graph::Distribution> distributions;
     std::vector<double> obj_coeff;
     double cff;
 };

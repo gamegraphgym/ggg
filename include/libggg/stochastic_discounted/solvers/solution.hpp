@@ -10,17 +10,18 @@ namespace stochastic_discounted {
 /**
  * @brief Fill a solution from the values and moves a solver computed at the player vertices.
  *
- * A probabilistic vertex gets the expected value of the player vertices it leads to (as the solvers value
- * an edge into it) and no move. Player 0 wins a vertex iff its value is >= 0. Player vertices get the move
+ * A probabilistic vertex gets the expected value of the player vertices it leads to (`distributions`, from
+ * graph::get_probabilistic_distributions) and no move. Player 0 wins a vertex iff its value is >= 0. Player vertices get the move
  * in `moves` if it has one (an entry >= 0).
  */
 template <typename Solution>
-void set_solution(const graph::Graph &g, const std::map<graph::Vertex, double> &values,
+void set_solution(const graph::Graph &g, const std::vector<graph::Distribution> &distributions,
+                  const std::map<graph::Vertex, double> &values,
                   const std::map<graph::Vertex, int> &moves, Solution &solution) {
     for (const auto v : boost::make_iterator_range(boost::vertices(g))) {
         double value = 0.0;
         if (g[v].player == -1) {
-            for (const auto &[target, probability] : graph::get_probabilistic_distribution(g, v)) {
+            for (const auto &[target, probability] : distributions[v]) {
                 value += probability * values.at(target);
             }
         } else {

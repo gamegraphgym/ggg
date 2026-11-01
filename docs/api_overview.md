@@ -110,7 +110,7 @@ StandardValidator::validate(graph);
 // Checks: players in {-1, 0, 1}, out-degree >= 1, 
 //         probabilities sum to 1.0 for player -1 vertices,
 //         discounts in (0,1) for non-probabilistic vertices,
-//         unique names, no cycles in player 1 vertices
+//         unique names, every cycle of probabilistic vertices can be left
 ```
 
 ### Creating Custom Validators

@@ -20,4 +20,4 @@ Winning conditions:
 - **Parity:** the maximal priority seen infinitely often decides: even wins for player 0, odd for player 1.
 - **Büchi:** a parity game with priorities `0` and `1`; player 1 wins if a priority-1 vertex is seen infinitely often.
 - **Mean-payoff:** player 0 maximises, player 1 minimises the long-run average of vertex weights; player 0 wins where the value is positive, player 1 where it is 0 or negative.
-- **Stochastic discounted:** player 0 maximises, player 1 minimises the expected discounted sum of edge weights; player 0 wins where the value is at least 0.
+- **Stochastic discounted:** player 0 maximises, player 1 minimises the expected discounted sum of edge weights; player 0 wins where the value is at least 0. Edges from probabilistic vertices carry probabilities and no weight or discount. They may lead to probabilistic vertices, including along cycles, as long as every cycle of probabilistic vertices can be left: a set of probabilistic vertices with no edge out of it is rejected (exit code 3).

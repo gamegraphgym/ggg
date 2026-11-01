@@ -53,6 +53,7 @@ class StochasticDiscountedStrategySolver : public ggg::solvers::Solver<graph::Gr
     const graph::Graph *graph_;
     std::map<graph::Vertex, int> strategy;
     std::map<graph::Vertex, double> sol;
+    std::vector<graph::Distribution> distributions;
     double oldcost;
     std::vector<double> obj_coeff;
 };

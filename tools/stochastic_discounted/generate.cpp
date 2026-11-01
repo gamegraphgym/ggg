@@ -43,6 +43,7 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
         desc_.add_options()("min-weight,mw", po::value<int>()->default_value(-10), "Minimum edge weight");
         desc_.add_options()("max-weight,mxw", po::value<int>()->default_value(10), "Maximum edge weight");
         desc_.add_options()("discount,d", po::value<double>()->default_value(0.95), "Discount factor (0 < discount < 1)");
+        desc_.add_options()("stochastic-successor", po::value<double>()->default_value(0.0), "Probability that a stochastic vertex also gets an edge to a stochastic vertex (0 <= p <= 1)");
     }
 
     void write_dot(const ggg::stochastic_discounted::graph::Graph &g, std::ostream &os) {
@@ -80,7 +81,9 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
                   << "  --max-player-outgoing, -mxo arg (=3)  Maximum outgoing edges per player-owned vertex (must satisfy min <= max <= N-1)\n"
                   << "  --min-weight, -mw arg (=-10)          Minimum edge weight\n"
                   << "  --max-weight, -mxw arg (=10)          Maximum edge weight\n"
-                  << "  --discount, -d arg (=0.95)            Discount factor (0 < discount < 1)\n\n"
+                  << "  --discount, -d arg (=0.95)            Discount factor (0 < discount < 1)\n"
+                  << "  --stochastic-successor arg (=0)       Probability that a stochastic vertex also gets an edge to a\n"
+                  << "                                        stochastic vertex, possibly itself (0 <= p <= 1)\n\n"
                   << "Additional notes for this generator:\n"
                   << "  - Constraints: 1 <= min-player-outgoing <= max-player-outgoing <= -1+player-vertices.\n"
                   << "  - Edge structure is alternating between player-owned and stochastic vertices.\n"
@@ -175,6 +178,11 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
             std::cerr << "Error: discount must be in (0,1)" << std::endl;
             return false;
         }
+        const auto stochastic_successor = vm["stochastic-successor"].as<double>();
+        if (!(stochastic_successor >= 0.0 && stochastic_successor <= 1.0)) {
+            std::cerr << "Error: stochastic-successor must be in [0,1]" << std::endl;
+            return false;
+        }
         return true;
     }
 
@@ -202,9 +210,10 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
         const auto min_weight = vm["min-weight"].as<int>();
         const auto max_weight = vm["max-weight"].as<int>();
         const auto discount = vm["discount"].as<double>();
+        const auto stochastic_successor = vm["stochastic-successor"].as<double>();
 
         auto graph = generate_stochastic_discounted_game(player_vertices, min_player_outgoing, max_player_outgoing,
-                                                         min_weight, max_weight, discount, gen);
+                                                         min_weight, max_weight, discount, stochastic_successor, gen);
         write_dot(graph, file);
     }
 
@@ -215,6 +224,7 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
                                                                                         int min_weight,
                                                                                         int max_weight,
                                                                                         double discount,
+                                                                                        double stochastic_successor,
                                                                                         std::mt19937 &gen) {
         std::uniform_int_distribution<int> player_outgoing_dist(min_player_outgoing, max_player_outgoing);
         std::vector<int> player_outdegrees(player_vertices);
@@ -436,6 +446,22 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
                         adjusted = true;
                         break;
                     }
+                }
+            }
+
+            // Optionally move some of the mass to a stochastic vertex. The edges to player vertices keep the
+            // rest, so every cycle of stochastic vertices can be left.
+            if (stochastic_successor > 0.0 && prob_dist(gen) < stochastic_successor) {
+                const double share = 0.5 * prob_dist(gen);
+                std::uniform_int_distribution<int> stoch_dist(0, stochastic_vertices - 1);
+                const int next = stoch_dist(gen);
+                if (share > 0.0) {
+                    for (auto &pr : probs) {
+                        pr *= 1.0 - share;
+                    }
+                    ggg::stochastic_discounted::graph::add_edge(
+                        graph, vdesc[player_vertices + s], vdesc[player_vertices + next],
+                        std::string(""), 0, 0.0, share);
                 }
             }
 

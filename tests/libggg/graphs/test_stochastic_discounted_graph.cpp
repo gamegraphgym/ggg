@@ -124,7 +124,7 @@ BOOST_AUTO_TEST_CASE(ReachableThroughProbabilisticTest) {
     add_edge(graph, v1, v2, "edge_1_2", 0.0, 0.0, 0.7);
     add_edge(graph, v1, v3, "edge_1_3", 0.0, 0.0, 0.3);
 
-    auto reachable = get_reachable_through_probabilistic(graph, v0, v1);
+    auto reachable = get_reachable_through_probabilistic(graph, get_probabilistic_distributions(graph), v0, v1);
 
     // v0 should reach v2 with probability 0.7 and v3 with probability 0.3
     BOOST_TEST(reachable.size() == 2);
@@ -151,7 +151,7 @@ BOOST_AUTO_TEST_CASE(ReachableThroughProbabilisticComplexTest) {
     add_edge(graph, v2, v3, "edge_2_3", 0.0, 0.0, 0.5);
     add_edge(graph, v2, v4, "edge_2_4", 0.0, 0.0, 0.5);
 
-    auto reachable = get_reachable_through_probabilistic(graph, v0, v1);
+    auto reachable = get_reachable_through_probabilistic(graph, get_probabilistic_distributions(graph), v0, v1);
 
     // v0 should reach:
     // v3 with probability 0.6 * 0.5 = 0.3
@@ -159,6 +159,74 @@ BOOST_AUTO_TEST_CASE(ReachableThroughProbabilisticComplexTest) {
     BOOST_TEST(reachable.size() == 2);
     BOOST_TEST(reachable[v3] == 0.3);
     BOOST_TEST(reachable[v4] == 0.7);
+}
+
+BOOST_AUTO_TEST_CASE(ProbabilisticDistributionsDiamondAndSelfLoop) {
+    using namespace ggg::stochastic_discounted::graph;
+
+    Graph graph;
+
+    // c -> {d: 0.5, a: 0.5}, a -> d, d -> {d: 0.5, p: 0.25, q: 0.25}: a diamond and a self-loop.
+    auto p = add_vertex(graph, "p", 0);
+    auto q = add_vertex(graph, "q", 1);
+    auto c = add_vertex(graph, "c", -1);
+    auto a = add_vertex(graph, "a", -1);
+    auto d = add_vertex(graph, "d", -1);
+    add_edge(graph, c, d, "", 0.0, 0.0, 0.5);
+    add_edge(graph, c, a, "", 0.0, 0.0, 0.5);
+    add_edge(graph, a, d, "", 0.0, 0.0, 1.0);
+    add_edge(graph, d, d, "", 0.0, 0.0, 0.5);
+    add_edge(graph, d, p, "", 0.0, 0.0, 0.25);
+    add_edge(graph, d, q, "", 0.0, 0.0, 0.25);
+
+    const auto dist = get_probabilistic_distributions(graph);
+    for (const auto v : {c, a, d}) {
+        BOOST_TEST(dist[v].size() == 2);
+        BOOST_TEST(dist[v].at(p) == 0.5, boost::test_tools::tolerance(1e-12));
+        BOOST_TEST(dist[v].at(q) == 0.5, boost::test_tools::tolerance(1e-12));
+    }
+    BOOST_TEST(dist[p].at(p) == 1.0);
+}
+
+BOOST_AUTO_TEST_CASE(ProbabilisticDistributionsCycleWithExit) {
+    using namespace ggg::stochastic_discounted::graph;
+
+    Graph graph;
+
+    // a -> {b: 0.5, p: 0.5}, b -> {a: 0.5, q: 0.5}: x(a) = 0.5 p + 0.5 x(b), x(b) = 0.5 q + 0.5 x(a).
+    auto p = add_vertex(graph, "p", 0);
+    auto q = add_vertex(graph, "q", 1);
+    auto a = add_vertex(graph, "a", -1);
+    auto b = add_vertex(graph, "b", -1);
+    add_edge(graph, a, b, "", 0.0, 0.0, 0.5);
+    add_edge(graph, a, p, "", 0.0, 0.0, 0.5);
+    add_edge(graph, b, a, "", 0.0, 0.0, 0.5);
+    add_edge(graph, b, q, "", 0.0, 0.0, 0.5);
+    add_edge(graph, p, a, "", 1.0, 0.5, 0.0);
+    add_edge(graph, q, b, "", 1.0, 0.5, 0.0);
+
+    StandardValidator::validate(graph);
+    const auto dist = get_probabilistic_distributions(graph);
+    BOOST_TEST(dist[a].at(p) == 2.0 / 3.0, boost::test_tools::tolerance(1e-12));
+    BOOST_TEST(dist[a].at(q) == 1.0 / 3.0, boost::test_tools::tolerance(1e-12));
+    BOOST_TEST(dist[b].at(p) == 1.0 / 3.0, boost::test_tools::tolerance(1e-12));
+    BOOST_TEST(dist[b].at(q) == 2.0 / 3.0, boost::test_tools::tolerance(1e-12));
+}
+
+BOOST_AUTO_TEST_CASE(ValidatorRejectsClosedProbabilisticCycle) {
+    using namespace ggg::stochastic_discounted::graph;
+
+    Graph graph;
+
+    // p enters the cycle a <-> b, which never leads back to a player vertex.
+    auto p = add_vertex(graph, "p", 0);
+    auto a = add_vertex(graph, "a", -1);
+    auto b = add_vertex(graph, "b", -1);
+    add_edge(graph, p, a, "", 1.0, 0.5, 0.0);
+    add_edge(graph, a, b, "", 0.0, 0.0, 1.0);
+    add_edge(graph, b, a, "", 0.0, 0.0, 1.0);
+
+    BOOST_CHECK_THROW(StandardValidator::validate(graph), ggg::graphs::GraphValidationError);
 }
 
 BOOST_AUTO_TEST_CASE(WriteParseRoundTripPreservesProbabilityPrecision) {
