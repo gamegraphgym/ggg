@@ -1,0 +1,7 @@
+// Player 0 wins a and b (b's self-loop has even priority 1000000000). Was: priority promotion threw bad_alloc, progressive SPM did not finish.
+digraph G {
+a [name="a", player=1, priority=1];
+b [name="b", player=0, priority=1000000000];
+a -> b;
+b -> b;
+}

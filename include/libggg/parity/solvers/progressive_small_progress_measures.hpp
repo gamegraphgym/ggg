@@ -19,6 +19,11 @@ namespace parity {
 class ProgressiveSmallProgressMeasuresSolver : public ggg::solvers::Solver<graph::Graph, ggg::solutions::RSSolution<graph::Graph>> {
   public:
     ProgressiveSmallProgressMeasuresSolver() = default;
+    /**
+     * @brief Solve the parity game
+     * @param graph Parity graph to solve; its priorities must be compressed
+     *        (largest priority <= number of vertices, see priority_utilities::compress_priorities)
+     */
     ggg::solutions::RSSolution<graph::Graph> solve(const graph::Graph &graph) override;
     std::string get_name() const override { return "Progressive Small Progress Measures"; }
 

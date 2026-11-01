@@ -1,6 +1,7 @@
 #pragma once
 
 #include "libggg/graphs/graph_utilities.hpp"
+#include "libggg/graphs/priority_utilities.hpp"
 #include "libggg/graphs/validator.hpp"
 #include "libggg/solutions/concepts.hpp"
 #include "libggg/solutions/serialize.hpp"
@@ -46,7 +47,7 @@ class GameSolverWrapper {
         desc.add_options()("help,h", "Show help message");
         // Output format flag: plain (default) or json
         desc.add_options()("format,f", boost::program_options::value<std::string>()->default_value("plain"), "Output format: plain | json (default: plain)");
-        desc.add_options()("time-only,t", "Only output the times to solve, parse and prepare (validate), and the total (in milliseconds)");
+        desc.add_options()("time-only,t", "Only output the times to solve, parse and prepare (validate and compress priorities), and the total (in milliseconds)");
         desc.add_options()("solver-name", "Output solver name");
         // Do not declare a named --input; we'll treat the first non-option token as input.
 
@@ -152,7 +153,7 @@ class GameSolverWrapper {
 
             LGG_INFO("Parsing input from: ", (input_file == "-" ? "stdin" : input_file));
 
-            // Parsing, preparation (validation) and solving are timed separately,
+            // Parsing, preparation (validation and priority compression) and solving are timed separately,
             // in ms truncated to microseconds.
             const auto elapsed_ms = [](auto since) {
                 const auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - since);
@@ -168,11 +169,14 @@ class GameSolverWrapper {
             const double parse_time = elapsed_ms(parse_start);
             LGG_INFO("Successfully parsed game with ", boost::num_vertices(*graph), " vertices");
 
-            // Prepare the game for solving
+            // Validate, then normalise: solvers assume compressed priorities (largest priority <= |V|)
             const auto prep_start = std::chrono::steady_clock::now();
             LGG_DEBUG("Validating graph");
             validator_func(*graph);
             LGG_DEBUG("Graph validation passed");
+            if constexpr (graphs::HasPriorityOnVertices<GraphType>) {
+                graphs::priority_utilities::compress_priorities(*graph);
+            }
             const double prep_time = elapsed_ms(prep_start);
 
             // Create solver and measure time
