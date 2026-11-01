@@ -1,4 +1,5 @@
 ﻿#include "libggg/stochastic_discounted/solvers/strategy.hpp"
+#include "libggg/stochastic_discounted/solvers/solution.hpp"
 #include "libggg/utils/logging.hpp"
 #include "libggg/utils/simplex.hpp"
 #include <boost/graph/graph_utility.hpp>
@@ -220,19 +221,13 @@ auto StochasticDiscountedStrategySolver::solve(const graphs_t &graph) -> ggg::so
         }
     }
 
-    for (const auto &vertex : boost::make_iterator_range(vertices_begin, vertices_end)) {
-        if (sol[vertex] >= 0) {
-            solution.set_winning_player(vertex, 0);
-        } else {
-            solution.set_winning_player(vertex, 1);
+    // Player 1's entries are placeholders (see above); report only player 0's moves.
+    for (const auto &vertex : g::get_non_probabilistic_vertices(graph)) {
+        if (graph[vertex].player != 0) {
+            strategy[vertex] = -1;
         }
-        if (graph[vertex].player == 0) {
-            solution.set_strategy(vertex, strategy[vertex]);
-        } else {
-            solution.set_strategy(vertex, -1);
-        }
-        solution.set_value(vertex, sol[vertex]);
     }
+    set_solution(graph, sol, strategy, solution);
 
     LGG_TRACE("Solved with ", iterations, " iterations");
     LGG_TRACE("Solved with ", lpiter, " LP pivotes");

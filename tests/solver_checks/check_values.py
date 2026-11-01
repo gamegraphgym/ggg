@@ -10,8 +10,8 @@ Complements check_solvers.py, whose 'agree' mode only compares solvers with each
               reports, or plays optimally if the solver reports none for that player (a strategy for only some
               vertices of a player is an error). This is the fixed point of a contraction, found by iteration.
               The reported values must equal X, which also shows that reported strategies achieve the values, and
-              the winning regions must be the signs of X. Values and winners of probabilistic vertices are not
-              checked (the solvers report 0 and player 0 there).
+              the winning regions must be the signs of X, at probabilistic vertices too. Probabilistic vertices
+              must have no strategy entry.
   mean-payoff Mean-payoff games with weights on vertices. The mean-payoff value of every vertex is computed by
               enumerating all positional strategy pairs (max over player 0 of min over player 1; the game is
               positionally determined). The solvers report winning regions, not values, so the regions are
@@ -78,13 +78,16 @@ def check_discounted(args, games):
             values = by_index(solution["values"], index)
             regions = by_index(solution["winning_regions"], index)
             reported = by_index(solution.get("strategy", {}), index)
-            strategy = {v: index[t] for v, t in reported.items() if t is not None and player[v] != -1}
+            strategy = {v: index[t] for v, t in reported.items() if t is not None}
         except KeyError as exc:
             problems.append(f"output has no values or names an unknown vertex ({exc})")
             continue
-        if any(v not in values for v in range(n) if player[v] != -1):
+        if any(v not in values for v in range(n)):
             problems.append("values missing for some vertices")
             continue
+        chance_moves = [v for v in strategy if player[v] == -1]
+        if chance_moves:
+            problems.append(f"strategy entry for probabilistic vertex {names[chance_moves[0]]}")
         for p in (0, 1):
             owned = [v for v in range(n) if player[v] == p]
             given = [v for v in owned if v in strategy]
@@ -104,13 +107,12 @@ def check_discounted(args, games):
             problems.append(f"value iteration did not converge in {MAX_SWEEPS} sweeps")
             continue
         for label, target in (("wrong values", optimal), ("values not achieved by the strategies", x)):
-            wrong = [v for v in range(n) if player[v] != -1 and abs(float(values[v]) - target[v]) > args.tolerance]
+            wrong = [v for v in range(n) if abs(float(values[v]) - target[v]) > args.tolerance]
             if wrong:
                 v = wrong[0]
                 problems.append(f"{len(wrong)} {label} (e.g. {names[v]}: reported {float(values[v]):.6f}, "
                                 f"expected {target[v]:.6f})")
-        wrong = [v for v in range(n) if player[v] != -1 and abs(x[v]) > args.tolerance
-                 and regions.get(v) != (0 if x[v] > 0 else 1)]
+        wrong = [v for v in range(n) if abs(x[v]) > args.tolerance and regions.get(v) != (0 if x[v] > 0 else 1)]
         if wrong:
             problems.append(f"winning region disagrees with the sign of the value at {names[wrong[0]]}")
     return {game: problems for game, problems in failures.items() if problems}

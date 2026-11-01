@@ -1,4 +1,5 @@
 ﻿#include "libggg/stochastic_discounted/solvers/objective.hpp"
+#include "libggg/stochastic_discounted/solvers/solution.hpp"
 #include "libggg/utils/logging.hpp"
 #include <boost/graph/graph_utility.hpp>
 #include <cmath>
@@ -341,16 +342,7 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
         LGG_WARN("Stopped with no local improvements, solution may not be optimal");
     }
 
-    for (const auto &vertex : boost::make_iterator_range(vertices_begin,
-                                                         vertices_end)) {
-        if (sol[vertex] >= 0.0) {
-            solution.set_winning_player(vertex, 0);
-        } else {
-            solution.set_winning_player(vertex, 1);
-        }
-        solution.set_strategy(vertex, strategy[vertex]);
-        solution.set_value(vertex, sol[vertex]);
-    }
+    set_solution(graph, sol, strategy, solution);
 
     LGG_TRACE("Solved with ", iterations, " iterations");
     LGG_TRACE("Solved with ", lpiter, " LP pivotes");
