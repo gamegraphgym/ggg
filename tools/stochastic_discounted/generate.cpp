@@ -13,37 +13,14 @@ namespace po = boost::program_options;
 
 class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator {
   public:
-    static std::vector<std::string> normalize_stochastic_aliases(int argc, char *argv[]) {
-        std::vector<std::string> args;
-        args.reserve(argc);
-        for (int i = 0; i < argc; ++i) {
-            std::string arg(argv[i]);
-            if (arg == "-vx" || arg == "--vx") {
-                args.emplace_back("--player-vertices");
-            } else if (arg == "-mo" || arg == "--mo") {
-                args.emplace_back("--min-player-outgoing");
-            } else if (arg == "-mxo" || arg == "--mxo") {
-                args.emplace_back("--max-player-outgoing");
-            } else if (arg == "-mw" || arg == "--mw") {
-                args.emplace_back("--min-weight");
-            } else if (arg == "-mxw" || arg == "--mxw") {
-                args.emplace_back("--max-weight");
-            } else if (arg == "-d" || arg == "--d") {
-                args.emplace_back("--discount");
-            } else {
-                args.emplace_back(std::move(arg));
-            }
-        }
-        return args;
-    }
     StochasticDiscountedGameGenerator() : GameGraphGenerator("Stochastic Discounted Generator Options") {
-        desc_.add_options()("player-vertices,vx", po::value<int>()->default_value(10), "Number of player-owned vertices (players 0/1)");
-        desc_.add_options()("min-player-outgoing,mo", po::value<int>()->default_value(1), "Minimum outgoing edges per player-owned vertex (must satisfy 1 <= min <= N-1)");
-        desc_.add_options()("max-player-outgoing,mxo", po::value<int>()->default_value(3), "Maximum outgoing edges per player-owned vertex (must satisfy min <= max <= N-1)");
-        desc_.add_options()("min-weight,mw", po::value<int>()->default_value(-10), "Minimum edge weight");
-        desc_.add_options()("max-weight,mxw", po::value<int>()->default_value(10), "Maximum edge weight");
-        desc_.add_options()("discount,d", po::value<double>()->default_value(0.95), "Discount factor (0 < discount < 1)");
-        desc_.add_options()("stochastic-successor", po::value<double>()->default_value(0.0), "Probability that a stochastic vertex also gets an edge to a stochastic vertex (0 <= p <= 1)");
+        desc_.add_options()("player-vertices,vx", po::value<int>()->default_value(10), "Number of player-owned vertices (players 0/1) (-vx)");
+        desc_.add_options()("min-player-outgoing,mo", po::value<int>()->default_value(1), "Minimum outgoing edges per player-owned vertex (-mo; must satisfy 1 <= min <= N-1)");
+        desc_.add_options()("max-player-outgoing,mxo", po::value<int>()->default_value(3), "Maximum outgoing edges per player-owned vertex (-mxo; must satisfy min <= max <= N-1)");
+        desc_.add_options()("min-weight,mw", po::value<int>()->default_value(-10), "Minimum edge weight (-mw)");
+        desc_.add_options()("max-weight,mxw", po::value<int>()->default_value(10), "Maximum edge weight (-mxw)");
+        desc_.add_options()("discount,d", po::value<double>()->default_value(0.95, "0.95"), "Discount factor (0 < discount < 1)");
+        desc_.add_options()("stochastic-successor", po::value<double>()->default_value(0.0), "Probability that a stochastic vertex also gets an edge to a stochastic vertex, possibly itself (0 <= p <= 1)");
     }
 
     void write_dot(const ggg::stochastic_discounted::graph::Graph &g, std::ostream &os) {
@@ -66,83 +43,6 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
             os << "];\n";
         }
         os << "}\n";
-    }
-
-    void print_help() const {
-        std::cout << "Stochastic Discounted Generator Options:\n"
-                  << "  -h [ --help ]                         Show help message\n"
-                  << "  -o [ --output-dir ] arg (=./generated)\n"
-                  << "                                        Output directory\n"
-                  << "  --seed arg                            Random seed (default: random)\n"
-                  << "  --verbose                             Verbose output\n"
-                  << "  -c [ --count ] arg (=1)               Number of games to generate\n"
-                  << "  --player-vertices, -vx arg (=10)      Number of player-owned vertices (players 0/1)\n"
-                  << "  --min-player-outgoing, -mo arg (=1)  Minimum outgoing edges per player-owned vertex (must satisfy 1 <= min <= N-1)\n"
-                  << "  --max-player-outgoing, -mxo arg (=3)  Maximum outgoing edges per player-owned vertex (must satisfy min <= max <= N-1)\n"
-                  << "  --min-weight, -mw arg (=-10)          Minimum edge weight\n"
-                  << "  --max-weight, -mxw arg (=10)          Maximum edge weight\n"
-                  << "  --discount, -d arg (=0.95)            Discount factor (0 < discount < 1)\n"
-                  << "  --stochastic-successor arg (=0)       Probability that a stochastic vertex also gets an edge to a\n"
-                  << "                                        stochastic vertex, possibly itself (0 <= p <= 1)\n\n"
-                  << "Additional notes for this generator:\n"
-                  << "  - Constraints: 1 <= min-player-outgoing <= max-player-outgoing <= -1+player-vertices.\n"
-                  << "  - Edge structure is alternating between player-owned and stochastic vertices.\n"
-                  << "  - Outgoing probabilities from each stochastic vertex are normalized to sum to 1.\n";
-    }
-
-    int run(int argc, char *argv[]) {
-        po::variables_map vm;
-        try {
-            const auto args = normalize_stochastic_aliases(argc, argv);
-            po::store(po::command_line_parser(args)
-                          .options(desc_)
-                          .style(po::command_line_style::default_style |
-                                 po::command_line_style::allow_long_disguise)
-                          .run(),
-                      vm);
-            po::notify(vm);
-        } catch (const std::exception &e) {
-            std::cerr << "Error parsing options: " << e.what() << std::endl;
-            return 1;
-        }
-
-        if (vm.count("help")) {
-            print_help();
-            return 0;
-        }
-
-        const auto output_dir = vm["output-dir"].as<std::string>();
-        const auto count = vm["count"].as<int>();
-        unsigned int seed = vm.count("seed") ? vm["seed"].as<unsigned int>() : std::random_device{}();
-        const bool verbose = vm["verbose"].as<bool>();
-
-        if (!validate_parameters(vm)) {
-            return 1;
-        }
-
-        std::filesystem::create_directories(output_dir);
-
-        std::mt19937 gen(seed);
-
-        print_generation_info(vm, output_dir, count, seed);
-
-        for (int i = 0; i < count; ++i) {
-            const auto filename = std::filesystem::path(output_dir) /
-                                  (get_filename_prefix() + std::to_string(i) + ".dot");
-            std::ofstream ofs(filename);
-            if (!ofs) {
-                std::cerr << "Failed to open output file: " << filename << std::endl;
-                return 1;
-            }
-
-            generate_single_game(vm, gen, ofs);
-
-            if (verbose) {
-                std::cout << "Wrote: " << filename << std::endl;
-            }
-        }
-
-        return 0;
     }
 
   protected:
@@ -174,6 +74,10 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
             std::cerr << "Error: configuration produces too many stochastic vertices" << std::endl;
             return false;
         }
+        if (vm["min-weight"].as<int>() > vm["max-weight"].as<int>()) {
+            std::cerr << "Error: min-weight must be <= max-weight" << std::endl;
+            return false;
+        }
         if (!(discount > 0.0 && discount < 1.0)) {
             std::cerr << "Error: discount must be in (0,1)" << std::endl;
             return false;
@@ -186,7 +90,7 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
         return true;
     }
 
-    void print_generation_info(const po::variables_map &vm, const std::string &output_dir, int count, unsigned int seed) override {
+    void print_generation_info(const po::variables_map &vm, const std::string &output_dir, int count) override {
         const auto player_vertices = vm["player-vertices"].as<int>();
         const auto min_player_outgoing = vm["min-player-outgoing"].as<int>();
         const auto max_player_outgoing = vm["max-player-outgoing"].as<int>();
@@ -197,7 +101,6 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
         std::cout << "Derived stochastic vertices per game range: ["
                   << player_vertices * min_player_outgoing << ", "
                   << player_vertices * max_player_outgoing << "]" << std::endl;
-        std::cout << "Seed: " << seed << std::endl;
         std::cout << "Output directory: " << output_dir << std::endl;
     }
 

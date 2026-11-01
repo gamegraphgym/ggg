@@ -9,99 +9,11 @@ namespace po = boost::program_options;
 class MPVGameGenerator : public ggg::utils::GameGraphGenerator {
   public:
     MPVGameGenerator() : GameGraphGenerator("Mean-Payoff Generator Options") {
-        desc_.add_options()("min-weight,mw", po::value<int>()->default_value(-10), "Minimum edge weight");
-        desc_.add_options()("max-weight,mxw", po::value<int>()->default_value(10), "Maximum edge weight");
-        desc_.add_options()("min-out-degree,mo", po::value<int>()->default_value(1), "Minimum out-degree per vertex");
-        desc_.add_options()("max-out-degree,mxo", po::value<int>()->default_value(-1), "Maximum out-degree per vertex (-1 means vertices-1)");
-    }
-
-    static std::vector<std::string> normalize_mpv_aliases(int argc, char *argv[]) {
-        std::vector<std::string> args;
-        args.reserve(argc);
-        for (int i = 0; i < argc; ++i) {
-            std::string arg(argv[i]);
-            if (arg == "-mo" || arg == "--mo") {
-                args.emplace_back("--min-out-degree");
-            } else if (arg == "-mxo" || arg == "--mxo") {
-                args.emplace_back("--max-out-degree");
-            } else if (arg == "-mw" || arg == "--mw") {
-                args.emplace_back("--min-weight");
-            } else if (arg == "-mxw" || arg == "--mxw") {
-                args.emplace_back("--max-weight");
-            } else if (arg == "-vx" || arg == "--vx") {
-                args.emplace_back("--vertices");
-            } else {
-                args.emplace_back(std::move(arg));
-            }
-        }
-        return args;
-    }
-
-    void print_help() const {
-        std::cout << "Mean-Payoff Generator Options:\n"
-                  << "  -h [ --help ]                       Show help message\n"
-                  << "  -o [ --output-dir ] arg (=./generated)\n"
-                  << "                                      Output directory\n"
-                  << "  --seed arg                          Random seed (default: random)\n"
-                  << "  --verbose                           Verbose output\n"
-                  << "  -vx [ --vertices ] arg (=10)        Number of vertices per game\n"
-                  << "  -c [ --count ] arg (=1)             Number of games to generate\n"
-                  << "  --min-weight, -mw arg (=-10)        Minimum edge weight\n"
-                  << "  --max-weight, -mxw arg (=10)        Maximum edge weight\n"
-                  << "  --min-out-degree, -mo arg (=1)     Minimum out-degree per vertex\n"
-                  << "  --max-out-degree, -mxo arg (=-1)    Maximum out-degree per vertex (-1 means vertices-1)\n";
-    }
-
-    int run(int argc, char *argv[]) {
-        po::variables_map vm;
-        try {
-            const auto args = normalize_mpv_aliases(argc, argv);
-            po::store(po::command_line_parser(args)
-                          .options(desc_)
-                          .style(po::command_line_style::default_style |
-                                 po::command_line_style::allow_long_disguise)
-                          .run(),
-                      vm);
-            po::notify(vm);
-        } catch (const std::exception &e) {
-            std::cerr << "Error parsing options: " << e.what() << std::endl;
-            return 1;
-        }
-
-        if (vm.count("help")) {
-            print_help();
-            return 0;
-        }
-
-        const auto output_dir = vm["output-dir"].as<std::string>();
-        const auto count = vm["count"].as<int>();
-        unsigned int seed = vm.count("seed") ? vm["seed"].as<unsigned int>() : std::random_device{}();
-        const bool verbose = vm["verbose"].as<bool>();
-
-        if (!validate_parameters(vm))
-            return 1;
-
-        std::filesystem::create_directories(output_dir);
-
-        std::mt19937 gen(seed);
-
-        print_generation_info(vm, output_dir, count, seed);
-
-        for (int i = 0; i < count; ++i) {
-            const auto filename = std::filesystem::path(output_dir) / (get_filename_prefix() + std::to_string(i) + ".dot");
-            std::ofstream ofs(filename);
-            if (!ofs) {
-                std::cerr << "Failed to open output file: " << filename << std::endl;
-                return 1;
-            }
-
-            generate_single_game(vm, gen, ofs);
-
-            if (verbose)
-                std::cout << "Wrote: " << filename << std::endl;
-        }
-
-        return 0;
+        desc_.add_options()("vertices,vx,v", po::value<int>()->default_value(10), "Number of vertices per game (-vx)");
+        desc_.add_options()("min-weight,mw", po::value<int>()->default_value(-10), "Minimum vertex weight (-mw)");
+        desc_.add_options()("max-weight,mxw", po::value<int>()->default_value(10), "Maximum vertex weight (-mxw)");
+        desc_.add_options()("min-out-degree,mo", po::value<int>()->default_value(1), "Minimum out-degree per vertex (-mo)");
+        desc_.add_options()("max-out-degree,mxo", po::value<int>()->default_value(-1), "Maximum out-degree per vertex, at most vertices as self-loops are allowed (-mxo; -1 means vertices)");
     }
 
   protected:
@@ -112,29 +24,27 @@ class MPVGameGenerator : public ggg::utils::GameGraphGenerator {
             return false;
         }
         const auto min_out_degree = vm["min-out-degree"].as<int>();
-        const auto max_out_degree = vm["max-out-degree"].as<int>();
-        if (min_out_degree < 1) {
-            std::cerr << "Error: min-out-degree must be >= 1" << std::endl;
+        auto max_out_degree = vm["max-out-degree"].as<int>();
+        if (max_out_degree == -1)
+            max_out_degree = vertices;
+        if (min_out_degree < 1 || min_out_degree > max_out_degree || max_out_degree > vertices) {
+            std::cerr << "Error: out-degrees must satisfy 1 <= min-out-degree <= max-out-degree <= vertices" << std::endl;
             return false;
         }
-        if (max_out_degree != -1 && max_out_degree < min_out_degree) {
-            std::cerr << "Error: max-out-degree must be >= min-out-degree" << std::endl;
-            return false;
-        }
-        if (max_out_degree != -1 && max_out_degree > vertices - 1) {
-            std::cerr << "Error: max-out-degree must be <= vertices-1" << std::endl;
+        if (vm["min-weight"].as<int>() > vm["max-weight"].as<int>()) {
+            std::cerr << "Error: min-weight must be <= max-weight" << std::endl;
             return false;
         }
         return true;
     }
 
-    void print_generation_info(const po::variables_map &vm, const std::string &output_dir, int count, unsigned int seed) override {
+    void print_generation_info(const po::variables_map &vm, const std::string &output_dir, int count) override {
         std::cout << "Generating " << count << " mean-payoff games" << std::endl;
         std::cout << "Output directory: " << output_dir << std::endl;
         const auto min_out_degree = vm["min-out-degree"].as<int>();
         const auto max_out_degree = vm["max-out-degree"].as<int>();
         if (max_out_degree == -1) {
-            std::cout << "Out-degree range per vertex: [" << min_out_degree << ", vertices-1]" << std::endl;
+            std::cout << "Out-degree range per vertex: [" << min_out_degree << ", vertices]" << std::endl;
         } else {
             std::cout << "Out-degree range per vertex: [" << min_out_degree << ", " << max_out_degree << "]" << std::endl;
         }
@@ -149,7 +59,7 @@ class MPVGameGenerator : public ggg::utils::GameGraphGenerator {
         const auto min_out_degree = vm["min-out-degree"].as<int>();
         auto max_out_degree = vm["max-out-degree"].as<int>();
         if (max_out_degree < 0) {
-            max_out_degree = vertices - 1;
+            max_out_degree = vertices;
         }
 
         auto graph = generate_mpv_game(vertices, min_weight, max_weight, min_out_degree, max_out_degree, gen);

@@ -49,6 +49,14 @@ function(ggg_add_random_check games name)
     set_tests_properties(solver_check.${name} PROPERTIES FIXTURES_REQUIRED random_games.${games})
 endfunction()
 
+# ggg_add_generator_check(<generator> <invalid parameter sets...>): each set must be rejected
+# without a crash, and seeds must reproduce the games (see check_generator.py).
+function(ggg_add_generator_check generator)
+    add_test(NAME generator_check.${generator}
+             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_generator.py
+                     $<TARGET_FILE:${generator}> ${CMAKE_BINARY_DIR}/generator_check/${generator} ${ARGN})
+endfunction()
+
 # Every regression game must be where the checks below read it.
 add_test(NAME solver_check.regressions_layout
          COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_regressions_layout.py
@@ -68,6 +76,7 @@ if(TOOLS_PARITY)
              COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_cli.py
                      $<TARGET_FILE:ggg_parity_solver_recursive> ${GGG_SUITES}/parity/test000.dot)
     set_tests_properties(solver_check.cli PROPERTIES LABELS solver_check)
+    ggg_add_generator_check(ggg_parity_generate "-vx 0" "-c -3" "--max-priority -1" "-vx 1 -mo 2" "-mo 3 -mxo 2" "-vx 5 -mxo 6")
     ggg_add_random_games(parity ggg_parity_generate --seed 1 -vx 10 -mo 1 -mxo 3 -c 300)
     foreach(solver recursive priority_promotion progressive_small_progress_measures)
         foreach(aspect regions strategies)
@@ -96,6 +105,7 @@ if(TOOLS_BUECHI)
 endif()
 
 if(TOOLS_MEAN_PAYOFF)
+    ggg_add_generator_check(ggg_mean_payoff_generate "-c -3" "-mw 5 -mxw -5" "-vx 3 -mxo 4" "-mo 0")
     ggg_add_solver_check(mean_payoff.agree
         agree --suite ${GGG_SUITES}/meanpayoff --suite ${GGG_REGRESSIONS}/mean_payoff
         --solver $<TARGET_FILE:ggg_mean_payoff_solver_msca>
@@ -109,6 +119,7 @@ if(TOOLS_MEAN_PAYOFF)
 endif()
 
 if(TOOLS_STOCHASTIC_DISCOUNTED)
+    ggg_add_generator_check(ggg_stochastic_discounted_generate "-c -3" "-mw 5 -mxw -5" "-d 1")
     set(sd_solvers value strategy objective)
     set(sd_solver_args "")
     foreach(solver ${sd_solvers})

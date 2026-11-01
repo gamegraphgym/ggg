@@ -71,8 +71,8 @@ Common options:
 - `-o`, `--output-dir DIR`: where to write the games (default `./generated`).
 - `-c`, `--count N`: number of games (default 1).
 - `-vx N`: vertices per game (default 10); `--vertices`, or `--player-vertices` for stochastic discounted games, where it counts the player vertices only.
-- `--seed S`: random seed, for reproducible games (default: random).
-- `-mo`, `-mxo`: minimum and maximum out-degree per vertex (default 1 and all others); for stochastic discounted games, per player vertex (default 1 and 3).
+- `--seed S`: random seed, for reproducible games (default: random; the seed used is printed).
+- `-mo`, `-mxo`: minimum and maximum out-degree per vertex (default 1 and the number of vertices, as self-loops are allowed); for stochastic discounted games, per player vertex (default 1 and 3).
 
 Per game type:
 
