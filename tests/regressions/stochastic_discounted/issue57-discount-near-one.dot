@@ -1,0 +1,11 @@
+digraph G {
+    // Expected: v0 value 0.75 (moves to v2; the cycle through v1 is worse), v1 value -1.25000075, v2 value 0.
+    // Was: the strategy solver keeps v0 -> v1 and reports v0 value 1, v1 value 0 (its LP ended infeasible).
+    v0 [name="v0", player=0];
+    v1 [name="v1", player=1];
+    v2 [name="v2", player=1];
+    v0 -> v1 [weight=1, discount=0.999999];
+    v0 -> v2 [weight=0.75, discount=0.5];
+    v1 -> v0 [weight=-2, discount=0.999999];
+    v2 -> v2 [weight=0, discount=0.5];
+}

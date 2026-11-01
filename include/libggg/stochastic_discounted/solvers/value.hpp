@@ -18,6 +18,11 @@ using ValueSolutionType = ggg::solutions::RSQSolution<graph::Graph>;
  * discounted games based on @cite DBLP:journals/pnas/Shapley53 and @cite DBLP:books/wi/Puterman94.
  * The algorithm iteratively updates value estimates until convergence using
  * Bellman equations with discounting factors.
+ *
+ * It stops once the values are within 1e-7 of the optimal values, by the contraction bound.
+ * This takes O(log(1 / (1e-7 * (1 - λ))) / (1 - λ)) passes over the graph, where λ is the largest
+ * discount, so the run time grows like 1 / (1 - λ) as discounts approach 1; each pass evaluates
+ * the out-edges of every vertex. Space: O(|V|).
  */
 class StochasticDiscountedValueSolver : public ggg::solvers::Solver<graph::Graph, ValueSolutionType> {
   public:

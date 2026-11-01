@@ -139,8 +139,6 @@ void StochasticDiscountedObjectiveSolver::solve_simplex(
     Simplex &solver,
     std::vector<double> &sol_vec,
     double &obj) {
-    while (solver.remove_artificial_variables()) {
-    }
     while (solver.calculate_simplex()) {
         lpiter++;
     }
@@ -220,9 +218,6 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
     Simplex solver(matrix_coeff, obj_coeff_low, obj_coeff_up, var_low, var_up,
                    n_obj_coeff);
     solve_simplex(solver, sol_vec, obj);
-
-    // Optionally purge artificial columns after first phase
-    solver.purge_artificial_columns();
 
     for (size_t i = 0; i < sol_vec.size(); ++i) {
         sol[reverseMap[i]] = sol_vec[i];
