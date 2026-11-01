@@ -20,15 +20,14 @@ class GameGraphGenerator {
         desc_.add_options()("output-dir,o", po::value<std::string>()->default_value("./generated"), "Output directory");
         desc_.add_options()("seed", po::value<unsigned int>(), "Random seed (default: random)");
         desc_.add_options()("verbose", po::bool_switch()->default_value(false), "Verbose output");
-        desc_.add_options()("vertices,v", po::value<int>()->default_value(10), "Number of vertices per game");
         desc_.add_options()("count,c", po::value<int>()->default_value(1), "Number of games to generate");
     }
 
     int run(int argc, char *argv[]) {
         po::variables_map vm;
         try {
-            const auto args = normalize_aliases(argc, argv);
-            po::store(po::command_line_parser(args)
+            // Multi-letter aliases such as -mo are additional long option names, given with one dash.
+            po::store(po::command_line_parser(argc, argv)
                           .options(desc_)
                           .style(po::command_line_style::default_style |
                                  po::command_line_style::allow_long_disguise)
@@ -77,29 +76,6 @@ class GameGraphGenerator {
     }
 
   protected:
-    static std::vector<std::string> normalize_aliases(int argc, char *argv[]) {
-        std::vector<std::string> args;
-        args.reserve(argc);
-        for (int i = 0; i < argc; ++i) {
-            std::string arg(argv[i]);
-            if (arg == "-pv" || arg == "--pv") {
-                args.emplace_back("--player-vertices");
-            } else if (arg == "-mo" || arg == "--mo") {
-                args.emplace_back("--min-out-degree");
-            } else if (arg == "-mxo" || arg == "--mxo") {
-                args.emplace_back("--max-out-degree");
-            } else if (arg == "-mw" || arg == "--mw") {
-                args.emplace_back("--min-weight");
-            } else if (arg == "-mxw" || arg == "--mxw") {
-                args.emplace_back("--max-weight");
-            } else if (arg == "-d" || arg == "--d") {
-                args.emplace_back("--discount");
-            } else {
-                args.emplace_back(std::move(arg));
-            }
-        }
-        return args;
-    }
     po::options_description desc_;
 
     virtual bool validate_parameters(const po::variables_map &vm) = 0;
