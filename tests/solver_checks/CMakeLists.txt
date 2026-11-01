@@ -55,6 +55,13 @@ add_test(NAME solver_check.regressions_layout
                  ${GGG_REGRESSIONS} parity buechi mean_payoff stochastic_discounted)
 set_tests_properties(solver_check.regressions_layout PROPERTIES LABELS solver_check)
 
+# Performance smoke test (issue #61): attractors must stay linear on a 10000-target star game.
+function(ggg_add_star_game_check solver)
+    add_test(NAME solver_check.star_game.${solver}
+             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_star_game.py $<TARGET_FILE:${solver}>)
+    set_tests_properties(solver_check.star_game.${solver} PROPERTIES LABELS solver_check TIMEOUT 5)
+endfunction()
+
 if(TOOLS_PARITY)
     ggg_add_random_games(parity ggg_parity_generate --seed 1 -vx 10 -mo 1 -mxo 3 -c 300)
     foreach(solver recursive priority_promotion progressive_small_progress_measures)
@@ -66,6 +73,8 @@ if(TOOLS_PARITY)
                 parity --aspect ${aspect} --solver $<TARGET_FILE:ggg_parity_solver_${solver}>)
         endforeach()
     endforeach()
+    ggg_add_star_game_check(ggg_parity_solver_recursive)
+    ggg_add_star_game_check(ggg_parity_solver_priority_promotion)
 endif()
 
 if(TOOLS_BUECHI)
@@ -78,6 +87,7 @@ if(TOOLS_BUECHI)
         ggg_add_random_check(buechi random.buechi.attractor.${aspect}
             parity --aspect ${aspect} --solver $<TARGET_FILE:ggg_buechi_solver_attractor>)
     endforeach()
+    ggg_add_star_game_check(ggg_buechi_solver_attractor)
 endif()
 
 if(TOOLS_MEAN_PAYOFF)

@@ -150,82 +150,64 @@ void PriorityPromotionSolver::initialize(const Graph &graph) {
     }
 }
 
-void PriorityPromotionSolver::attract(int priority) {
+void PriorityPromotionSolver::attract(int priority, const std::vector<Vertex> &seeds) {
     const int player = priority & 1;
-    auto &region_vertices = regions_[priority];
-
-    // If queue is empty, add all nodes in region to queue
-    if (queue_.empty()) {
-        for (Vertex v : region_vertices) {
-            queue_.push(v);
-        }
+    const auto in_subgame = [&](Vertex v) { return !is_disabled(v) && get_region(v) <= priority; };
+    // After promote(), the region also holds vertices processed before this call. The escape
+    // counters must leave those out, so track the region vertices processed in this call.
+    const bool has_processed = seeds.size() < regions_[priority].size();
+    std::set<Vertex> fresh;
+    if (has_processed) {
+        fresh.insert(seeds.begin(), seeds.end());
     }
 
-    // Attract predecessors
-    while (!queue_.empty()) {
-        Vertex current = queue_.front();
-        queue_.pop();
-
-        // Check all predecessors of current vertex
-        for (auto in_edge : boost::make_iterator_range(boost::in_edges(current, *graph_))) {
-            Vertex pred = boost::source(in_edge, *graph_);
-            if (is_disabled(pred) || get_region(pred) > priority) {
-                continue; // Skip disabled or higher priority vertices
-            } else if (get_region(pred) == priority) {
-                // Already in region - update strategy if needed
-                if (get_player(pred) == player && !has_strategy(pred)) {
-                    strategy_[pred] = current;
-                    has_strategy_[pred] = true;
+    // The subgame is the region and the lower regions; the region is the attractor.
+    graphs::player_utilities::extend_attractor(
+        *graph_, player, seeds, in_subgame, [&](Vertex v) { return get_region(v) == priority; },
+        [&](Vertex v) {
+            return in_subgame(v) && (!has_processed || get_region(v) < priority || fresh.count(v) > 0);
+        },
+        [&](Vertex v, Vertex successor) {
+            const bool is_player = get_player(v) == player;
+            if (get_region(v) == priority) {
+                // Already in the region: give it a strategy if it has none yet
+                if (is_player && !has_strategy(v)) {
+                    strategy_[v] = successor;
+                    has_strategy_[v] = true;
                 }
-            } else if (get_player(pred) == player) {
-                // Same player - attract to region
-                region_vertices.push_back(pred);
-                region_[pred] = priority;
-                strategy_[pred] = current;
-                has_strategy_[pred] = true;
-                queue_.push(pred);
-            } else {
-                // Opponent player - check if forced (all successors in region or higher)
-                bool can_escape = false;
-                for (auto out_edge : boost::make_iterator_range(boost::out_edges(pred, *graph_))) {
-                    Vertex succ = boost::target(out_edge, *graph_);
-                    if (!is_disabled(succ) && get_region(succ) < priority) {
-                        can_escape = true;
-                        break;
-                    }
-                }
-
-                if (!can_escape) {
-                    // All successors are in region or higher - attract
-                    region_vertices.push_back(pred);
-                    region_[pred] = priority;
-                    has_strategy_[pred] = false; // No strategy for opponent
-                    queue_.push(pred);
-                }
+                return false;
             }
-        }
-    }
+            regions_[priority].push_back(v);
+            region_[v] = priority;
+            if (has_processed) {
+                fresh.insert(v);
+            }
+            has_strategy_[v] = is_player; // No strategy for opponent
+            if (is_player) {
+                strategy_[v] = successor;
+            }
+            return true;
+        });
 }
 
 void PriorityPromotionSolver::promote(int from_priority, int to_priority) {
     assert(from_priority < to_priority);
     promos++;
 
-    // Move all vertices from source region to target region and add to queue
+    // Move all vertices from source region to target region
     auto &from_region = regions_[from_priority];
     auto &to_region = regions_[to_priority];
 
     for (Vertex v : from_region) {
         region_[v] = to_priority;
-        queue_.push(v);
     }
 
     // Merge regions
     to_region.insert(to_region.end(), from_region.begin(), from_region.end());
-    from_region.clear();
 
     // Attract from newly promoted vertices
-    attract(to_priority);
+    attract(to_priority, from_region);
+    from_region.clear();
 }
 
 void PriorityPromotionSolver::reset_region(int priority) {
@@ -271,17 +253,13 @@ bool PriorityPromotionSolver::setup_region(int vertex_index, int priority, bool 
     }
 
     // Attract to maximize the region
-    attract(priority);
+    attract(priority, regions_[priority]);
     return true;
 }
 
 void PriorityPromotionSolver::set_dominion(int priority, Solution &solution) {
     const int player = priority & 1;
     auto &region_vertices = regions_[priority];
-
-    // Create a filtered graph view that only contains non-disabled vertices
-    // For simplicity, we'll use a different approach: manual attractor computation
-    // on the implicitly filtered graph
 
     std::set<Vertex> dominion_core;
     std::set<Vertex> full_attractor;
@@ -296,64 +274,20 @@ void PriorityPromotionSolver::set_dominion(int priority, Solution &solution) {
         }
     }
 
-    // Step 2: Manually compute attractor, respecting disabled vertices
-    std::queue<Vertex> worklist;
-    for (Vertex v : dominion_core) {
-        worklist.push(v);
-    }
-
-    while (!worklist.empty()) {
-        Vertex current = worklist.front();
-        worklist.pop();
-
-        // Check all non-disabled predecessors
-        for (auto in_edge : boost::make_iterator_range(boost::in_edges(current, *graph_))) {
-            Vertex pred = boost::source(in_edge, *graph_);
-            if (is_disabled(pred) || full_attractor.count(pred)) {
-                continue; // Skip disabled or already in attractor
-            }
-
-            bool should_add = false;
-
-            if (get_player(pred) == player) {
-                // Player vertex: add if has edge to attractor
-                should_add = true;
-                strategy_map[pred] = current;
-            } else {
-                // Opponent vertex: add if all non-disabled edges lead to attractor
-                bool all_to_attractor = true;
-                bool has_edges = false;
-
-                for (auto out_edge : boost::make_iterator_range(boost::out_edges(pred, *graph_))) {
-                    Vertex succ = boost::target(out_edge, *graph_);
-                    if (is_disabled(succ))
-                        continue;
-                    has_edges = true;
-                    if (!full_attractor.count(succ)) {
-                        all_to_attractor = false;
-                        break;
-                    }
-                }
-
-                if (has_edges && all_to_attractor) {
-                    should_add = true;
-                    // For opponent, choose any edge to attractor
-                    for (auto out_edge : boost::make_iterator_range(boost::out_edges(pred, *graph_))) {
-                        Vertex succ = boost::target(out_edge, *graph_);
-                        if (!is_disabled(succ) && full_attractor.count(succ)) {
-                            strategy_map[pred] = succ;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (should_add) {
-                full_attractor.insert(pred);
-                worklist.push(pred);
-            }
+    // Step 2: Compute the attractor in the subgame of the vertices not yet solved
+    const auto not_disabled = [&](Vertex v) { return !is_disabled(v); };
+    const auto add = [&](Vertex v, Vertex successor) {
+        if (!full_attractor.insert(v).second) {
+            return false;
         }
-    }
+        if (get_player(v) == player) {
+            strategy_map[v] = successor;
+        }
+        return true;
+    };
+    graphs::player_utilities::extend_attractor(
+        *graph_, player, dominion_core, not_disabled, [&](Vertex v) { return full_attractor.count(v) > 0; },
+        not_disabled, add);
 
     // Step 3: Mark all vertices in the full attractor as won by the player
     for (Vertex v : full_attractor) {

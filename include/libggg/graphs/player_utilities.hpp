@@ -57,6 +57,80 @@ struct PlayerValidator {
 };
 
 /**
+ * @brief Extend an attractor in place by backward search with escape counters
+ *
+ * The shared core of the attractor computations. Processes the in-edges of
+ * every vertex in @p seeds and of every vertex it attracts, within the subgame
+ * given by @p in_subgame:
+ * - a @p player vertex is attracted by one edge into a processed vertex;
+ * - an opponent vertex counts its out-edges to @p unprocessed vertices when it
+ *   is first met, and is attracted once an in-edge from a processed vertex has
+ *   been seen for each of them.
+ *
+ * ### Complexity
+ * O((k + E') log V) time and O(k) space, where k is the number of seeds and
+ * attracted vertices and E' the edges incident to them, plus the cost of the
+ * callbacks.
+ *
+ * @param graph      The game graph (bidirectional).
+ * @param player     The player whose attractor is computed (0 or 1).
+ * @param seeds      Attractor vertices whose in-edges have not been processed;
+ *                   read before the first callback. They must lie in the subgame.
+ * @param in_subgame Predicate: the vertex belongs to the subgame.
+ * @param in_attractor Predicate: the vertex is in the attractor (seeds included).
+ * @param unprocessed Predicate: the vertex is in the subgame and is not an
+ *        attractor vertex whose in-edges were processed before this call. When
+ *        every attractor vertex is a seed, this is @p in_subgame.
+ * @param attract    Callback `bool attract(vertex, successor)`, called for each
+ *        edge from a @p player vertex to a processed vertex and for each opponent
+ *        vertex without escapes: if @c vertex is not yet in the attractor, it adds
+ *        it with strategy @c successor and returns true; otherwise returns false.
+ */
+template <HasPlayerOnVertices GraphType, typename Seeds, typename InSubgame, typename InAttractor,
+          typename Unprocessed, typename Attract>
+inline void extend_attractor(const GraphType &graph, int player, const Seeds &seeds, InSubgame in_subgame,
+                             InAttractor in_attractor, Unprocessed unprocessed, Attract attract) {
+    using VertexDescriptor = typename boost::graph_traits<GraphType>::vertex_descriptor;
+    std::queue<VertexDescriptor> worklist;
+    std::map<VertexDescriptor, std::size_t> escapes; // opponent vertex -> successors not yet processed
+
+    for (const auto &vertex : seeds) {
+        assert(in_subgame(vertex) && in_attractor(vertex));
+        worklist.push(vertex);
+    }
+
+    while (!worklist.empty()) {
+        const auto current = worklist.front();
+        worklist.pop();
+
+        for (const auto &edge : boost::make_iterator_range(boost::in_edges(current, graph))) {
+            const auto predecessor = boost::source(edge, graph);
+            if (!in_subgame(predecessor)) {
+                continue;
+            }
+            if (graph[predecessor].player != player) {
+                if (in_attractor(predecessor)) {
+                    continue;
+                }
+                auto [it, first] = escapes.try_emplace(predecessor, 0);
+                if (first) {
+                    for (const auto &out : boost::make_iterator_range(boost::out_edges(predecessor, graph))) {
+                        it->second += unprocessed(boost::target(out, graph)) ? 1 : 0;
+                    }
+                }
+                assert(it->second > 0);
+                if (--it->second > 0) {
+                    continue;
+                }
+            }
+            if (attract(predecessor, current)) {
+                worklist.push(predecessor);
+            }
+        }
+    }
+}
+
+/**
  * @brief Compute the attractor set for a player to force reaching a target set
  *
  * Computes the largest set of vertices from which @p player can force the play
@@ -64,26 +138,12 @@ struct PlayerValidator {
  * strategy.  The result also contains a positional witness strategy for
  * @p player on those vertices.
  *
- * ### Algorithm
- * A standard backward BFS over the game graph:
- *
- * 1. Seed the attractor with every vertex in @p target and push them onto a
- *    worklist.
- * 2. For each vertex @c current dequeued from the worklist, inspect every
- *    predecessor via `boost::in_edges(current, graph)`:
- *    - **@p player vertex**: one edge into the attractor is enough to attract
- *      it.  Record `predecessor → current` as the strategy edge.
- *    - **Opponent vertex**: all outgoing edges must lead into the attractor
- *      (the opponent has no escape).  If so, record any successor already in
- *      the attractor as the (irrelevant) strategy edge placeholder.
- * 3. Newly attracted vertices are added to the attractor set and enqueued for
- *    further backward exploration.
- *
- * Requires a bidirectional graph (`boost::bidirectionalS`) so that
- * `boost::in_edges` is available in O(in-degree) time.
+ * A backward search from @p target (see extend_attractor): a @p player vertex
+ * is attracted by one edge into the attractor, an opponent vertex once a
+ * counter of its successors outside the attractor drops to 0.
  *
  * ### Complexity
- * O(V + E) — each vertex and each edge is visited at most once.
+ * O((V + E) log V) time and O(V) space; each edge is visited at most twice.
  *
  * @tparam GraphType Any graph type satisfying @c HasPlayerOnVertices and
  *         providing bidirectional edge traversal.
@@ -95,7 +155,8 @@ struct PlayerValidator {
  *        (the default) means the whole graph. @p target must lie within it.
  * @return A pair `{attractor, strategy}` where @c attractor is the full
  *         attractor set and @c strategy maps each attracted @p player-owned
- *         vertex to a successor inside the attractor.
+ *         vertex to a successor inside the attractor (and each attracted
+ *         opponent vertex to its first successor).
  */
 template <HasPlayerOnVertices GraphType>
 inline std::pair<std::set<typename boost::graph_traits<GraphType>::vertex_descriptor>,
@@ -106,57 +167,23 @@ compute_attractor(const GraphType &graph,
                   int player,
                   const std::set<typename boost::graph_traits<GraphType>::vertex_descriptor> *subgame = nullptr) {
     using VertexDescriptor = typename boost::graph_traits<GraphType>::vertex_descriptor;
-    const auto in_subgame = [subgame](VertexDescriptor v) { return subgame == nullptr || subgame->count(v) > 0; };
-    assert(std::all_of(target.begin(), target.end(), in_subgame));
-
     std::set<VertexDescriptor> attractor = target;
     std::map<VertexDescriptor, VertexDescriptor> strategy;
-    std::queue<VertexDescriptor> worklist;
 
-    for (const auto &vertex : target) {
-        worklist.push(vertex);
-    }
+    const auto in_subgame = [subgame](VertexDescriptor v) { return subgame == nullptr || subgame->count(v) > 0; };
 
-    while (!worklist.empty()) {
-        const auto current = worklist.front();
-        worklist.pop();
-
-        // Walk all predecessors directly — O(in_degree(current)).
-        const auto [in_edges_begin, in_edges_end] = boost::in_edges(current, graph);
-        for (auto edge_it = in_edges_begin; edge_it != in_edges_end; ++edge_it) {
-            const auto predecessor = boost::source(*edge_it, graph);
-
-            if (attractor.count(predecessor) || !in_subgame(predecessor)) {
-                continue;
+    extend_attractor(
+        graph, player, target, in_subgame, [&attractor](VertexDescriptor v) { return attractor.count(v) > 0; },
+        in_subgame,
+        [&](VertexDescriptor vertex, VertexDescriptor successor) {
+            if (!attractor.insert(vertex).second) {
+                return false;
             }
-
-            bool should_add = false;
-
-            if (graph[predecessor].player == player) {
-                // Player vertex: this in-edge is sufficient to attract.
-                should_add = true;
-                strategy[predecessor] = current;
-            } else {
-                // Opponent vertex: attracted only when every successor in the
-                // subgame is already in the attractor (no escape route).
-                const auto [out_edges_begin, out_edges_end] = boost::out_edges(predecessor, graph);
-                const auto all_to_attractor = std::all_of(out_edges_begin, out_edges_end, [&](const auto &edge) {
-                    const auto successor = boost::target(edge, graph);
-                    return !in_subgame(successor) || attractor.count(successor);
-                });
-
-                if (all_to_attractor && boost::out_degree(predecessor, graph) > 0) {
-                    should_add = true;
-                    strategy[predecessor] = boost::target(*out_edges_begin, graph);
-                }
-            }
-
-            if (should_add) {
-                attractor.insert(predecessor);
-                worklist.push(predecessor);
-            }
-        }
-    }
+            strategy[vertex] = graph[vertex].player == player
+                                   ? successor
+                                   : boost::target(*boost::out_edges(vertex, graph).first, graph);
+            return true;
+        });
 
     return {attractor, strategy};
 }

@@ -3,7 +3,6 @@
 #include "libggg/graphs/priority_utilities.hpp"
 #include "libggg/parity/graph.hpp"
 #include "libggg/solvers/solver.hpp"
-#include <queue>
 #include <string>
 #include <vector>
 
@@ -59,9 +58,6 @@ class PriorityPromotionSolver : public ggg::solvers::Solver<graph::Graph, ggg::s
     std::vector<std::vector<Vertex>> regions_; // priority -> list of vertices in region
     std::vector<int> inverse_;                 // priority -> representative vertex index in sorted_vertices_
 
-    // Utility data structures
-    std::queue<Vertex> queue_;
-
     // Stored graph pointer (set at the start of solve(), valid for its duration)
     const Graph *graph_;
 
@@ -80,9 +76,13 @@ class PriorityPromotionSolver : public ggg::solvers::Solver<graph::Graph, ggg::s
 
     /**
      * @brief Attract vertices to a given priority region
+     *
+     * O((k + E') log V), where k counts @p seeds and attracted vertices and E'
+     * the edges incident to them (see graphs::player_utilities::extend_attractor).
      * @param priority Target priority to attract to
+     * @param seeds Region vertices whose predecessors have not been attracted yet
      */
-    void attract(int priority);
+    void attract(int priority, const std::vector<Vertex> &seeds);
 
     /**
      * @brief Promote all vertices from one priority to another
