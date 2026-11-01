@@ -14,10 +14,9 @@ Complements check_solvers.py, whose 'agree' mode only compares solvers with each
               checked (the solvers report 0 and player 0 there).
   mean-payoff Mean-payoff games with weights on vertices. The mean-payoff value of every vertex is computed by
               enumerating all positional strategy pairs (max over player 0 of min over player 1; the game is
-              positionally determined). The solvers decide a threshold problem and their "values" are progress
-              measures, not mean payoffs, so only the winning regions are compared: player 0 must win where the
-              value is positive and player 1 where it is negative. At value exactly 0 either winner is accepted,
-              since it is undecided which player wins there (issue #45). A game with more than --max-strategies
+              positionally determined). The solvers report winning regions, not values, so the regions are
+              compared: player 0 must win where the value is positive and player 1 elsewhere, including at
+              value exactly 0 (docs/games.md). A game with more than --max-strategies
               strategy pairs fails ("too large to verify").
 
 Results are per game and reported as in check_solvers.py (see its docstring for --known-failures).
@@ -179,7 +178,7 @@ def check_mean_payoff(args, games):
         except KeyError as exc:
             problems.append(f"output names an unknown vertex {exc}")
             continue
-        wrong = [v for v in range(len(names)) if values[v] != 0 and regions.get(v) != (0 if values[v] > 0 else 1)]
+        wrong = [v for v in range(len(names)) if regions.get(v) != (0 if values[v] > 0 else 1)]
         if wrong:
             v = wrong[0]
             problems.append(f"{len(wrong)}/{len(names)} vertices assigned the wrong winner "

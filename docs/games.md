@@ -19,5 +19,5 @@ Winning conditions:
 
 - **Parity:** the maximal priority seen infinitely often decides: even wins for player 0, odd for player 1.
 - **Büchi:** a parity game with priorities `0` and `1`; player 1 wins if a priority-1 vertex is seen infinitely often.
-- **Mean-payoff:** player 0 maximises, player 1 minimises the long-run average of vertex weights; player 0 wins where the value is positive (MSE does this; MSCA does not yet, #25); who wins at value exactly 0 is still to be decided (#45).
+- **Mean-payoff:** player 0 maximises, player 1 minimises the long-run average of vertex weights; player 0 wins where the value is positive, player 1 where it is 0 or negative.
 - **Stochastic discounted:** player 0 maximises, player 1 minimises the expected discounted sum of edge weights; player 0 wins where the value is at least 0.
