@@ -5,6 +5,7 @@
 #include <boost/graph/adjacency_list.hpp>
 #include <boost/graph/graph_traits.hpp>
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <map>
 #include <vector>
@@ -34,7 +35,7 @@ concept HasWeightOnVertices = requires(const GraphType &graph) {
 };
 
 /**
- * @brief Validator for edge weights with configurable bounds
+ * @brief Validator for edge weights: finite and within configurable bounds
  *
  * @tparam MinWeight Minimum allowed weight (default: -infinity)
  * @tparam MaxWeight Maximum allowed weight (default: +infinity)
@@ -51,11 +52,11 @@ struct EdgeWeightValidator {
             auto source = boost::source(edge, graph);
             auto target = boost::target(edge, graph);
 
-            if (weight < MinWeight || weight > MaxWeight) {
+            if (!std::isfinite(weight) || weight < MinWeight || weight > MaxWeight) {
                 throw GraphValidationError(
                     "Invalid weight " + std::to_string(weight) +
                     " on edge from '" + graph[source].name + "' to '" +
-                    graph[target].name + "' (must be in range [" +
+                    graph[target].name + "' (must be finite and in range [" +
                     std::to_string(MinWeight) + ", " + std::to_string(MaxWeight) + "])");
             }
         }
@@ -63,7 +64,7 @@ struct EdgeWeightValidator {
 };
 
 /**
- * @brief Validator for vertex weights with configurable bounds
+ * @brief Validator for vertex weights: finite and within configurable bounds
  *
  * @tparam MinWeight Minimum allowed weight (default: -infinity)
  * @tparam MaxWeight Maximum allowed weight (default: +infinity)
@@ -78,10 +79,10 @@ struct VertexWeightValidator {
         for (const auto &vertex : boost::make_iterator_range(vertices_begin, vertices_end)) {
             const double weight = graph[vertex].weight;
 
-            if (weight < MinWeight || weight > MaxWeight) {
+            if (!std::isfinite(weight) || weight < MinWeight || weight > MaxWeight) {
                 throw GraphValidationError(
                     "Invalid weight " + std::to_string(weight) +
-                    " on vertex '" + graph[vertex].name + "' (must be in range [" +
+                    " on vertex '" + graph[vertex].name + "' (must be finite and in range [" +
                     std::to_string(MinWeight) + ", " + std::to_string(MaxWeight) + "])");
             }
         }

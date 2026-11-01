@@ -54,7 +54,7 @@ struct DiscountValidator {
             // Only check discount for vertices matching the filter
             if (vertex_filter(graph, source)) {
                 const double discount = graph[edge].discount;
-                if (discount <= min_discount || discount >= max_discount) {
+                if (!(discount > min_discount && discount < max_discount)) { // also rejects NaN
                     throw GraphValidationError(
                         "Invalid discount factor " + std::to_string(discount) +
                         " on edge from vertex '" + graph[source].name +

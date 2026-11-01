@@ -4,6 +4,7 @@
 #include "libggg/graphs/player_utilities.hpp"
 #include "libggg/graphs/probability_utilities.hpp"
 #include "libggg/graphs/validator.hpp"
+#include "libggg/graphs/weight_utilities.hpp"
 #include <boost/graph/depth_first_search.hpp>
 #include <boost/graph/filtered_graph.hpp>
 #include <boost/range/adaptor/filtered.hpp>
@@ -94,6 +95,7 @@ using graphs::UniqueNamesValidator;
 using graphs::discount_utilities::DiscountValidator;
 using graphs::player_utilities::PlayerValidator;
 using graphs::probability_utilities::ProbabilityValidator;
+using graphs::weight_utilities::EdgeWeightValidator;
 
 // Specialized validator wrapper that applies probability and discount validators with filters
 struct FilteredValidator {
@@ -117,6 +119,7 @@ struct FilteredValidator {
  * - All vertices have at least one outgoing edge
  * - Probabilities on edges from probabilistic vertices (player == -1) are in (0,1] and sum to 1.0
  * - Discount factors on edges from non-probabilistic vertices (player != -1) are in (0,1)
+ * - Edge weights are finite
  * - No cycles exist within player 1 vertices
  */
 using StandardValidator = graphs::CompositeValidator<
@@ -124,6 +127,7 @@ using StandardValidator = graphs::CompositeValidator<
     PlayerValidator<-1, 0, 1>,
     OutDegreeValidator<1>,
     FilteredValidator,
+    EdgeWeightValidator<>,
     UniqueNamesValidator,
     CycleValidator>;
 
