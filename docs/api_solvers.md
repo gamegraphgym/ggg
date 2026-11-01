@@ -39,7 +39,7 @@ You can use the project macro to expose this solver as a CLI, following the patt
 // inside the game-specific tools/ or main.cpp
 GGG_GAME_SOLVER_MAIN(
     ggg::parity::graph::Graph,           // Graph type
-    ggg::parity::graph::parse,           // Parser function
+    ggg::parity::graph::parse_dot,           // Parser function
     ggg::parity::graph::StandardValidator, // Validator (runs after parsing, before solving)
     YourSolver                           // Solver class
 )

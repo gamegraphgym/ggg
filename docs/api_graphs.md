@@ -38,9 +38,9 @@ This will generate (in the call-site namespace)
 - `Vertex`, `Edge` - descriptor type aliases
 - `add_vertex()` and `add_edge()` - convenience helpers whose parameter lists
     match the declared vertex/edge fields
-- `parse(std::istream&)` and `parse(const std::string&)` - DOT parsers that
+- `parse_dot(std::istream&)` and `parse_dot(const std::string&)` - DOT parsers that
     return `std::shared_ptr<Graph>` on success (or `nullptr` on failure)
-- `write(std::ostream&)` and `write(const std::string&)` - DOT writers
+- `write_dot(std::ostream&)` and `write_dot(const std::string&)` - DOT writers
 
 To use the generated types and functions:
 
@@ -56,10 +56,10 @@ const auto v2 = add_vertex(graph, "vertex2", 1, 24);
 add_edge(graph, v1, v2, "edge_label");
 
 // Parse from file or stream
-auto graph_ptr = parse("input.dot");
-auto graph_ptr2 = parse(std::cin);
+auto graph_ptr = parse_dot("input.dot");
+auto graph_ptr2 = parse_dot(std::cin);
 
 // Write to file or stream
-write(*graph_ptr, "output.dot");
-write(*graph_ptr, std::cout);
+write_dot(*graph_ptr, "output.dot");
+write_dot(*graph_ptr, std::cout);
 ```

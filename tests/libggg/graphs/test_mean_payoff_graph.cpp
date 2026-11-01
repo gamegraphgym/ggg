@@ -64,7 +64,7 @@ digraph MeanPayoffGame {
 )";
 
     std::istringstream input(dot_content);
-    auto graph = parse(input);
+    auto graph = parse_dot(input);
 
     BOOST_REQUIRE(graph != nullptr);
     BOOST_CHECK_EQUAL(boost::num_vertices(*graph), 3);

@@ -225,7 +225,7 @@ class GameSolverWrapper {
 /**
  * @brief Macro to create main functions for game solvers with validation
  * @param GraphType The game graph type (e.g., graphs::ParityGraph)
- * @param ParserFunc The parser function name (e.g., parse_Parity_graph)
+ * @param ParserFunc The parser function name (e.g., ggg::parity::graph::parse_dot)
  * @param ValidatorType The validator type (e.g., StandardValidator or NoOpValidator)
  * @param SolverType The solver class
  */
