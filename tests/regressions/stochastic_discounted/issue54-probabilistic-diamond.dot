@@ -1,0 +1,13 @@
+digraph G {
+    // Expected: p, c, d and a all value 2 (every path returns to p: x(p) = 1 + 0.5 x(p)), won by player 0.
+    // Was: p value 1.333, the mass of the second path c -> a -> d was dropped.
+    p [name="p", player=0];
+    c [name="c", player=-1];
+    d [name="d", player=-1];
+    a [name="a", player=-1];
+    p -> c [weight=1, discount=0.5];
+    c -> d [probability=0.5];
+    c -> a [probability=0.5];
+    a -> d [probability=1];
+    d -> p [probability=1];
+}

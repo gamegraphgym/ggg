@@ -1,0 +1,11 @@
+digraph G {
+    // Expected: v0, v1 and c all value 2 (c leads to v1 with probability 1: x(v1) = 1 + 0.5 x(v1)), won by player 0.
+    // Was: v0 and v1 value 1.333, the mass of the self-loop c -> c was dropped.
+    v0 [name="v0", player=0];
+    v1 [name="v1", player=1];
+    c [name="c", player=-1];
+    v0 -> c [weight=1, discount=0.5];
+    v1 -> c [weight=1, discount=0.5];
+    c -> c [probability=0.5];
+    c -> v1 [probability=0.5];
+}

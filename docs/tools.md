@@ -76,7 +76,7 @@ Per game type:
 
 - `ggg_parity_generate`: `-mp`, `--max-priority` (default 5).
 - `ggg_mean_payoff_generate`: `-mw`, `-mxw`, the weight range (default −10 to 10).
-- `ggg_stochastic_discounted_generate`: `-mw`, `-mxw` as above, and `-d`, `--discount` (default 0.95). Player vertices and probabilistic vertices alternate.
+- `ggg_stochastic_discounted_generate`: `-mw`, `-mxw` as above, and `-d`, `--discount` (default 0.95). Player vertices and probabilistic vertices alternate, except that with `--stochastic-successor p` (default 0) each probabilistic vertex also gets, with probability p, an edge to a probabilistic vertex.
 
 Run a generator with `--help` for the full list. Example: `ggg_parity_generate -o games -c 20 -vx 100`.
 

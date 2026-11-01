@@ -17,8 +17,7 @@ bool StochasticDiscountedObjectiveSolver::switch_str(const graphs_t &graph) {
     for (const auto &vertex : g::get_non_probabilistic_vertices(graph)) {
         const auto old_edge = boost::edge(vertex, strategy[vertex], graph);
         double oldval = graph[old_edge.first].weight;
-        const auto reach = g::get_reachable_through_probabilistic(
-            graph, vertex, strategy[vertex]);
+        const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, vertex, strategy[vertex]);
         for (const auto &[target, prob] : reach) {
             oldval += prob * graph[old_edge.first].discount * sol[target];
         }
@@ -34,8 +33,7 @@ bool StochasticDiscountedObjectiveSolver::switch_str(const graphs_t &graph) {
 
             const auto new_edge = boost::edge(vertex, successor, graph);
             double newval = graph[new_edge.first].weight;
-            const auto reach2 = g::get_reachable_through_probabilistic(
-                graph, vertex, successor);
+            const auto &reach2 = g::get_reachable_through_probabilistic(graph, distributions, vertex, successor);
             for (const auto &[target, prob] : reach2) {
                 newval += prob * graph[new_edge.first].discount * sol[target];
             }
@@ -88,8 +86,8 @@ int StochasticDiscountedObjectiveSolver::setup_matrix_rows(
                 obj_coeff_up[row] = graph[curre.first].weight;
                 obj_coeff_low[row] = -std::numeric_limits<double>::infinity();
             }
-            const auto reach =
-                g::get_reachable_through_probabilistic(graph, vertex, successor);
+            const auto &reach =
+                g::get_reachable_through_probabilistic(graph, distributions, vertex, successor);
             matrix_coeff[row][matrixMap[vertex]] = 1.0;
             for (const auto &[target, prob] : reach) {
                 if (target == vertex) {
@@ -114,8 +112,7 @@ void StochasticDiscountedObjectiveSolver::calculate_obj_coefficients(
 
     for (const auto &vertex : g::get_non_probabilistic_vertices(graph)) {
         const auto curre = boost::edge(vertex, strategy[vertex], graph);
-        const auto reach = g::get_reachable_through_probabilistic(
-            graph, vertex, strategy[vertex]);
+        const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, vertex, strategy[vertex]);
 
         if (graph[vertex].player == 0) {
             obj_coeff[matrixMap[vertex]] += 1.0;
@@ -160,6 +157,7 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
     switches = 0;
     iterations = 0;
     lpiter = 0;
+    distributions = g::get_probabilistic_distributions(graph);
     stales = 0;
 
     const auto [vertices_begin, vertices_end] = boost::vertices(graph);
@@ -247,8 +245,7 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
                 stale_str[vertex].clear();
                 const auto old_edge = boost::edge(vertex, strategy[vertex], graph);
                 double oldval = graph[old_edge.first].weight;
-                const auto reach = g::get_reachable_through_probabilistic(
-                    graph, vertex, strategy[vertex]);
+                const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, vertex, strategy[vertex]);
                 for (const auto &[target, prob] : reach) {
                     oldval += prob * graph[old_edge.first].discount * sol[target];
                 }
@@ -262,8 +259,8 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
                     }
                     const auto new_edge = boost::edge(vertex, successor, graph);
                     double newval = graph[new_edge.first].weight;
-                    const auto reach2 =
-                        g::get_reachable_through_probabilistic(graph, vertex,
+                    const auto &reach2 =
+                        g::get_reachable_through_probabilistic(graph, distributions, vertex,
                                                                successor);
                     for (const auto &[target, prob] : reach2) {
                         newval += prob * graph[new_edge.first].discount * sol[target];
@@ -342,7 +339,7 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
         LGG_WARN("Stopped with no local improvements, solution may not be optimal");
     }
 
-    set_solution(graph, sol, strategy, solution);
+    set_solution(graph, distributions, sol, strategy, solution);
 
     LGG_TRACE("Solved with ", iterations, " iterations");
     LGG_TRACE("Solved with ", lpiter, " LP pivotes");

@@ -109,7 +109,7 @@ if(TOOLS_STOCHASTIC_DISCOUNTED)
     foreach(solver ${sd_solvers})
         list(APPEND sd_solver_args --solver $<TARGET_FILE:ggg_stochastic_discounted_solver_${solver}>)
     endforeach()
-    ggg_add_random_games(stochastic_discounted ggg_stochastic_discounted_generate --seed 5 -vx 8 -mo 1 -mxo 3 -c 150)
+    ggg_add_random_games(stochastic_discounted ggg_stochastic_discounted_generate --seed 5 -vx 8 -mo 1 -mxo 3 -c 150 --stochastic-successor 0.5)
     ggg_add_solver_check(stochastic_discounted.agree
         agree --suite ${GGG_SUITES}/stochastic_discounted/generated --suite ${GGG_REGRESSIONS}/stochastic_discounted
         ${sd_solver_args})
