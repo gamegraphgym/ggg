@@ -25,4 +25,5 @@ digraph test012 {
     v9 -> v4;
     v0 -> v8;
     v9 -> v5;
+    v8 -> v8;
 }
