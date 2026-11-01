@@ -49,6 +49,10 @@ class GameGraphGenerator {
         unsigned int seed = vm.count("seed") ? vm["seed"].as<unsigned int>() : std::random_device{}();
         const bool verbose = vm["verbose"].as<bool>();
 
+        if (count < 0) {
+            std::cerr << "Error: count must be >= 0" << std::endl;
+            return 1;
+        }
         if (!validate_parameters(vm))
             return 1;
 

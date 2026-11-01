@@ -74,6 +74,10 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
             std::cerr << "Error: configuration produces too many stochastic vertices" << std::endl;
             return false;
         }
+        if (vm["min-weight"].as<int>() > vm["max-weight"].as<int>()) {
+            std::cerr << "Error: min-weight must be <= max-weight" << std::endl;
+            return false;
+        }
         if (!(discount > 0.0 && discount < 1.0)) {
             std::cerr << "Error: discount must be in (0,1)" << std::endl;
             return false;

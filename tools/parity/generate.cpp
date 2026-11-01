@@ -19,7 +19,7 @@ class ParityGameGenerator : public ggg::utils::GameGraphGenerator {
         desc_.add_options()("vertices,vx,v", po::value<int>()->default_value(10), "Number of vertices per game (-vx)");
         desc_.add_options()("max-priority,mp", po::value<int>()->default_value(5), "Maximum vertex priority (-mp)");
         desc_.add_options()("min-out-degree,mo", po::value<int>()->default_value(1), "Minimum out-degree per vertex (-mo)");
-        desc_.add_options()("max-out-degree,mxo", po::value<int>()->default_value(-1), "Maximum out-degree per vertex (-mxo; -1 means vertices-1)");
+        desc_.add_options()("max-out-degree,mxo", po::value<int>()->default_value(-1), "Maximum out-degree per vertex, at most vertices as self-loops are allowed (-mxo; -1 means vertices)");
     }
 
   protected:
@@ -30,17 +30,15 @@ class ParityGameGenerator : public ggg::utils::GameGraphGenerator {
             return false;
         }
         const auto min_out_degree = vm["min-out-degree"].as<int>();
-        const auto max_out_degree = vm["max-out-degree"].as<int>();
-        if (min_out_degree < 1) {
-            std::cerr << "Error: min-out-degree must be >= 1" << std::endl;
+        auto max_out_degree = vm["max-out-degree"].as<int>();
+        if (max_out_degree == -1)
+            max_out_degree = vertices;
+        if (min_out_degree < 1 || min_out_degree > max_out_degree || max_out_degree > vertices) {
+            std::cerr << "Error: out-degrees must satisfy 1 <= min-out-degree <= max-out-degree <= vertices" << std::endl;
             return false;
         }
-        if (max_out_degree != -1 && max_out_degree < min_out_degree) {
-            std::cerr << "Error: max-out-degree must be >= min-out-degree" << std::endl;
-            return false;
-        }
-        if (max_out_degree != -1 && max_out_degree > vertices - 1) {
-            std::cerr << "Error: max-out-degree must be <= vertices-1" << std::endl;
+        if (vm["max-priority"].as<int>() < 0) {
+            std::cerr << "Error: max-priority must be >= 0" << std::endl;
             return false;
         }
         return true;
@@ -52,7 +50,7 @@ class ParityGameGenerator : public ggg::utils::GameGraphGenerator {
         const auto min_out_degree = vm["min-out-degree"].as<int>();
         const auto max_out_degree = vm["max-out-degree"].as<int>();
         if (max_out_degree == -1) {
-            std::cout << "Out-degree range per vertex: [" << min_out_degree << ", vertices-1]" << std::endl;
+            std::cout << "Out-degree range per vertex: [" << min_out_degree << ", vertices]" << std::endl;
         } else {
             std::cout << "Out-degree range per vertex: [" << min_out_degree << ", " << max_out_degree << "]" << std::endl;
         }
@@ -68,7 +66,7 @@ class ParityGameGenerator : public ggg::utils::GameGraphGenerator {
         const auto min_out_degree = vm["min-out-degree"].as<int>();
         auto max_out_degree = vm["max-out-degree"].as<int>();
         if (max_out_degree < 0) {
-            max_out_degree = vertices - 1;
+            max_out_degree = vertices;
         }
 
         auto graph = generate_parity_game(vertices, max_priority, min_out_degree, max_out_degree, gen);
