@@ -1,4 +1,4 @@
-# Included Games and Solvers
+# Included Games and Solvers {#games}
 
 We've defined data structures and solvers for some common game types:
 
