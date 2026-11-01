@@ -7,6 +7,7 @@
 #include <boost/range/iterator_range.hpp>
 #include <algorithm>
 #include <cassert>
+#include <concepts>
 #include <cstddef>
 #include <span>
 #include <type_traits>
@@ -15,6 +16,35 @@
 
 namespace ggg {
 namespace arena {
+
+/**
+ * @brief What solvers need from an arena, whatever its representation
+ *
+ * Solvers are written once against this concept. An arena has vertex ids
+ * 0 .. n-1 with owners, a set type with the usual set operations (masks
+ * over the ids), and the attractor operation, a free function found by
+ * argument-dependent lookup (see attractor.hpp). The explicit backend is
+ * ExplicitArena; a symbolic (BDD) backend would provide its own Set and
+ * attractor. Strategies are vectors indexed by vertex, NO_VERTEX for none.
+ */
+template <typename A>
+concept Arena = requires(const A &arena, Vertex v, int player, const typename A::Set &set, typename A::Set &mutable_set,
+                         std::vector<Vertex> *strategy) {
+    { arena.num_vertices() } -> std::convertible_to<std::size_t>;
+    { arena.owner(v) } -> std::convertible_to<int>;
+    { arena.empty_set() } -> std::same_as<typename A::Set>;
+    { arena.full_set() } -> std::same_as<typename A::Set>;
+    /// A successor of v inside set, or NO_VERTEX.
+    { arena.successor_in(v, set) } -> std::same_as<Vertex>;
+    { attractor(arena, player, set, set, strategy) } -> std::same_as<typename A::Set>;
+    mutable_set.insert(v);
+    mutable_set |= set;
+    mutable_set &= set;
+    mutable_set -= set;
+    { set.contains(v) } -> std::convertible_to<bool>;
+    { set.empty() } -> std::convertible_to<bool>;
+    set.for_each([](Vertex) {});
+};
 
 /**
  * @brief Game arena with explicit adjacency: vertex owners and forward and backward CSR arrays
