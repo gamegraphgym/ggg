@@ -60,7 +60,8 @@ class GameGraphGenerator {
 
         std::mt19937 gen(seed);
 
-        print_generation_info(vm, output_dir, count, seed);
+        print_generation_info(vm, output_dir, count);
+        std::cout << "Seed: " << seed << std::endl;
 
         for (int i = 0; i < count; ++i) {
             const auto filename = std::filesystem::path(output_dir) / (get_filename_prefix() + std::to_string(i) + ".dot");
@@ -83,7 +84,7 @@ class GameGraphGenerator {
     po::options_description desc_;
 
     virtual bool validate_parameters(const po::variables_map &vm) = 0;
-    virtual void print_generation_info(const po::variables_map &vm, const std::string &output_dir, int count, unsigned int seed) = 0;
+    virtual void print_generation_info(const po::variables_map &vm, const std::string &output_dir, int count) = 0;
     virtual std::string get_filename_prefix() const = 0;
     virtual void generate_single_game(const po::variables_map &vm, std::mt19937 &gen, std::ofstream &file) = 0;
 };

@@ -38,7 +38,7 @@ class MPVGameGenerator : public ggg::utils::GameGraphGenerator {
         return true;
     }
 
-    void print_generation_info(const po::variables_map &vm, const std::string &output_dir, int count, unsigned int seed) override {
+    void print_generation_info(const po::variables_map &vm, const std::string &output_dir, int count) override {
         std::cout << "Generating " << count << " mean-payoff games" << std::endl;
         std::cout << "Output directory: " << output_dir << std::endl;
         const auto min_out_degree = vm["min-out-degree"].as<int>();

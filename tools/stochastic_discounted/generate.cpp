@@ -90,7 +90,7 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
         return true;
     }
 
-    void print_generation_info(const po::variables_map &vm, const std::string &output_dir, int count, unsigned int seed) override {
+    void print_generation_info(const po::variables_map &vm, const std::string &output_dir, int count) override {
         const auto player_vertices = vm["player-vertices"].as<int>();
         const auto min_player_outgoing = vm["min-player-outgoing"].as<int>();
         const auto max_player_outgoing = vm["max-player-outgoing"].as<int>();
@@ -101,7 +101,6 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
         std::cout << "Derived stochastic vertices per game range: ["
                   << player_vertices * min_player_outgoing << ", "
                   << player_vertices * max_player_outgoing << "]" << std::endl;
-        std::cout << "Seed: " << seed << std::endl;
         std::cout << "Output directory: " << output_dir << std::endl;
     }
 

@@ -50,7 +50,7 @@ function(ggg_add_random_check games name)
 endfunction()
 
 # ggg_add_generator_check(<generator> <invalid parameter sets...>): each set must be rejected
-# without a crash (see check_generator.py).
+# without a crash, and seeds must reproduce the games (see check_generator.py).
 function(ggg_add_generator_check generator)
     add_test(NAME generator_check.${generator}
              COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_generator.py
