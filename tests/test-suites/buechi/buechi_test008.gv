@@ -26,4 +26,8 @@ digraph buechi_test008 {
     v0 -> v8;
     v4 -> v1;
     v7 -> v8;
+    v1 -> v1;
+    v2 -> v2;
+    v3 -> v3;
+    v9 -> v9;
 }
