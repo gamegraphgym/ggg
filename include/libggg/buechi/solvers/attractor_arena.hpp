@@ -30,7 +30,7 @@ namespace buechi {
  * @param strategy  A winning strategy is added: for every vertex owned by its winner, its winning moves.
  * @return Winning regions of players 0 and 1, a partition of the vertices.
  */
-template <arena::Arena A>
+template <arena::StrategyArena A>
 std::array<typename A::Set, 2> attractor_buechi(const A &game, const typename A::Set &accepting,
                                                 typename A::EdgeSet &strategy) {
     using Set = typename A::Set;

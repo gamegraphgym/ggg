@@ -189,6 +189,10 @@ BOOST_AUTO_TEST_CASE(LabelsAndSolutionMatchExplicitArena) {
             const auto won = ggg::parity::zielonka(symbolic, priorities, symbolic.full_set(), strategy);
             BOOST_CHECK((members(won[0]) == members(explicit_won[0])));
             BOOST_CHECK((members(won[1]) == members(explicit_won[1])));
+            ggg::arena::NoStrategy no_strategy; // regions only, as on arenas without moves
+            const auto won_only = ggg::parity::zielonka(symbolic, priorities, symbolic.full_set(), no_strategy);
+            BOOST_CHECK((members(won_only[0]) == members(explicit_won[0])));
+            BOOST_CHECK((members(won_only[1]) == members(explicit_won[1])));
 
             // One move per vertex owned by its winner, along an edge that stays in its region.
             const auto solution = ggg::arena::make_rs_solution(graph, won, strategy);

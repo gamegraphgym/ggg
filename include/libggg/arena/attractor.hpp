@@ -4,6 +4,7 @@
 #include "libggg/arena/edge_set.hpp"
 #include "libggg/arena/vertex_set.hpp"
 #include <cassert>
+#include <concepts>
 #include <vector>
 
 namespace ggg {
@@ -25,13 +26,14 @@ namespace arena {
  * and four set operations.
  *
  * @param target   Must be a subset of @p within.
- * @param strategy If not null, the attractor strategy is added to it: for
- *        each layer, the moves of @p player's vertices of the layer into the
- *        attractor so far. Following them reaches @p target.
+ * @param strategy An EdgeSet of a StrategyArena, or NoStrategy. If not
+ *        null, the attractor strategy is added to it: for each layer, the
+ *        moves of @p player's vertices of the layer into the attractor so
+ *        far. Following them reaches @p target.
  */
-template <Arena A>
+template <Arena A, StrategyFor<A> Strategy = NoStrategy>
 typename A::Set compute_attractor(const A &arena, const typename A::Set &target, int player, const typename A::Set &within,
-                                  typename A::EdgeSet *strategy = nullptr) {
+                                  Strategy *strategy = nullptr) {
     auto result = target;
     for (;;) {
         auto layer = arena.cpre(player, result, within);
@@ -39,8 +41,10 @@ typename A::Set compute_attractor(const A &arena, const typename A::Set &target,
         if (layer.empty()) {
             return result;
         }
-        if (strategy != nullptr) {
-            *strategy |= arena.moves(player, layer, result);
+        if constexpr (!std::same_as<Strategy, NoStrategy>) {
+            if (strategy != nullptr) {
+                *strategy |= arena.moves(player, layer, result);
+            }
         }
         result |= layer;
     }
@@ -121,7 +125,7 @@ inline VertexSet compute_attractor(const ExplicitArena &arena, const VertexSet &
     return result;
 }
 
-static_assert(Arena<ExplicitArena>);
+static_assert(StrategyArena<ExplicitArena>);
 
 } // namespace arena
 } // namespace ggg

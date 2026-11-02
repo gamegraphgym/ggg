@@ -283,7 +283,7 @@ class SymbolicArena {
     std::vector<std::uint32_t> current_, next_; // variables of each bit, for Permute
 };
 
-static_assert(Arena<SymbolicArena>);
+static_assert(StrategyArena<SymbolicArena>);
 
 } // namespace arena
 } // namespace ggg

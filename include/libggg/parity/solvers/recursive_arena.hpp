@@ -5,6 +5,7 @@
 #include "libggg/parity/graph.hpp"
 #include "libggg/solvers/solver.hpp"
 #include <array>
+#include <concepts>
 #include <string>
 #include <utility>
 
@@ -21,7 +22,8 @@ namespace parity {
  *
  * Strategies: attractor moves; for the top-priority vertices of the player
  * who wins the whole subgame, any move inside it; and the strategies of the
- * recursive calls on traps, carried over.
+ * recursive calls on traps, carried over. With arena::NoStrategy as
+ * @p strategy, only the regions are computed, on any arena::Arena.
  *
  * ### Complexity
  * O(m n^d) time for d priorities: each call does
@@ -34,9 +36,9 @@ namespace parity {
  *        its winning moves.
  * @return Winning regions of players 0 and 1, a partition of @p subgame.
  */
-template <arena::Arena A, typename Priorities>
+template <arena::Arena A, typename Priorities, arena::StrategyFor<A> Strategy>
 std::array<typename A::Set, 2> zielonka(const A &game, const Priorities &priorities, const typename A::Set &subgame,
-                                        typename A::EdgeSet &strategy) {
+                                        Strategy &strategy) {
     using Set = typename A::Set;
     std::array<Set, 2> won{game.empty_set(), game.empty_set()};
     if (subgame.empty()) {
@@ -46,16 +48,18 @@ std::array<typename A::Set, 2> zielonka(const A &game, const Priorities &priorit
     const int player = top_priority % 2;
     const int opponent = 1 - player;
 
-    auto attracted = game.empty_edges();
+    auto attracted = arena::empty_strategy<Strategy>(game);
     Set rest = subgame; // the subgame without the player's attractor to the top priority
     rest -= compute_attractor(game, top, player, subgame, &attracted);
-    auto sub_strategy = game.empty_edges();
+    auto sub_strategy = arena::empty_strategy<Strategy>(game);
     const auto sub = zielonka(game, priorities, rest, sub_strategy);
 
     if (sub[opponent].empty()) {
         strategy |= std::move(sub_strategy);
         strategy |= std::move(attracted);
-        strategy |= game.moves(player, top, subgame);
+        if constexpr (!std::same_as<Strategy, arena::NoStrategy>) {
+            strategy |= game.moves(player, top, subgame);
+        }
         won[player] = subgame;
         return won;
     }

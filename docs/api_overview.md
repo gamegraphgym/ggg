@@ -289,6 +289,8 @@ A solver can instead be written once against the `ggg::arena::Arena` concept (`i
 
 With the build option `GGG_SYMBOLIC`, `SymbolicArena` (`include/libggg/arena/symbolic_arena.hpp`) implements the concept with BDDs ([Sylvan](https://github.com/trolando/sylvan)): sets are BDDs over the bits of the vertex ids, the edges a relation split by owner, and `cpre` three relational products. It is built from an `ExplicitArena`, and labels come in through `label_sets`. All BDD work runs inside `SylvanSession::run`, on one Lace worker (for parallel BDD operations, change `lace_start` in `src/libggg/arena/sylvan_session.cpp`). On unstructured inputs such as random DOT games the `_bdd` solvers are not competitive (about 300 to 500 times slower than the explicit arena at 1k to 20k vertices); BDDs pay off on games with structure, given symbolically. The same templates run on it unchanged: see `src/libggg/parity/solvers/recursive_bdd.cpp` and `src/libggg/buechi/solvers/attractor_bdd.cpp`.
 
+Strategies are optional: the `EdgeSet` operations form the `StrategyArena` concept, and `attractor` and `zielonka` take `NoStrategy` to compute winning regions only, on any `Arena`.
+
 ## Solution Types
 
 We define different solution capabilities via C++ concepts and inheritance.

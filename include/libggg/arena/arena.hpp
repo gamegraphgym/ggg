@@ -34,10 +34,12 @@ namespace arena {
  * is for sizing input and output only. Backends answer owned_by(player)
  * too, but solvers need ownership only through cpre.
  *
- * Strategies are EdgeSets: sets of moves, built with set-level operations
- * (moves(), the attractor's moves, union, restriction to a domain). An
- * EdgeSet stands for a non-deterministic positional strategy: from each
- * vertex of its domain, any of its moves. A backend may keep any non-empty
+ * Solvers that build strategies need a StrategyArena (without one, they
+ * take NoStrategy and compute regions only). Strategies are EdgeSets: sets
+ * of moves, built with set-level operations (moves(), the attractor's
+ * moves, union, restriction to a domain). An EdgeSet stands for a
+ * non-deterministic positional strategy: from each vertex of its domain,
+ * any of its moves. A backend may keep any non-empty
  * subset of the moves per vertex (the explicit one keeps one, a symbolic one
  * the whole relation), so solvers only union EdgeSets with disjoint domains.
  * One move per vertex is picked only for output (arena/solution.hpp).
@@ -46,8 +48,7 @@ namespace arena {
  * backend ExplicitArena, for explicit-only code and for output.
  */
 template <typename A>
-concept Arena = requires(const A &arena, int player, const typename A::Set &set, typename A::Set &mutable_set,
-                         const typename A::EdgeSet &edges, typename A::EdgeSet &mutable_edges) {
+concept Arena = requires(const A &arena, int player, const typename A::Set &set, typename A::Set &mutable_set) {
     { arena.num_vertices() } -> std::convertible_to<std::size_t>;
     { arena.empty_set() } -> std::same_as<typename A::Set>;
     { arena.full_set() } -> std::same_as<typename A::Set>;
@@ -58,6 +59,12 @@ concept Arena = requires(const A &arena, int player, const typename A::Set &set,
     mutable_set -= set;
     { set.empty() } -> std::convertible_to<bool>;
     mutable_set.insert(Vertex{});
+};
+
+/// An Arena on which solvers also build strategies, as EdgeSets (see Arena).
+template <typename A>
+concept StrategyArena = Arena<A> && requires(const A &arena, int player, const typename A::Set &set,
+                                             const typename A::EdgeSet &edges, typename A::EdgeSet &mutable_edges) {
     { arena.empty_edges() } -> std::same_as<typename A::EdgeSet>;
     /// moves(player, from, into): the moves of player's vertices in from that lead into into.
     { arena.moves(player, set, set) } -> std::same_as<typename A::EdgeSet>;
@@ -65,6 +72,33 @@ concept Arena = requires(const A &arena, int player, const typename A::Set &set,
     /// Keep only the moves from vertices of the set.
     mutable_edges.restrict_to(set);
 };
+
+/**
+ * @brief The strategy argument of compute_attractor() and zielonka() that builds no strategy, so that they run on any Arena
+ *
+ * Its operations do nothing, and the solvers skip moves() for it.
+ */
+struct NoStrategy {
+    NoStrategy &operator|=(const NoStrategy & /*other*/) { return *this; }
+    template <typename Set>
+    void restrict_to(const Set & /*domain*/) {}
+};
+
+/// The strategy argument of compute_attractor() and zielonka() on arena @p A: NoStrategy, or A's EdgeSet if A is a StrategyArena.
+template <typename Strategy, typename A>
+concept StrategyFor =
+    std::same_as<Strategy, NoStrategy> || (StrategyArena<A> && std::same_as<Strategy, typename A::EdgeSet>);
+
+/// An empty strategy of type @p Strategy: arena.empty_edges(), or NoStrategy.
+template <typename Strategy, typename A>
+    requires StrategyFor<Strategy, A>
+Strategy empty_strategy([[maybe_unused]] const A &arena) {
+    if constexpr (std::same_as<Strategy, NoStrategy>) {
+        return {};
+    } else {
+        return arena.empty_edges();
+    }
+}
 
 /**
  * @brief Game arena with explicit adjacency: vertex owners and forward and backward CSR arrays
