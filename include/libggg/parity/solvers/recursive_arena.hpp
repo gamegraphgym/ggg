@@ -30,7 +30,8 @@ namespace parity {
  * two attractors, O(n/64 + n + m), max_label(), and two recursive calls. Space: a few sets
  * per recursion level (depth at most n), O(depth n / 64) words, plus the strategies, O(n) moves.
  *
- * @param priorities Priorities in a form max_label() takes: per-value sets
+ * @param priorities Priorities in a form max_label() takes: one set per bit
+ *        (label_bits(), O(log d) set operations per call) or per value
  *        (label_sets()), or for the explicit arena a flat array (vertex_labels()).
  * @param strategy A winning strategy on @p subgame is added: for every vertex owned by the player who wins it,
  *        its winning moves.

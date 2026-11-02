@@ -17,11 +17,12 @@ namespace parity {
  * zielonka() (recursive_arena.hpp) instantiated with arena::SymbolicArena;
  * needs the CMake option GGG_SYMBOLIC. solve() starts a Sylvan session and,
  * inside it, builds the explicit arena, encodes it as BDDs with one set per
- * priority, solves, and enumerates the regions and a positional strategy;
- * all of that is part of the solve time.
+ * bit of the priority (arena::label_bits()), solves, and enumerates the
+ * regions and a positional strategy; all of that is part of the solve time.
  *
  * Time O(m n^d) set operations for d priorities, each polynomial in the
- * sizes of the BDDs; encoding and output O((n + m) log n).
+ * sizes of the BDDs; each zielonka() call finds its top priority in O(log d)
+ * set operations; encoding O((n + m + n log d) log n), output O((n + m) log n).
  *
  * It also solves a game given symbolically (an Input that is not a graph)
  * on an arena::RoundArena that never lists its vertices, and then gives

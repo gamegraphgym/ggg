@@ -42,7 +42,7 @@ RecursiveBddParitySolver::Solution RecursiveBddParitySolver::solve(const graph::
     session.run([&] {
         const arena::SymbolicArena game(arena::make_arena(graph));
         const auto priorities =
-            arena::label_sets(game, arena::vertex_labels(graph, [](const auto &p) { return p.priority; }));
+            arena::label_bits(game, arena::vertex_labels(graph, [](const auto &p) { return p.priority; }));
         auto strategy = game.empty_edges();
         const auto won = zielonka(game, priorities, game.full_set(), strategy);
         solution = arena::make_rs_solution(graph, won, strategy);
