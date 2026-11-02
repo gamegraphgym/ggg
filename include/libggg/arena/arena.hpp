@@ -1,5 +1,6 @@
 #pragma once
 
+#include "libggg/arena/edge_set.hpp"
 #include "libggg/arena/vertex_set.hpp"
 #include "libggg/graphs/graph_concepts.hpp"
 #include <boost/graph/adjacency_list.hpp>
@@ -33,11 +34,20 @@ namespace arena {
  * is for sizing input and output only. Backends answer owned_by(player)
  * too, but solvers need ownership only through cpre.
  *
+ * Strategies are EdgeSets: sets of moves, built with set-level operations
+ * (moves(), the attractor's moves, union, restriction to a domain). An
+ * EdgeSet stands for a non-deterministic positional strategy: from each
+ * vertex of its domain, any of its moves. A backend may keep any non-empty
+ * subset of the moves per vertex (the explicit one keeps one, a symbolic one
+ * the whole relation), so solvers only union EdgeSets with disjoint domains.
+ * One move per vertex is picked only for output (arena/solution.hpp).
+ *
  * Per-vertex access (owners, successors, set members) stays on the explicit
  * backend ExplicitArena, for explicit-only code and for output.
  */
 template <typename A>
-concept Arena = requires(const A &arena, int player, const typename A::Set &set, typename A::Set &mutable_set) {
+concept Arena = requires(const A &arena, int player, const typename A::Set &set, typename A::Set &mutable_set,
+                         const typename A::EdgeSet &edges, typename A::EdgeSet &mutable_edges) {
     { arena.num_vertices() } -> std::convertible_to<std::size_t>;
     { arena.empty_set() } -> std::same_as<typename A::Set>;
     { arena.full_set() } -> std::same_as<typename A::Set>;
@@ -48,6 +58,12 @@ concept Arena = requires(const A &arena, int player, const typename A::Set &set,
     mutable_set -= set;
     { set.empty() } -> std::convertible_to<bool>;
     mutable_set.insert(Vertex{});
+    { arena.empty_edges() } -> std::same_as<typename A::EdgeSet>;
+    /// moves(player, from, into): the moves of player's vertices in from that lead into into.
+    { arena.moves(player, set, set) } -> std::same_as<typename A::EdgeSet>;
+    mutable_edges |= edges;
+    /// Keep only the moves from vertices of the set.
+    mutable_edges.restrict_to(set);
 };
 
 /**
@@ -72,6 +88,7 @@ concept Arena = requires(const A &arena, int player, const typename A::Set &set,
 class ExplicitArena {
   public:
     using Set = VertexSet;
+    using EdgeSet = MoveList;
 
     /**
      * @brief Build the arena from vertex owners and forward adjacency in CSR form
@@ -141,6 +158,21 @@ class ExplicitArena {
                 result.insert(v);
             }
         }
+        return result;
+    }
+
+    EdgeSet empty_edges() const { return {}; }
+
+    /// For each @p player vertex of @p from with a successor in @p into, one such move. O(n/64 + sum of their out-degrees).
+    EdgeSet moves(int player, const Set &from, const Set &into) const {
+        EdgeSet result;
+        from.for_each([&](Vertex v) {
+            if (owner_[v] == player) {
+                if (const Vertex w = successor_in(v, into); w != NO_VERTEX) {
+                    result.add(v, w);
+                }
+            }
+        });
         return result;
     }
 

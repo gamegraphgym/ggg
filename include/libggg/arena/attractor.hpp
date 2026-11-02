@@ -1,6 +1,7 @@
 #pragma once
 
 #include "libggg/arena/arena.hpp"
+#include "libggg/arena/edge_set.hpp"
 #include "libggg/arena/vertex_set.hpp"
 #include <cassert>
 #include <vector>
@@ -20,19 +21,26 @@ namespace arena {
  * that overload.
  *
  * ### Complexity
- * At most |A| + 1 rounds, each one cpre and three set operations.
+ * At most |A| + 1 rounds, each one cpre, moves() if @p strategy is given,
+ * and four set operations.
  *
- * @param target Must be a subset of @p within.
+ * @param target   Must be a subset of @p within.
+ * @param strategy If not null, the attractor strategy is added to it: for
+ *        each layer, the moves of @p player's vertices of the layer into the
+ *        attractor so far. Following them reaches @p target.
  */
 template <Arena A>
-typename A::Set compute_attractor(const A &arena, const typename A::Set &target, int player,
-                                  const typename A::Set &within) {
+typename A::Set compute_attractor(const A &arena, const typename A::Set &target, int player, const typename A::Set &within,
+                                  typename A::EdgeSet *strategy = nullptr) {
     auto result = target;
     for (;;) {
         auto layer = arena.cpre(player, result, within);
         layer -= result;
         if (layer.empty()) {
             return result;
+        }
+        if (strategy != nullptr) {
+            *strategy |= arena.moves(player, layer, result);
         }
         result |= layer;
     }
@@ -60,14 +68,12 @@ typename A::Set compute_attractor(const A &arena, const typename A::Set &target,
  * a deep recursion do not each pay O(n).
  *
  * @param target   Must be a subset of @p within.
- * @param strategy If not null (and of size n): for each @p player vertex in
- *        A but not in @p target, the successor in A by which it was attracted
- *        is written into (*strategy)[v]. Following these moves reaches
- *        @p target. Other entries are left unchanged.
+ * @param strategy If not null: for each @p player vertex in A but not in
+ *        @p target, the move into A by which it was attracted is added.
+ *        Following these moves reaches @p target.
  */
-inline VertexSet compute_attractor(const ExplicitArena &arena, const VertexSet &target, int player,
-                                   const VertexSet &within, std::vector<Vertex> *strategy = nullptr) {
-    assert(strategy == nullptr || strategy->size() == arena.num_vertices());
+inline VertexSet compute_attractor(const ExplicitArena &arena, const VertexSet &target, int player, const VertexSet &within,
+                                   MoveList *strategy = nullptr) {
     // escapes[v] == NO_VERTEX: v not met yet. Entries set here are reset via touched before returning.
     thread_local std::vector<Vertex> escapes;
     thread_local std::vector<Vertex> worklist;
@@ -102,7 +108,7 @@ inline VertexSet compute_attractor(const ExplicitArena &arena, const VertexSet &
                     continue;
                 }
             } else if (strategy != nullptr) {
-                (*strategy)[predecessor] = current;
+                strategy->add(predecessor, current);
             }
             result.insert(predecessor);
             worklist.push_back(predecessor);

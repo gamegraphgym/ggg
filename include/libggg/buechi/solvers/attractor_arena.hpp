@@ -5,9 +5,8 @@
 #include "libggg/parity/graph.hpp"
 #include "libggg/solvers/solver.hpp"
 #include <array>
-#include <cassert>
 #include <string>
-#include <vector>
+#include <utility>
 
 namespace ggg {
 namespace buechi {
@@ -28,41 +27,34 @@ namespace buechi {
  * O(n (n + m)) time: at most n rounds of two attractors. Space O(n + m).
  *
  * @param accepting Accepting vertices.
- * @param strategy  Of size n: for every vertex owned by its winner a winning
- *        move is written; other entries may change.
+ * @param strategy  A winning strategy is added: for every vertex owned by its winner, its winning moves.
  * @return Winning regions of players 0 and 1, a partition of the vertices.
  */
 template <arena::Arena A>
 std::array<typename A::Set, 2> attractor_buechi(const A &game, const typename A::Set &accepting,
-                                                std::vector<arena::Vertex> &strategy) {
+                                                typename A::EdgeSet &strategy) {
     using Set = typename A::Set;
     constexpr int buechi_player = 1;
     constexpr int opponent = 0;
-    const auto move_within = [&](const Set &vertices, int player, const Set &within) {
-        vertices.for_each([&](arena::Vertex v) {
-            if (game.owner(v) == player) {
-                strategy[v] = game.successor_in(v, within);
-                assert(strategy[v] != arena::NO_VERTEX);
-            }
-        });
-    };
 
     std::array<Set, 2> won{game.empty_set(), game.empty_set()};
     Set active = game.full_set();
     while (!active.empty()) {
         Set targets = accepting;
         targets &= active;
+        auto attracted = game.empty_edges();
         Set avoid = active; // from here, player 0 avoids accepting vertices for good
-        avoid -= compute_attractor(game, targets, buechi_player, active, &strategy);
+        avoid -= compute_attractor(game, targets, buechi_player, active, &attracted);
 
         if (avoid.empty()) {
-            move_within(targets, buechi_player, active);
+            strategy |= std::move(attracted);
+            strategy |= game.moves(buechi_player, targets, active);
             won[buechi_player] = active;
             break;
         }
 
         // avoid is a trap for player 1; player 0 wins its attractor.
-        move_within(avoid, opponent, avoid);
+        strategy |= game.moves(opponent, avoid, avoid);
         const Set lost = compute_attractor(game, avoid, opponent, active, &strategy);
         won[opponent] |= lost;
         active -= lost;

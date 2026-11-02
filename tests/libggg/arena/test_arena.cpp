@@ -10,6 +10,7 @@
 #include <set>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 using ggg::arena::Vertex;
@@ -144,8 +145,8 @@ BOOST_AUTO_TEST_CASE(EdgeLabels) {
     }
 }
 
-// The arena attractor agrees with graphs::player_utilities::compute_attractor and with the
-// generic attractor (least fixed point of cpre) on random games and subgames, and its strategy moves stay in the attractor and reach the target.
+// The arena attractor agrees with graphs::player_utilities::compute_attractor and with the generic
+// attractor (least fixed point of cpre) on random games and subgames, and both strategies stay in the attractor and reach the target.
 BOOST_AUTO_TEST_CASE(AttractorMatchesReference) {
     using ggg::parity::graph::Graph;
     std::mt19937 gen(42);
@@ -178,13 +179,15 @@ BOOST_AUTO_TEST_CASE(AttractorMatchesReference) {
         }
         const int player = round % 3 == 0 ? 1 : 0;
 
-        std::vector<Vertex> strategy(n, ggg::arena::NO_VERTEX);
+        ggg::arena::MoveList strategy;
         const VertexSet attr = compute_attractor(arena, target, player, within, &strategy);
         const auto ref = ggg::graphs::player_utilities::compute_attractor(graph, target_ref, player, &within_ref).first;
         const auto got = members(attr);
         BOOST_CHECK_EQUAL_COLLECTIONS(got.begin(), got.end(), ref.begin(), ref.end());
         // The generic least fixed point of cpre computes the same set as the explicit override.
-        const auto generic = members(ggg::arena::compute_attractor<ggg::arena::ExplicitArena>(arena, target, player, within));
+        ggg::arena::MoveList generic_strategy;
+        const auto generic =
+            members(ggg::arena::compute_attractor<ggg::arena::ExplicitArena>(arena, target, player, within, &generic_strategy));
         BOOST_CHECK_EQUAL_COLLECTIONS(generic.begin(), generic.end(), got.begin(), got.end());
 
         // max_label over per-value sets agrees with the explicit overload over the flat array.
@@ -200,25 +203,56 @@ BOOST_AUTO_TEST_CASE(AttractorMatchesReference) {
             BOOST_CHECK((members(top_set) == members(top_set_generic)));
         }
 
-        // Following the strategy from any attracted player vertex reaches the target.
-        attr.for_each([&](Vertex v) {
-            if (arena.owner(v) != player || target.contains(v)) {
-                BOOST_CHECK_EQUAL(strategy[v], ggg::arena::NO_VERTEX);
-                return;
-            }
-            Vertex at = v;
-            for (int steps = 0; steps <= n && !target.contains(at); ++steps) {
-                if (arena.owner(at) != player) {
-                    break; // attracted opponent vertex: all its moves stay in the attractor (checked by equality)
+        // Both strategies have one move per attracted player vertex, and following it reaches the target.
+        for (const auto *moves : {&strategy, &generic_strategy}) {
+            std::vector<Vertex> move(n, ggg::arena::NO_VERTEX);
+            moves->for_each([&](Vertex from, Vertex to) {
+                BOOST_REQUIRE_EQUAL(move[from], ggg::arena::NO_VERTEX);
+                move[from] = to;
+            });
+            attr.for_each([&](Vertex v) {
+                if (arena.owner(v) != player || target.contains(v)) {
+                    BOOST_CHECK_EQUAL(move[v], ggg::arena::NO_VERTEX);
+                    return;
                 }
-                const auto succ = arena.successors(at);
-                BOOST_REQUIRE(std::find(succ.begin(), succ.end(), strategy[at]) != succ.end());
-                BOOST_REQUIRE(attr.contains(strategy[at]));
-                at = strategy[at];
-            }
-            BOOST_CHECK(target.contains(at) || arena.owner(at) != player);
-        });
+                Vertex at = v;
+                for (int steps = 0; steps <= n && !target.contains(at); ++steps) {
+                    if (arena.owner(at) != player) {
+                        break; // attracted opponent vertex: all its moves stay in the attractor (checked by equality)
+                    }
+                    const auto succ = arena.successors(at);
+                    BOOST_REQUIRE(std::find(succ.begin(), succ.end(), move[at]) != succ.end());
+                    BOOST_REQUIRE(attr.contains(move[at]));
+                    at = move[at];
+                }
+                BOOST_CHECK(target.contains(at) || arena.owner(at) != player);
+            });
+        }
     }
+}
+
+// MoveList: union, restriction to a domain, and ExplicitArena::moves.
+BOOST_AUTO_TEST_CASE(MoveListOperations) {
+    // 0 (player 0) -> 1, 2; 1 (player 1) -> 0; 2 (player 0) -> 2
+    const ggg::arena::ExplicitArena arena({0, 1, 0}, {0, 2, 3, 4}, {1, 2, 0, 2});
+    const auto list = [](const ggg::arena::MoveList &moves) {
+        std::vector<std::pair<Vertex, Vertex>> result;
+        moves.for_each([&](Vertex from, Vertex to) { result.emplace_back(from, to); });
+        return result;
+    };
+    VertexSet into = arena.empty_set();
+    into.insert(2);
+    // Player 0's vertices with a move into {2}: 0 -> 2 and 2 -> 2; vertex 1 belongs to player 1.
+    auto moves = arena.moves(0, arena.full_set(), into);
+    BOOST_CHECK((list(moves) == std::vector<std::pair<Vertex, Vertex>>{{0, 2}, {2, 2}}));
+    moves |= arena.moves(1, arena.full_set(), arena.full_set());
+    BOOST_CHECK_EQUAL(list(moves).size(), 3);
+    VertexSet domain = arena.empty_set();
+    domain.insert(1);
+    domain.insert(2);
+    moves.restrict_to(domain);
+    BOOST_CHECK((list(moves) == std::vector<std::pair<Vertex, Vertex>>{{2, 2}, {1, 0}}));
+    BOOST_CHECK(arena.empty_edges().empty());
 }
 
 BOOST_AUTO_TEST_SUITE_END()
