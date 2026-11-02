@@ -45,5 +45,9 @@ endfunction()
 # Solver CLIs
 ggg_add_buechi_solver_cli(attractor solvers/attractor.cpp ${CMAKE_SOURCE_DIR}/src/libggg/buechi/solvers/attractor.cpp)
 ggg_add_buechi_solver_cli(attractor_arena solvers/attractor_arena.cpp ${CMAKE_SOURCE_DIR}/src/libggg/buechi/solvers/attractor_arena.cpp)
+if(GGG_SYMBOLIC)
+    ggg_add_buechi_solver_cli(attractor_bdd solvers/attractor_bdd.cpp ${CMAKE_SOURCE_DIR}/src/libggg/buechi/solvers/attractor_bdd.cpp)
+    target_link_libraries(ggg_buechi_attractor_bdd_solver PUBLIC ggg_symbolic)
+endif()
 
 # (No generator for buechi currently). If added later, install it as COMPONENT bin
