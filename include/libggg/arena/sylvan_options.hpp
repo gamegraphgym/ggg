@@ -1,5 +1,6 @@
 #pragma once
 
+#include "libggg/arena/sylvan_session.hpp"
 #include <boost/program_options.hpp>
 #include <cstddef>
 #include <string>
@@ -24,7 +25,9 @@ class SylvanOptions {
                     throw po::error("--bdd-memory must be between 16 and 1048576 MiB, not " + std::to_string(mib));
                 }
             }),
-            "Memory for BDDs in MiB");
+            ("Memory for BDDs in MiB; when it is full, the solver stops with exit code " +
+             std::to_string(SylvanSession::TABLE_FULL_EXIT_CODE))
+                .c_str());
     }
     void set_options(const boost::program_options::variables_map &options) {
         memory_mib_ = options["bdd-memory"].as<std::size_t>();

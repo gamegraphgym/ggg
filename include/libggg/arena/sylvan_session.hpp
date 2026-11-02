@@ -17,12 +17,18 @@ namespace arena {
  */
 class SylvanSession {
   public:
+    /// Exit code of the process when Sylvan's node table or operation cache is full inside run().
+    static constexpr int TABLE_FULL_EXIT_CODE = 4;
+
     /**
      * @brief Start Lace with one worker thread, like the other solvers, and Sylvan with at most @p memory_mib MiB
      *
      * Sylvan's node table and operation cache are reserved as virtual memory
-     * and start at 1/64 of the cap, growing on garbage collection. For more
-     * workers (parallel BDD operations), change the lace_start() call in
+     * and start at 1/64 of the cap, growing on garbage collection. When the
+     * table is full, Sylvan ends the process (exit(1)) from inside run();
+     * the session then writes an error naming the cap to standard error and
+     * ends the process with TABLE_FULL_EXIT_CODE instead. For more workers
+     * (parallel BDD operations), change the lace_start() call in
      * sylvan_session.cpp (0 means one per hardware thread).
      */
     explicit SylvanSession(std::size_t memory_mib);

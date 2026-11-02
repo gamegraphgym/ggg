@@ -82,6 +82,11 @@ if(TOOLS_PARITY)
     if(GGG_SYMBOLIC)
         list(APPEND parity_solvers recursive_bdd)
         ggg_add_star_game_check(ggg_parity_solver_recursive_bdd)
+        # A full BDD table (--bdd-memory) stops the solver with exit code 4 and a message.
+        add_test(NAME solver_check.bdd_memory
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_bdd_memory.py
+                         $<TARGET_FILE:ggg_parity_solver_recursive_bdd>)
+        set_tests_properties(solver_check.bdd_memory PROPERTIES LABELS solver_check)
     endif()
     foreach(solver ${parity_solvers})
         foreach(aspect regions strategies)
