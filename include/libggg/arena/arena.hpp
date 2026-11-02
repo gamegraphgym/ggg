@@ -23,7 +23,7 @@ namespace arena {
  * @brief What solvers need from an arena, whatever its representation
  *
  * Solvers are written once against this concept, which asks set-level
- * questions only, so that a symbolic (BDD) backend can implement every
+ * questions only, so that a symbolic (BDD) backend (SymbolicArena, symbolic_arena.hpp) can implement every
  * operation on whole sets: a set type with union, intersection, difference,
  * emptiness and insertion of a vertex (to build sets, e.g. label_sets()); the
  * empty and the full vertex set; and the controllable predecessors. The attractor (attractor.hpp)
