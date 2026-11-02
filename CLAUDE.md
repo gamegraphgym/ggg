@@ -30,6 +30,7 @@ find . -name '*.hpp' -o -name '*.cpp' | xargs clang-format -i
 ```
 
 - `BUILD_TESTING` and all `TOOLS_*` options are **OFF** by default. Without them only the header-only interface target is configured, which builds nothing. Each tool family has its own option: `TOOLS_PARITY`, `TOOLS_MEAN_PAYOFF`, `TOOLS_BUECHI` and `TOOLS_STOCHASTIC_DISCOUNTED`. `TOOLS_ALL` turns on all four.
+- `-DGGG_SYMBOLIC=ON` (OFF by default; CI turns it on) builds the symbolic arena backend: it fetches Sylvan v1.11.0 (needs CMake >= 3.23), builds the library `ggg_symbolic` and the `*_bdd` solvers, and registers their tests.
 - Logging is controlled by `-DENABLE_LOGGING=ON|OFF` (ON by default) and `-DLOG_LEVEL=0..5` (0=NONE through 5=TRACE; the default is 5 for Debug and 2 otherwise). Use the macros `LGG_ERROR`, `LGG_WARN`, `LGG_INFO`, `LGG_DEBUG` and `LGG_TRACE` from `libggg/utils/logging.hpp`. Solver binaries take `-v`, `-vv` or `-vvv` to show more.
 - CI (`.github/workflows/ci.yml`) is one optimised build with assertions enabled (`-O2`, no `NDEBUG`) and `TOOLS_ALL=ON` that runs all of `ctest` (unit tests and solver checks). `.github/workflows/code-review.yml` runs clang-tidy and clang-format on changed files of a pull request. A newer push to a pull request cancels its runs still in progress.
 - All binaries are written to `build/bin/`. Example: `./build/bin/ggg_parity_generate -o games -c 20 -vx 100`, then `./build/bin/ggg_parity_solver_recursive games/parity_game_0.dot`.
@@ -57,7 +58,7 @@ To change a game's file format or properties, edit the field lists, not the pars
 
 They combine as `RSolution`, `RSSolution`, `RSQSolution` and so on. The concepts in `solutions/concepts.hpp` describe these capabilities. The strategy representations (deterministic, mixing, finite-memory) are in `include/libggg/strategy/`.
 
-**Arena (#30).** `include/libggg/arena/` (`ggg::arena`): solvers written once as templates over the set-level `concept Arena`, so that explicit and symbolic (BDD) backends can run them; see "Solvers on the Arena" in `docs/api_overview.md`.
+**Arena (#30).** `include/libggg/arena/` (`ggg::arena`): solvers written once as templates over the set-level `concept Arena`, so that explicit and symbolic (BDD) backends can run them; see "Solvers on the Arena" in `docs/api_overview.md`. The symbolic backend (`symbolic_arena.hpp`, `*_bdd` solvers) uses Sylvan: every Sylvan call, even creating or destroying a `sylvan::Bdd`, must run inside `SylvanSession::run`.
 
 **Command-line front end.** `GGG_GAME_SOLVER_MAIN(Graph, parse_dot, Validator, Solver)` (`include/libggg/utils/solver_wrapper.hpp`) gives every solver binary the same interface:
 - Arguments: a positional `<input>` (`-` reads stdin), `-f plain|json`, `--time-only`, `--solver-name` and `-v`.
