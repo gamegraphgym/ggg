@@ -9,6 +9,36 @@ namespace ggg {
 namespace arena {
 
 /**
+ * @brief Attractor of @p target for @p player within @p within, as the least fixed point of cpre
+ *
+ * The generic attractor of every Arena (named and ordered as
+ * graphs::player_utilities::compute_attractor): A = target, then A ∪=
+ * cpre(player, A, within) until nothing is added. This is how a symbolic
+ * backend computes attractors. A backend may provide a faster non-template
+ * overload, which overload resolution prefers (ExplicitArena's, below);
+ * `compute_attractor<A>(...)` still calls this one. For the set computed see
+ * that overload.
+ *
+ * ### Complexity
+ * At most |A| + 1 rounds, each one cpre and three set operations.
+ *
+ * @param target Must be a subset of @p within.
+ */
+template <Arena A>
+typename A::Set compute_attractor(const A &arena, const typename A::Set &target, int player,
+                                  const typename A::Set &within) {
+    auto result = target;
+    for (;;) {
+        auto layer = arena.cpre(player, result, within);
+        layer -= result;
+        if (layer.empty()) {
+            return result;
+        }
+        result |= layer;
+    }
+}
+
+/**
  * @brief Attractor of @p target for @p player within the subgame @p within
  *
  * The smallest set A with target ⊆ A ⊆ within such that every @p player
@@ -17,13 +47,11 @@ namespace arena {
  * forces a visit to @p target while the play stays in @p within. Vertices
  * not owned by @p player (including probabilistic ones) count as adversarial.
  *
- * Named and ordered as graphs::player_utilities::compute_attractor. This is
- * the operation through which solvers use an arena. The explicit backend
- * implements it by backward search: a worklist over predecessors, and per
- * opponent vertex an escape counter, set to its out-degree inside @p within
- * when the vertex is first met and decremented per successor attracted. A
- * symbolic backend implements the same operation as the least fixed point
- * of iterated controllable predecessors.
+ * The explicit backend's overload of the generic attractor (it computes
+ * the same set as the generic one), by backward search: a worklist over predecessors,
+ * and per opponent vertex an escape counter, set to its out-degree inside
+ * @p within when the vertex is first met and decremented per successor
+ * attracted.
  *
  * ### Complexity
  * O(n/64 + |A| + E') time, where E' is the number of edges with an endpoint
@@ -38,7 +66,7 @@ namespace arena {
  *        @p target. Other entries are left unchanged.
  */
 inline VertexSet compute_attractor(const ExplicitArena &arena, const VertexSet &target, int player,
-                                   const VertexSet &within, std::vector<Vertex> *strategy) {
+                                   const VertexSet &within, std::vector<Vertex> *strategy = nullptr) {
     assert(strategy == nullptr || strategy->size() == arena.num_vertices());
     // escapes[v] == NO_VERTEX: v not met yet. Entries set here are reset via touched before returning.
     thread_local std::vector<Vertex> escapes;

@@ -94,6 +94,17 @@ BOOST_AUTO_TEST_CASE(MakeArenaFromGraph) {
 
     const auto priority = ggg::arena::vertex_labels(graph, [](const auto &p) { return p.priority; });
     BOOST_CHECK((priority == std::vector<int>{2, 1, 0}));
+    const auto by_priority = ggg::arena::label_sets(arena, priority);
+    BOOST_REQUIRE_EQUAL(by_priority.size(), 3);
+    BOOST_CHECK((members(by_priority.at(1)) == std::vector<Vertex>{1}));
+    BOOST_CHECK((members(arena.owned_by(1)) == std::vector<Vertex>{1, 2}));
+    // cpre of {c}: a (player 0) can move to c but player 1 cannot force it, unless within excludes b.
+    VertexSet ac = arena.empty_set();
+    ac.insert(0);
+    ac.insert(2);
+    BOOST_CHECK((members(arena.cpre(0, within, arena.full_set())) == std::vector<Vertex>{0, 2}));
+    BOOST_CHECK((members(arena.cpre(1, within, arena.full_set())) == std::vector<Vertex>{2}));
+    BOOST_CHECK((members(arena.cpre(1, within, ac)) == std::vector<Vertex>{0, 2}));
 }
 
 // Edge labels line up with successors (via first_out_edge) and with predecessors (via in_edges).
@@ -133,8 +144,8 @@ BOOST_AUTO_TEST_CASE(EdgeLabels) {
     }
 }
 
-// The arena attractor agrees with graphs::player_utilities::compute_attractor on random games
-// and subgames, and its strategy moves stay in the attractor and reach the target.
+// The arena attractor agrees with graphs::player_utilities::compute_attractor and with the
+// generic attractor (least fixed point of cpre) on random games and subgames, and its strategy moves stay in the attractor and reach the target.
 BOOST_AUTO_TEST_CASE(AttractorMatchesReference) {
     using ggg::parity::graph::Graph;
     std::mt19937 gen(42);
@@ -172,6 +183,22 @@ BOOST_AUTO_TEST_CASE(AttractorMatchesReference) {
         const auto ref = ggg::graphs::player_utilities::compute_attractor(graph, target_ref, player, &within_ref).first;
         const auto got = members(attr);
         BOOST_CHECK_EQUAL_COLLECTIONS(got.begin(), got.end(), ref.begin(), ref.end());
+        // The generic least fixed point of cpre computes the same set as the explicit override.
+        const auto generic = members(ggg::arena::compute_attractor<ggg::arena::ExplicitArena>(arena, target, player, within));
+        BOOST_CHECK_EQUAL_COLLECTIONS(generic.begin(), generic.end(), got.begin(), got.end());
+
+        // max_label over per-value sets agrees with the explicit overload over the flat array.
+        if (!within.empty()) {
+            std::vector<int> labels(n);
+            for (auto &label : labels) {
+                label = static_cast<int>(gen() % 5);
+            }
+            const auto [top, top_set] = ggg::arena::max_label(arena, labels, within);
+            const auto [top_generic, top_set_generic] =
+                ggg::arena::max_label(arena, ggg::arena::label_sets(arena, labels), within);
+            BOOST_CHECK_EQUAL(top, top_generic);
+            BOOST_CHECK((members(top_set) == members(top_set_generic)));
+        }
 
         // Following the strategy from any attracted player vertex reaches the target.
         attr.for_each([&](Vertex v) {

@@ -9,6 +9,7 @@
 #include <cassert>
 #include <concepts>
 #include <cstddef>
+#include <map>
 #include <span>
 #include <type_traits>
 #include <utility>
@@ -20,30 +21,33 @@ namespace arena {
 /**
  * @brief What solvers need from an arena, whatever its representation
  *
- * Solvers are written once against this concept. An arena has vertex ids
- * 0 .. n-1 with owners, a set type with the usual set operations (masks
- * over the ids), and the compute_attractor operation, a free function found by
- * argument-dependent lookup (see attractor.hpp). The explicit backend is
- * ExplicitArena; a symbolic (BDD) backend would provide its own Set and
- * attractor. Strategies are vectors indexed by vertex, NO_VERTEX for none.
+ * Solvers are written once against this concept, which asks set-level
+ * questions only, so that a symbolic (BDD) backend can implement every
+ * operation on whole sets: a set type with union, intersection, difference,
+ * emptiness and insertion of a vertex (to build sets, e.g. label_sets()); the
+ * empty and the full vertex set; and the controllable predecessors. The attractor (attractor.hpp)
+ * is derived from cpre by default, and a backend may provide a faster
+ * overload. Finite-valued labels (priorities, ...) come in as one set per
+ * value (label_sets()), queried with max_label(); the explicit backend
+ * overloads max_label() for flat arrays (vertex_labels()). num_vertices()
+ * is for sizing input and output only. Backends answer owned_by(player)
+ * too, but solvers need ownership only through cpre.
+ *
+ * Per-vertex access (owners, successors, set members) stays on the explicit
+ * backend ExplicitArena, for explicit-only code and for output.
  */
 template <typename A>
-concept Arena = requires(const A &arena, Vertex v, int player, const typename A::Set &set, typename A::Set &mutable_set,
-                         std::vector<Vertex> *strategy) {
+concept Arena = requires(const A &arena, int player, const typename A::Set &set, typename A::Set &mutable_set) {
     { arena.num_vertices() } -> std::convertible_to<std::size_t>;
-    { arena.owner(v) } -> std::convertible_to<int>;
     { arena.empty_set() } -> std::same_as<typename A::Set>;
     { arena.full_set() } -> std::same_as<typename A::Set>;
-    /// A successor of v inside set, or NO_VERTEX.
-    { arena.successor_in(v, set) } -> std::same_as<Vertex>;
-    { compute_attractor(arena, set, player, set, strategy) } -> std::same_as<typename A::Set>;
-    mutable_set.insert(v);
+    /// cpre(player, X, within): the vertices of within from which player forces the next vertex into X ⊆ within.
+    { arena.cpre(player, set, set) } -> std::same_as<typename A::Set>;
     mutable_set |= set;
     mutable_set &= set;
     mutable_set -= set;
-    { set.contains(v) } -> std::convertible_to<bool>;
     { set.empty() } -> std::convertible_to<bool>;
-    set.for_each([](Vertex) {});
+    mutable_set.insert(Vertex{});
 };
 
 /**
@@ -129,6 +133,43 @@ class ExplicitArena {
         return NO_VERTEX;
     }
 
+    /// The vertices owned by @p player. O(n).
+    Set owned_by(int player) const {
+        Set result = empty_set();
+        for (Vertex v = 0; v < num_vertices(); ++v) {
+            if (owner_[v] == player) {
+                result.insert(v);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * @brief Controllable predecessors: the vertices of @p within from which @p player forces the next vertex into @p x
+     *
+     * A @p player vertex of @p within is in it if it has a successor in @p x;
+     * any other vertex of @p within if it has a successor in @p x and all its
+     * successors in @p within lie in @p x (successors outside @p within do
+     * not count, as in compute_attractor()). O(n/64 + sum of the out-degrees in @p within).
+     *
+     * @param x Must be a subset of @p within.
+     */
+    Set cpre(int player, const Set &x, const Set &within) const {
+        Set result = empty_set();
+        within.for_each([&](Vertex v) {
+            bool some = false;
+            bool all = true;
+            for (const Vertex w : successors(v)) {
+                some = some || x.contains(w);
+                all = all && (x.contains(w) || !within.contains(w));
+            }
+            if (some && (all || owner_[v] == player)) {
+                result.insert(v);
+            }
+        });
+        return result;
+    }
+
   private:
     std::vector<int> owner_;
     std::vector<std::size_t> succ_offsets_, pred_offsets_;
@@ -154,6 +195,85 @@ auto vertex_labels(const GraphType &graph, Get get) {
         labels[index[vertex]] = get(graph[vertex]);
     }
     return labels;
+}
+
+/**
+ * @brief Partition the vertices by a finite-valued label: the set of vertices per label value
+ *
+ * This is how labels such as priorities reach a solver written against
+ * Arena: a symbolic backend cannot index a flat array, but it can hold one
+ * set per value. Built once, before solving. Example:
+ * `label_sets(game, vertex_labels(graph, [](const auto &p) { return p.priority; }))`.
+ * O(n log d) time for d distinct values, O(d) sets of space.
+ *
+ * @param labels Label of each vertex, indexed by vertex id.
+ * @return For each value that occurs, the set of vertices with that label.
+ */
+template <Arena A, typename Label>
+std::map<Label, typename A::Set> label_sets(const A &arena, const std::vector<Label> &labels) {
+    assert(labels.size() == arena.num_vertices());
+    std::map<Label, typename A::Set> sets;
+    for (Vertex v = 0; v < labels.size(); ++v) {
+        auto it = sets.find(labels[v]);
+        if (it == sets.end()) {
+            it = sets.emplace(labels[v], arena.empty_set()).first;
+        }
+        it->second.insert(v);
+    }
+    return sets;
+}
+
+/**
+ * @brief The highest label in @p within, and the vertices of @p within with that label (labels as per-value sets)
+ *
+ * The generic version, for any Arena, over label_sets(): the highest value
+ * whose set meets @p within. O(k) set operations, for the k values above it.
+ *
+ * @param within Must not be empty.
+ */
+template <Arena A, typename Label>
+std::pair<Label, typename A::Set> max_label(const A &arena, const std::map<Label, typename A::Set> &labels,
+                                            const typename A::Set &within) {
+    auto result = arena.empty_set();
+    for (auto it = labels.rbegin(); it != labels.rend(); ++it) {
+        result = it->second;
+        result &= within;
+        if (!result.empty()) {
+            return {it->first, std::move(result)};
+        }
+    }
+    assert(false && "max_label: within is empty");
+    return {Label{}, std::move(result)};
+}
+
+/**
+ * @brief The highest label in @p within, and the vertices of @p within with that label (labels as a flat array)
+ *
+ * The explicit backend's overload of max_label(): two passes over the
+ * members of @p within, O(n/64 + |within|), independent of the number of values.
+ *
+ * @param labels Label of each vertex, indexed by vertex id (vertex_labels()).
+ * @param within Must not be empty.
+ */
+template <typename Label>
+std::pair<Label, VertexSet> max_label(const ExplicitArena &arena, const std::vector<Label> &labels,
+                                      const VertexSet &within) {
+    assert(!within.empty());
+    Label top{};
+    bool first = true;
+    within.for_each([&](Vertex v) {
+        if (first || top < labels[v]) {
+            top = labels[v];
+            first = false;
+        }
+    });
+    VertexSet result = arena.empty_set();
+    within.for_each([&](Vertex v) {
+        if (labels[v] == top) {
+            result.insert(v);
+        }
+    });
+    return {top, std::move(result)};
 }
 
 /**

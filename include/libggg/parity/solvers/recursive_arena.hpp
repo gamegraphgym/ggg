@@ -4,10 +4,8 @@
 #include "libggg/arena/attractor.hpp"
 #include "libggg/parity/graph.hpp"
 #include "libggg/solvers/solver.hpp"
-#include <algorithm>
 #include <array>
 #include <cassert>
-#include <span>
 #include <string>
 #include <vector>
 
@@ -28,42 +26,34 @@ namespace parity {
  *
  * ### Complexity
  * O(m n^d) time for d priorities: each call does
- * two attractors, O(n/64 + n + m), and two recursive calls. Space: a few sets
+ * two attractors, O(n/64 + n + m), max_label(), and two recursive calls. Space: a few sets
  * per recursion level (depth at most n), O(depth n / 64) words, plus the strategy.
  *
- * @param priority Priority of each vertex.
+ * @param priorities Priorities in a form max_label() takes: per-value sets
+ *        (label_sets()), or for the explicit arena a flat array (vertex_labels()).
  * @param strategy Of size n: for every vertex of @p subgame owned by the player
  *        who wins it, a winning move is written; other entries may change.
  * @return Winning regions of players 0 and 1, a partition of @p subgame.
  */
-template <arena::Arena A>
-std::array<typename A::Set, 2> zielonka(const A &game, std::span<const int> priority, const typename A::Set &subgame,
+template <arena::Arena A, typename Priorities>
+std::array<typename A::Set, 2> zielonka(const A &game, const Priorities &priorities, const typename A::Set &subgame,
                                         std::vector<arena::Vertex> &strategy) {
     using Set = typename A::Set;
     std::array<Set, 2> won{game.empty_set(), game.empty_set()};
     if (subgame.empty()) {
         return won;
     }
-    int top_priority = -1;
-    subgame.for_each([&](arena::Vertex v) { top_priority = std::max(top_priority, priority[v]); });
+    const auto [top_priority, top] = max_label(game, priorities, subgame);
     const int player = top_priority % 2;
     const int opponent = 1 - player;
 
     Set rest = subgame; // the subgame without the player's attractor to the top priority
-    {
-        Set top = game.empty_set();
-        subgame.for_each([&](arena::Vertex v) {
-            if (priority[v] == top_priority) {
-                top.insert(v);
-            }
-        });
-        rest -= compute_attractor(game, top, player, subgame, &strategy);
-    }
-    const auto sub = zielonka(game, priority, rest, strategy);
+    rest -= compute_attractor(game, top, player, subgame, &strategy);
+    const auto sub = zielonka(game, priorities, rest, strategy);
 
     if (sub[opponent].empty()) {
-        subgame.for_each([&](arena::Vertex v) {
-            if (priority[v] == top_priority && game.owner(v) == player) {
+        top.for_each([&](arena::Vertex v) {
+            if (game.owner(v) == player) {
                 strategy[v] = game.successor_in(v, subgame);
                 assert(strategy[v] != arena::NO_VERTEX);
             }
@@ -76,7 +66,7 @@ std::array<typename A::Set, 2> zielonka(const A &game, std::span<const int> prio
     const Set lost = compute_attractor(game, sub[opponent], opponent, subgame, &strategy);
     Set remainder = subgame;
     remainder -= lost;
-    won = zielonka(game, priority, remainder, strategy);
+    won = zielonka(game, priorities, remainder, strategy);
     won[opponent] |= lost;
     return won;
 }
