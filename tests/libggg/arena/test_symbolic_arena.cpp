@@ -154,6 +154,35 @@ BOOST_AUTO_TEST_CASE(MatchesExplicitArena) {
     });
 }
 
+// On random labels (few and many values) and random subsets, max_label over the bits of the labels agrees with
+// max_label over per-value sets and with the explicit arena's flat array.
+BOOST_AUTO_TEST_CASE(LabelBitsMatchExplicitArena) {
+    session().run([] {
+        std::mt19937 gen(13);
+        for (int round = 0; round < 200; ++round) {
+            const auto game = random_arena(gen);
+            const SymbolicArena symbolic(game);
+            std::vector<int> labels(game.num_vertices());
+            const unsigned values = round % 4 == 0 ? 1 : 1 + (gen() % 300);
+            for (auto &label : labels) {
+                label = static_cast<int>(gen() % values);
+            }
+            const auto [within, symbolic_within] = random_subset(gen, game, symbolic, game.full_set(), round % 3 + 1);
+            if (within.empty()) {
+                continue;
+            }
+            const auto [top, top_set] = ggg::arena::max_label(game, labels, within);
+            const auto [top_bits, top_set_bits] = ggg::arena::max_label(symbolic, ggg::arena::label_bits(symbolic, labels), symbolic_within);
+            const auto [top_sets, top_set_sets] =
+                ggg::arena::max_label(symbolic, ggg::arena::label_sets(symbolic, labels), symbolic_within);
+            BOOST_CHECK_EQUAL(top_bits, top);
+            BOOST_CHECK_EQUAL(top_sets, top);
+            BOOST_CHECK((members(top_set_bits) == members(top_set)));
+            BOOST_CHECK((members(top_set_sets) == members(top_set)));
+        }
+    });
+}
+
 // Labels as per-value sets, Zielonka's algorithm and the solution with a positional strategy agree with the
 // explicit arena on random parity games.
 BOOST_AUTO_TEST_CASE(LabelsAndSolutionMatchExplicitArena) {

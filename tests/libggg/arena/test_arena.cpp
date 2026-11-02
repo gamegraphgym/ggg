@@ -214,6 +214,23 @@ BOOST_AUTO_TEST_CASE(AttractorMatchesReference) {
             BOOST_CHECK_EQUAL(top, top_generic);
             BOOST_CHECK((members(top_set) == members(top_set_generic)));
         }
+        // So does max_label over the bits of the labels, for few and many values.
+        if (!within.empty()) {
+            std::vector<int> labels(n);
+            const unsigned values = round % 4 == 0 ? 1 : 1 + (gen() % 300);
+            for (auto &label : labels) {
+                label = static_cast<int>(gen() % values);
+            }
+            const auto [top_bits, top_set_bits] =
+                ggg::arena::max_label(arena, ggg::arena::label_bits(arena, labels), within);
+            const auto [top, top_set] = ggg::arena::max_label(arena, labels, within);
+            const auto [top_generic, top_set_generic] =
+                ggg::arena::max_label(arena, ggg::arena::label_sets(arena, labels), within);
+            BOOST_CHECK_EQUAL(top_bits, top);
+            BOOST_CHECK_EQUAL(top_bits, top_generic);
+            BOOST_CHECK((members(top_set_bits) == members(top_set)));
+            BOOST_CHECK((members(top_set_bits) == members(top_set_generic)));
+        }
 
         // Both strategies have one move per attracted player vertex, and following it reaches the target.
         for (const auto *moves : {&strategy, &generic_strategy}) {
