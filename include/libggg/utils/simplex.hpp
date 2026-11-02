@@ -14,6 +14,14 @@
 #include <stdexcept>
 #include <vector>
 
+/**
+ * @brief Dense tableau simplex for maximising obj_coeff . x under row and box bounds.
+ *
+ * Two-phase: the constructor finds a feasible basis (phase 1, throws if the LP is infeasible) and
+ * sets up the objective; calculate_simplex() then pivots until optimal (phase 2). Degenerate pivots
+ * switch to Bland's rule, so the method terminates. Each pivot takes O(m * n) time for m constraints and n
+ * columns, on an O(m * n) tableau; the number of pivots can be exponential in the worst case.
+ */
 class Simplex {
   public:
     Simplex(const std::vector<std::vector<double>> &matrix_coeff,
@@ -22,7 +30,6 @@ class Simplex {
             const std::vector<double> &var_low,
             const std::vector<double> &var_up,
             const std::vector<double> &obj_coeff) {
-        const double penalty = 1e6;
         origVars = obj_coeff.size();
         int m = obj_coeff_low.size();
         // Step 1: Normalize RHS by flipping negative inequalities
@@ -152,20 +159,39 @@ class Simplex {
             // RHS
             tableau[i].back() = rhs[i];
         }
-        // Fill objective row
-        for (int j = 0; j < origVars; ++j) {
-            double cj = obj_coeff[j];
-            tableau[numConstraints][j] = -cj;
-            tableau[numConstraints][w_index] += cj; // Apply to W
+        // Phase 1: maximise -(sum of artificials) to reach a feasible basis.
+        for (int col = artificial_offset; col < total_cols - 1; ++col) {
+            tableau[numConstraints][col] = 1.0;
         }
-        // Add penalty terms for artificial variables
-        artificial_index = 0;
+        normalize_objective_row();
+        const double scale = 1.0 - tableau[numConstraints].back(); // 1 + initial sum of artificials
+        while (calculate_simplex()) {
+        }
+        if (tableau[numConstraints].back() < -1e-9 * scale) {
+            throw std::runtime_error("Simplex: LP is infeasible");
+        }
+        // Artificials still basic are at zero: pivot each out on its row's largest non-artificial entry.
+        // A row without one is redundant and keeps its artificial, whose column is purged below.
         for (int i = 0; i < numConstraints; ++i) {
-            if (add_artificial[i]) {
-                tableau[numConstraints][artificial_offset + artificial_index] = penalty;
-                artificial_index++;
+            if (basis[i] < artificial_offset) {
+                continue;
+            }
+            int pivot_col = -1;
+            for (int col = 0; col < artificial_offset; ++col) {
+                if (std::fabs(tableau[i][col]) > 1e-8 &&
+                    (pivot_col == -1 || std::fabs(tableau[i][col]) > std::fabs(tableau[i][pivot_col]))) {
+                    pivot_col = col;
+                }
+            }
+            tableau[i].back() = 0.0;
+            if (pivot_col != -1) {
+                perform_pivot(i, pivot_col);
             }
         }
+        purge_artificial_columns();
+        // Phase 2 starts from this feasible basis with the original objective.
+        update_objective_row(obj_coeff);
+        normalize_objective_row();
     }
 
     void perform_pivot(int pivot_row, int pivot_col) {
@@ -192,70 +218,39 @@ class Simplex {
         basis[pivot_row] = pivot_col;
     }
 
-    auto remove_artificial_variables() -> bool {
-        int artificial_offset = numVariables + numConstraints;
-        int total_cols = tableau[0].size();
-        for (int i = 0; i < numConstraints; ++i) {
-            int basic_var = basis[i];
-            // Only target rows with artificial variables in the basis
-            if (basic_var >= artificial_offset) {
-                double artificial_cost = tableau[numConstraints][basic_var];
-                if (std::fabs(artificial_cost) >= 1e-8) {
-                    int pivot_row = -1;
-                    double min_ratio = 1e20;
-                    for (int i = 0; i < numConstraints; ++i) {
-                        double coeff = tableau[i][basic_var];
-                        double rhs_val = tableau[i].back();
-                        if (coeff > 1e-8) {
-                            double ratio = rhs_val / coeff;
-                            if (ratio < min_ratio) {
-                                min_ratio = ratio;
-                                pivot_row = i;
-                            }
-                        }
-                    }
-                    perform_pivot(pivot_row, basic_var);
-                    return true;
-                }
-            }
-        }
-        return false; // All penalized artificials handled or skipped temporarily
-    }
-
+    /// One pivot: Dantzig's rule, or Bland's rule after a degenerate pivot, which rules out cycling.
+    /// Returns false at the optimum; throws if the LP is unbounded.
     auto calculate_simplex() -> bool {
-        // Step 2: Standard Simplex optimization
         int total_cols = tableau[0].size();
         int pivot_col = -1;
-        double most_negative = -1e-8;
-        for (int col = 0; col < total_cols - 1; ++col) {
-            double cost = tableau[numConstraints][col];
-            if (cost < most_negative) {
-                most_negative = cost;
+        for (int col = 0; col < total_cols - 1 && !(bland && pivot_col != -1); ++col) {
+            if (tableau[numConstraints][col] < -1e-8 &&
+                (pivot_col == -1 || tableau[numConstraints][col] < tableau[numConstraints][pivot_col])) {
                 pivot_col = col;
             }
         }
         if (pivot_col == -1) {
             return false; // Optimal
         }
-        // Ratio test
+        // Ratio test; ties go to the row whose basic variable has the smallest index
         int pivot_row = -1;
-        double min_ratio = 1e20;
+        double min_ratio = 0.0;
         for (int i = 0; i < numConstraints; ++i) {
             double coeff = tableau[i][pivot_col];
-            double rhs_val = tableau[i].back();
             if (coeff > 1e-8) {
-                double ratio = rhs_val / coeff;
-                if (ratio < min_ratio) {
+                double ratio = tableau[i].back() / coeff;
+                if (pivot_row == -1 || ratio < min_ratio || (ratio == min_ratio && basis[i] < basis[pivot_row])) {
                     min_ratio = ratio;
                     pivot_row = i;
                 }
             }
         }
-        if (pivot_row != -1) {
-            perform_pivot(pivot_row, pivot_col);
-            return true;
+        if (pivot_row == -1) {
+            throw std::runtime_error("Simplex: LP is unbounded");
         }
-        return false;
+        bland = min_ratio <= 0.0; // a cycle consists of degenerate pivots only
+        perform_pivot(pivot_row, pivot_col);
+        return true;
     }
 
     void get_full_results(std::vector<double> &x_out, double &objective, bool use_original_variables) const {
@@ -350,4 +345,5 @@ class Simplex {
     double pivotValue = 0.0;
     int artificialVar = 0;
     int origVars;
+    bool bland = false; // the last pivot was degenerate: choose the next one by Bland's rule
 };

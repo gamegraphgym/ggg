@@ -125,9 +125,6 @@ void StochasticDiscountedStrategySolver::solve_simplex(const std::vector<std::ve
                                                        std::vector<double> &sol_vec,
                                                        double &obj) {
     Simplex solver(matrix_coeff, obj_coeff_low, obj_coeff_up, var_low, var_up, n_obj_coeff);
-    while (solver.remove_artificial_variables()) {
-        // solver.printTableau();
-    }
     while (solver.calculate_simplex()) {
         lpiter++;
     }

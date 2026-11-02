@@ -50,7 +50,11 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ggg::solut
     double sum;
     double best;
     double max_change;
-    const double epsilon = 1e-10;
+    // A pass that changes no value by more than threshold has Bellman residual at most threshold,
+    // so the values are within threshold / (1 - max_discount) = epsilon of the optimal values.
+    const double epsilon = 1e-7;
+    const double max_discount = graphs::discount_utilities::get_max_discount(graph);
+    const double threshold = epsilon * (1.0 - max_discount);
 
     // Outer loop: continue until convergence
     do {
@@ -91,7 +95,7 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ggg::solut
                     }
                 }
             }
-            if (sol[pos] != best || strategy[pos] == -1) {
+            if (std::abs(sol[pos] - best) > threshold || strategy[pos] == -1) {
                 lifts++;
                 double change = std::abs(sol[pos] - best);
                 max_change = std::max(max_change, change);
@@ -110,7 +114,7 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ggg::solut
         }
 
         // Re-add all non-probabilistic vertices if not converged
-        if (max_change > epsilon) {
+        if (max_change > 0.0) {
             for (const auto &vertex :
                  g::get_non_probabilistic_vertices(graph)) {
                 if (!BAtr[vertex]) {
@@ -119,7 +123,7 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ggg::solut
                 }
             }
         }
-    } while (max_change > epsilon);
+    } while (max_change > 0.0);
 
     set_solution(graph, distributions, sol, strategy, solution);
 
