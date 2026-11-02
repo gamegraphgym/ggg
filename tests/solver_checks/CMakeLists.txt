@@ -78,7 +78,7 @@ if(TOOLS_PARITY)
     set_tests_properties(solver_check.cli PROPERTIES LABELS solver_check)
     ggg_add_generator_check(ggg_parity_generate "-vx 0" "-c -3" "--max-priority -1" "-vx 1 -mo 2" "-mo 3 -mxo 2" "-vx 5 -mxo 6")
     ggg_add_random_games(parity ggg_parity_generate --seed 1 -vx 10 -mo 1 -mxo 3 -c 300)
-    foreach(solver recursive priority_promotion progressive_small_progress_measures)
+    foreach(solver recursive recursive_arena priority_promotion progressive_small_progress_measures)
         foreach(aspect regions strategies)
             ggg_add_solver_check(parity.${solver}.${aspect}
                 parity --suite ${GGG_SUITES}/parity --suite ${GGG_REGRESSIONS}/parity --aspect ${aspect}
@@ -88,20 +88,23 @@ if(TOOLS_PARITY)
         endforeach()
     endforeach()
     ggg_add_star_game_check(ggg_parity_solver_recursive)
+    ggg_add_star_game_check(ggg_parity_solver_recursive_arena)
     ggg_add_star_game_check(ggg_parity_solver_priority_promotion)
 endif()
 
 if(TOOLS_BUECHI)
     # Büchi games are parity games with priorities 0 and 1.
     ggg_add_random_games(buechi ggg_parity_generate --seed 2 -vx 10 -mo 1 -mxo 3 -mp 1 -c 300)
-    foreach(aspect regions strategies)
-        ggg_add_solver_check(buechi.attractor.${aspect}
-            parity --suite ${GGG_SUITES}/buechi --suite ${GGG_REGRESSIONS}/buechi --aspect ${aspect}
-            --solver $<TARGET_FILE:ggg_buechi_solver_attractor>)
-        ggg_add_random_check(buechi random.buechi.attractor.${aspect}
-            parity --aspect ${aspect} --solver $<TARGET_FILE:ggg_buechi_solver_attractor>)
+    foreach(solver attractor attractor_arena)
+        foreach(aspect regions strategies)
+            ggg_add_solver_check(buechi.${solver}.${aspect}
+                parity --suite ${GGG_SUITES}/buechi --suite ${GGG_REGRESSIONS}/buechi --aspect ${aspect}
+                --solver $<TARGET_FILE:ggg_buechi_solver_${solver}>)
+            ggg_add_random_check(buechi random.buechi.${solver}.${aspect}
+                parity --aspect ${aspect} --solver $<TARGET_FILE:ggg_buechi_solver_${solver}>)
+        endforeach()
+        ggg_add_star_game_check(ggg_buechi_solver_${solver})
     endforeach()
-    ggg_add_star_game_check(ggg_buechi_solver_attractor)
 endif()
 
 if(TOOLS_MEAN_PAYOFF)

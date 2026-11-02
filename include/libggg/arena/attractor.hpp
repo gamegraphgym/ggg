@@ -1,0 +1,92 @@
+#pragma once
+
+#include "libggg/arena/arena.hpp"
+#include "libggg/arena/vertex_set.hpp"
+#include <cassert>
+#include <vector>
+
+namespace ggg {
+namespace arena {
+
+/**
+ * @brief Attractor of @p target for @p player within the subgame @p within
+ *
+ * The smallest set A with target ⊆ A ⊆ within such that every @p player
+ * vertex of within with a successor in A, and every other vertex of within
+ * whose successors in within all lie in A, is in A. From A, @p player
+ * forces a visit to @p target while the play stays in @p within. Vertices
+ * not owned by @p player (including probabilistic ones) count as adversarial.
+ *
+ * This is the operation through which solvers use an arena. The explicit
+ * backend implements it by backward search: a worklist over predecessors,
+ * and per opponent vertex an escape counter, set to its out-degree inside
+ * @p within when the vertex is first met and decremented per successor
+ * attracted. A symbolic backend implements the same operation as the
+ * least fixed point of iterated controllable predecessors.
+ *
+ * ### Complexity
+ * O(n/64 + |A| + E') time, where E' is the number of edges with an endpoint
+ * in A: beyond copying @p target, the work is local to A. Space O(n), in a
+ * per-thread workspace reused across calls, so that the many small calls of
+ * a deep recursion do not each pay O(n).
+ *
+ * @param target   Must be a subset of @p within.
+ * @param strategy If not null (and of size n): for each @p player vertex in
+ *        A but not in @p target, the successor in A by which it was attracted
+ *        is written into (*strategy)[v]. Following these moves reaches
+ *        @p target. Other entries are left unchanged.
+ */
+inline VertexSet attractor(const ExplicitArena &arena, int player, const VertexSet &target, const VertexSet &within,
+                           std::vector<Vertex> *strategy) {
+    assert(strategy == nullptr || strategy->size() == arena.num_vertices());
+    // escapes[v] == NO_VERTEX: v not met yet. Entries set here are reset via touched before returning.
+    thread_local std::vector<Vertex> escapes;
+    thread_local std::vector<Vertex> worklist;
+    thread_local std::vector<Vertex> touched;
+    if (escapes.size() < arena.num_vertices()) {
+        escapes.resize(arena.num_vertices(), NO_VERTEX);
+    }
+    worklist.clear();
+    touched.clear();
+    VertexSet result = target;
+    target.for_each([&](Vertex v) {
+        assert(within.contains(v));
+        worklist.push_back(v);
+    });
+
+    for (std::size_t i = 0; i < worklist.size(); ++i) {
+        const Vertex current = worklist[i];
+        for (const Vertex predecessor : arena.predecessors(current)) {
+            if (!within.contains(predecessor) || result.contains(predecessor)) {
+                continue;
+            }
+            if (arena.owner(predecessor) != player) {
+                auto &count = escapes[predecessor];
+                if (count == NO_VERTEX) {
+                    count = 0;
+                    for (const Vertex successor : arena.successors(predecessor)) {
+                        count += within.contains(successor) ? 1 : 0;
+                    }
+                    touched.push_back(predecessor);
+                }
+                if (--count > 0) {
+                    continue;
+                }
+            } else if (strategy != nullptr) {
+                (*strategy)[predecessor] = current;
+            }
+            result.insert(predecessor);
+            worklist.push_back(predecessor);
+        }
+    }
+
+    for (const Vertex v : touched) {
+        escapes[v] = NO_VERTEX;
+    }
+    return result;
+}
+
+static_assert(Arena<ExplicitArena>);
+
+} // namespace arena
+} // namespace ggg
