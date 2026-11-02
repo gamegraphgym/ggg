@@ -82,6 +82,33 @@ option(BUILD_TESTING "Build unit tests" OFF)
 option(TOOLS_ALL "Enable building all CLI tool families (parity, stochastic_discounted, mean_payoff, buechi)" OFF)
 
 
+# Symbolic (BDD) arena backend on Sylvan, fetched at configure time. Sylvan needs CMake >= 3.23.
+option(GGG_SYMBOLIC "Build the symbolic (BDD) arena backend on Sylvan" OFF)
+if(GGG_SYMBOLIC)
+    if(CMAKE_VERSION VERSION_LESS 3.23)
+        message(FATAL_ERROR "GGG_SYMBOLIC needs CMake >= 3.23 (Sylvan); this is ${CMAKE_VERSION}")
+    endif()
+    enable_language(C)
+    include(FetchContent)
+    set(SYLVAN_ENABLE_PIC ON CACHE BOOL "" FORCE) # linked into the shared solver libraries
+    set(LACE_NATIVE_OPT OFF CACHE BOOL "" FORCE) # no -march=native in installed libraries
+    # Pinned by commit. Declared first, Lace (Sylvan's dependency) takes this declaration instead of Sylvan's.
+    FetchContent_Declare(lace GIT_REPOSITORY https://github.com/trolando/lace.git
+                         GIT_TAG 05dd5b41e00b0bb349e41499303c458e6a68af99) # v1.7.0
+    FetchContent_Declare(sylvan GIT_REPOSITORY https://github.com/trolando/sylvan.git
+                         GIT_TAG 42b6d874e733c12c12b554b49ed04c1ad840a6c3) # v1.11.0
+    # Sylvan's option BUILD_TESTING would add its own tests to our ctest: hide ours while it is configured.
+    set(GGG_SAVED_BUILD_TESTING ${BUILD_TESTING})
+    set(BUILD_TESTING OFF)
+    FetchContent_MakeAvailable(sylvan)
+    set(BUILD_TESTING ${GGG_SAVED_BUILD_TESTING})
+
+    add_library(ggg_symbolic SHARED src/libggg/arena/sylvan_session.cpp)
+    target_link_libraries(ggg_symbolic PUBLIC ggg sylvan::sylvan)
+    set_target_properties(ggg_symbolic PROPERTIES VERSION 1.0.0 SOVERSION 1)
+    install(TARGETS ggg_symbolic LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT libs)
+endif()
+
 # Enable testing early if requested
 if(BUILD_TESTING)
     enable_testing()

@@ -35,6 +35,11 @@ target_include_directories(test_ggg
         ${CMAKE_SOURCE_DIR}
 )
 
+if(GGG_SYMBOLIC)
+    target_sources(test_ggg PRIVATE libggg/arena/test_symbolic_arena.cpp)
+    target_link_libraries(test_ggg PRIVATE ggg_symbolic)
+endif()
+
 # Add test
 add_test(NAME ggg_tests COMMAND test_ggg)
 
