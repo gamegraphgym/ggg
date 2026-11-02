@@ -8,7 +8,7 @@ namespace ggg {
 namespace buechi {
 
 AttractorBddSolver::Solution AttractorBddSolver::solve(const ggg::parity::graph::Graph &graph) {
-    const arena::SylvanSession session;
+    const arena::SylvanSession session(bdd_memory_mib());
     Solution solution;
     session.run([&] {
         const arena::SymbolicArena game(arena::make_arena(graph));

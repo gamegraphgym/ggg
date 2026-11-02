@@ -20,6 +20,7 @@ ggg_X_solver_Y [options] <input>
 - `--solver-name`: print the solver's name and exit.
 - `-v`, `-vv`, `-vvv`: show more log output on standard error, up to the compiled `LOG_LEVEL` (see [build options](@ref install)).
 - `-h`, `--help`: show the options and exit.
+- `--bdd-memory <MiB>` (solvers on BDDs, `*_bdd`): memory for the BDDs, 16 to 1048576 MiB (default 1024).
 
 The output lists whatever the solver computes: winning regions (vertex name → winning player), strategies (vertex name → successor) and values. Vertices are identified by their `name`. In JSON the solution is `{"time_parse": <ms>, "time_prep": <ms>, "time_solve": <ms>, "time_total": <ms>, "solution": {"winning_regions": {...}, "strategy": {...}, "values": {...}}}`.
 

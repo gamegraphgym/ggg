@@ -24,13 +24,13 @@ VOID_TASK_2(run_work, const std::function<void()> *, work, std::exception_ptr *,
 namespace ggg {
 namespace arena {
 
-SylvanSession::SylvanSession() {
+SylvanSession::SylvanSession(std::size_t memory) {
     if (active) {
         throw std::logic_error("SylvanSession: only one session per process");
     }
     active = true;
     lace_start(1, 0);
-    sylvan_set_limits(std::size_t{1} << 30, 1, 6);
+    sylvan_set_limits(memory << 20, 1, 6);
     sylvan_init_package();
     sylvan_init_bdd();
 }

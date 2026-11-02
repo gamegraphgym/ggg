@@ -1,5 +1,6 @@
 #pragma once
 
+#include "libggg/arena/sylvan_options.hpp"
 #include "libggg/parity/graph.hpp"
 #include "libggg/solvers/solver.hpp"
 #include <string>
@@ -20,7 +21,8 @@ namespace buechi {
  * step polynomial in the sizes of the BDDs; encoding and output O((n + m) log n).
  */
 class AttractorBddSolver
-    : public ggg::solvers::Solver<ggg::parity::graph::Graph, ggg::solutions::RSSolution<ggg::parity::graph::Graph>> {
+    : public ggg::solvers::Solver<ggg::parity::graph::Graph, ggg::solutions::RSSolution<ggg::parity::graph::Graph>>,
+      public arena::SylvanOptions {
   public:
     using Solution = ggg::solutions::RSSolution<ggg::parity::graph::Graph>;
     Solution solve(const ggg::parity::graph::Graph &graph) override;

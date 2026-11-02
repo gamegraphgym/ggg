@@ -8,7 +8,7 @@ namespace ggg {
 namespace parity {
 
 RecursiveBddParitySolver::Solution RecursiveBddParitySolver::solve(const graph::Graph &graph) {
-    const arena::SylvanSession session;
+    const arena::SylvanSession session(bdd_memory_mib());
     Solution solution;
     session.run([&] {
         const arena::SymbolicArena game(arena::make_arena(graph));

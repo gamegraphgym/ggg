@@ -22,7 +22,7 @@ namespace {
 
 // One Sylvan session for all symbolic tests: Sylvan is a process-wide singleton.
 const SylvanSession &session() {
-    static const SylvanSession instance;
+    static const SylvanSession instance(1024);
     return instance;
 }
 
@@ -80,7 +80,7 @@ BOOST_AUTO_TEST_CASE(SessionRunsOnLaceWorker) {
     session().run([&] { count = (sylvan::Bdd::bddVar(0) + sylvan::Bdd::bddVar(1)).SatCount(2); });
     BOOST_CHECK_EQUAL(count, 3);
     BOOST_CHECK_THROW(session().run([] { throw std::runtime_error("inside"); }), std::runtime_error);
-    BOOST_CHECK_THROW(SylvanSession(), std::logic_error);
+    BOOST_CHECK_THROW(SylvanSession(64), std::logic_error);
 }
 
 // On random games and subgames, cpre, the attractor and moves() agree with the explicit arena.

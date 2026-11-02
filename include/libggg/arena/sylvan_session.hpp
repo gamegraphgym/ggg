@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 
 namespace ggg {
@@ -17,14 +18,14 @@ namespace arena {
 class SylvanSession {
   public:
     /**
-     * @brief Start Lace with one worker thread, like the other solvers, and Sylvan with at most 1 GiB
+     * @brief Start Lace with one worker thread, like the other solvers, and Sylvan with at most @p memory_mib MiB
      *
      * Sylvan's node table and operation cache are reserved as virtual memory
      * and start at 1/64 of the cap, growing on garbage collection. For more
      * workers (parallel BDD operations), change the lace_start() call in
      * sylvan_session.cpp (0 means one per hardware thread).
      */
-    SylvanSession();
+    explicit SylvanSession(std::size_t memory_mib);
     ~SylvanSession();
     SylvanSession(const SylvanSession &) = delete;
     SylvanSession &operator=(const SylvanSession &) = delete;
