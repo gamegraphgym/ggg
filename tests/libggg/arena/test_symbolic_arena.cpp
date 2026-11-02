@@ -1,9 +1,12 @@
 #include "libggg/arena/attractor.hpp"
+#include "libggg/arena/round_arena.hpp"
+#include "libggg/arena/round_game.hpp"
 #include "libggg/arena/solution.hpp"
 #include "libggg/arena/sylvan_session.hpp"
 #include "libggg/arena/symbolic_arena.hpp"
 #include "libggg/parity/solvers/recursive_arena.hpp"
 #include <boost/test/unit_test.hpp>
+#include <cstdint>
 #include <random>
 #include <set>
 #include <stdexcept>
@@ -12,7 +15,9 @@
 #include <vector>
 #include <sylvan_obj.hpp>
 
+using ggg::arena::cube;
 using ggg::arena::ExplicitArena;
+using ggg::arena::RoundArena;
 using ggg::arena::SylvanSession;
 using ggg::arena::SymbolicArena;
 using ggg::arena::Vertex;
@@ -206,6 +211,171 @@ BOOST_AUTO_TEST_CASE(LabelsAndSolutionMatchExplicitArena) {
                 }
             }
         }
+    });
+}
+
+// Random round games (u, c and state bits, random valid states and σ) against the explicit arena with the same
+// vertex ids: environment position x -> controller positions (x, u) -> environment positions σ(x, u, c); unused ids
+// loop. cpre and the attractor in random subgames and in the whole arena, and Zielonka's regions agree.
+BOOST_AUTO_TEST_CASE(RoundArenaMatchesExplicitArena) {
+    using sylvan::Bdd;
+    session().run([] {
+        std::mt19937 gen(17);
+        for (int round = 0; round < 300; ++round) {
+            const auto u_bits = static_cast<std::uint32_t>(gen() % 3);
+            const auto c_bits = static_cast<std::uint32_t>(gen() % 3);
+            const auto x_bits = 1 + static_cast<std::uint32_t>(gen() % 3);
+            const Vertex num_u = Vertex{1} << u_bits, num_c = Vertex{1} << c_bits, num_x = Vertex{1} << x_bits;
+            const RoundArena::Layout layout{u_bits, x_bits, round % 3 != 0};
+            // Vertex ids [k | u | x] or [k | x | u].
+            const auto environment = [&](Vertex x) { return layout.inputs_first ? x : x * num_u; };
+            const auto controller = [&](Vertex x, Vertex u) {
+                return (num_u * num_x) + (layout.inputs_first ? (u * num_x) + x : (x * num_u) + u);
+            };
+            const auto x_variable = [&](std::uint32_t i) { return layout.x_variable(i); };
+            const auto u_variable = [&](std::uint32_t j) { return layout.u_variable(j); };
+            const auto c_variable = [](std::uint32_t j) { return (2 * j) + 1; };
+
+            std::vector<Vertex> valid; // a random non-empty set of valid states, or all
+            for (Vertex x = 0; x < num_x; ++x) {
+                if (round % 2 == 0 || gen() % 3 != 0 || (x + 1 == num_x && valid.empty())) {
+                    valid.push_back(x);
+                }
+            }
+            auto states = Bdd::bddZero();
+            for (const Vertex x : valid) {
+                states += cube(x, x_bits, x_variable);
+            }
+            const Vertex n = 2 * num_u * num_x;
+            std::vector<int> owners(n, 0);
+            std::vector<std::vector<Vertex>> successors(n);
+            std::vector<Bdd> next(x_bits, Bdd::bddZero());
+            for (Vertex v = 0; v < n; ++v) {
+                successors[v] = {v}; // unused ids loop
+            }
+            for (Vertex x = 0; x < num_x; ++x) {
+                owners[environment(x)] = 1;
+                successors[environment(x)].clear();
+                for (Vertex u = 0; u < num_u; ++u) {
+                    successors[environment(x)].push_back(controller(x, u));
+                    successors[controller(x, u)].clear();
+                    for (Vertex c = 0; c < num_c; ++c) {
+                        const Vertex target = valid[gen() % valid.size()];
+                        successors[controller(x, u)].push_back(environment(target));
+                        const auto letter = cube(x, x_bits, x_variable) * cube(u, u_bits, u_variable) *
+                                            cube(c, c_bits, c_variable);
+                        for (std::uint32_t i = 0; i < x_bits; ++i) {
+                            if (((target >> (x_bits - 1 - i)) & 1U) != 0) {
+                                next[i] += letter;
+                            }
+                        }
+                    }
+                }
+            }
+            std::vector<std::size_t> offsets{0};
+            std::vector<Vertex> succ;
+            for (const auto &out : successors) {
+                succ.insert(succ.end(), out.begin(), out.end());
+                offsets.push_back(succ.size());
+            }
+            const ExplicitArena game(std::move(owners), std::move(offsets), std::move(succ));
+            sylvan::BddMap substitution;
+            for (std::uint32_t i = 0; i < x_bits; ++i) {
+                substitution.put(x_variable(i), next[i]);
+            }
+            std::vector<std::uint32_t> c_variables;
+            for (std::uint32_t j = 0; j < c_bits; ++j) {
+                c_variables.push_back(c_variable(j));
+            }
+            const RoundArena rounds(layout, states, substitution, sylvan::BddSet::fromVector(c_variables));
+            BOOST_REQUIRE_EQUAL(rounds.num_vertices(), n);
+            auto all = game.empty_set(), starts = game.empty_set();
+            for (const Vertex x : valid) {
+                all.insert(environment(x));
+                starts.insert(environment(x));
+                for (Vertex u = 0; u < num_u; ++u) {
+                    all.insert(controller(x, u));
+                }
+            }
+            BOOST_REQUIRE((members(rounds.full_set()) == members(all)));
+            BOOST_REQUIRE((members(rounds.positions(Bdd::bddOne())) == members(all)));
+            BOOST_REQUIRE((members(rounds.environment_positions(Bdd::bddOne())) == members(starts)));
+
+            const auto to_rounds = [&](const VertexSet &set) {
+                auto result = rounds.empty_set();
+                set.for_each([&](Vertex v) { result.insert(v); });
+                return result;
+            };
+            auto within = game.empty_set(), x = game.empty_set();
+            all.for_each([&](Vertex v) {
+                if (gen() % 4 != 0) {
+                    within.insert(v);
+                    if (gen() % 2 == 0) {
+                        x.insert(v);
+                    }
+                }
+            });
+            for (const auto &subgame : {within, all}) {
+                auto target = x;
+                target &= subgame;
+                for (const int player : {0, 1}) {
+                    BOOST_CHECK((members(rounds.cpre(player, to_rounds(target), to_rounds(subgame))) ==
+                                 members(game.cpre(player, target, subgame))));
+                    BOOST_CHECK((members(compute_attractor(rounds, to_rounds(target), player, to_rounds(subgame))) ==
+                                 members(compute_attractor(game, target, player, subgame))));
+                }
+            }
+
+            std::vector<int> priority(n); // by state, the same for both positions of a round
+            for (Vertex x = 0; x < num_x; ++x) {
+                const int p = static_cast<int>(gen() % 6);
+                priority[environment(x)] = p;
+                for (Vertex u = 0; u < num_u; ++u) {
+                    priority[controller(x, u)] = p;
+                }
+            }
+            auto explicit_strategy = game.empty_edges();
+            const auto explicit_won = ggg::parity::zielonka(game, priority, all, explicit_strategy);
+            ggg::arena::NoStrategy no_strategy;
+            const auto won =
+                ggg::parity::zielonka(rounds, ggg::arena::label_sets(rounds, priority), rounds.full_set(), no_strategy);
+            BOOST_CHECK((members(won[0]) == members(explicit_won[0])));
+            BOOST_CHECK((members(won[1]) == members(explicit_won[1])));
+        }
+    });
+}
+
+// x' = u xor c: the controller, picking second, always reaches x = 1 (or x = 0); the environment never forces
+// x = 0. Priority 1 on x = 1: the controller wins (it keeps x = 0); with x' = u instead, the environment wins.
+BOOST_AUTO_TEST_CASE(RoundArenaInputOrder) {
+    using sylvan::Bdd;
+    session().run([] {
+        const RoundArena::Layout layout{1, 1, true};
+        const auto u = Bdd::bddVar(layout.u_variable(0)), c = Bdd::bddVar(1);
+        sylvan::BddMap next;
+        next.put(layout.x_variable(0), (u * !c) + (!u * c));
+        const RoundArena rounds(layout, Bdd::bddOne(), next, sylvan::BddSet(c));
+        // Ids [k | u | x]: environment positions 0 and 1 (x), controller positions 4 + 2u + x.
+        const auto set = [](Vertex v) {
+            ggg::arena::BddSet result(Bdd::bddZero(), 3);
+            result.insert(v);
+            return result;
+        };
+        const auto all = rounds.full_set();
+        BOOST_CHECK((members(compute_attractor(rounds, set(1), 0, all)) == members(all)));
+        BOOST_CHECK((members(compute_attractor(rounds, set(0), 1, all)) == std::vector<Vertex>{0}));
+
+        const auto x = Bdd::bddVar(layout.x_variable(0));
+        const auto game = [&](const Bdd &next_x) {
+            sylvan::BddMap moves;
+            moves.put(layout.x_variable(0), next_x);
+            ggg::arena::RoundGame result{RoundArena(layout, Bdd::bddOne(), moves, sylvan::BddSet(c)), {}, set(1)};
+            result.priorities.emplace(0, result.arena.positions(!x));
+            result.priorities.emplace(1, result.arena.positions(x));
+            return result;
+        };
+        BOOST_CHECK_EQUAL(ggg::arena::initial_winner(game((u * !c) + (!u * c))), 0);
+        BOOST_CHECK_EQUAL(ggg::arena::initial_winner(game(u)), 1);
     });
 }
 

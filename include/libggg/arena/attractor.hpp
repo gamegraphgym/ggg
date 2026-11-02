@@ -16,10 +16,12 @@ namespace arena {
  * The generic attractor of every Arena (named and ordered as
  * graphs::player_utilities::compute_attractor): A = target, then A ∪=
  * cpre(player, A, within) until nothing is added. This is how a symbolic
- * backend computes attractors. A backend may provide a faster non-template
- * overload, which overload resolution prefers (ExplicitArena's, below);
- * `compute_attractor<A>(...)` still calls this one. For the set computed see
- * that overload.
+ * backend computes attractors. A backend may provide a faster one: a
+ * non-template overload, which overload resolution prefers (ExplicitArena's,
+ * below; `compute_attractor<A>(...)` still calls this one), or, for
+ * NoStrategy, a member `arena.compute_attractor(target, player, within)`
+ * that this one calls (RoundArena's). For the set computed see
+ * ExplicitArena's overload.
  *
  * ### Complexity
  * At most |A| + 1 rounds, each one cpre, moves() if @p strategy is given,
@@ -34,6 +36,9 @@ namespace arena {
 template <Arena A, StrategyFor<A> Strategy = NoStrategy>
 typename A::Set compute_attractor(const A &arena, const typename A::Set &target, int player, const typename A::Set &within,
                                   Strategy *strategy = nullptr) {
+    if constexpr (std::same_as<Strategy, NoStrategy> && requires { arena.compute_attractor(target, player, within); }) {
+        return arena.compute_attractor(target, player, within);
+    }
     auto result = target;
     for (;;) {
         auto layer = arena.cpre(player, result, within);
