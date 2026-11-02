@@ -1,10 +1,13 @@
 #include "libggg/arena/attractor.hpp"
+#include "libggg/arena/solution.hpp"
 #include "libggg/arena/sylvan_session.hpp"
 #include "libggg/arena/symbolic_arena.hpp"
+#include "libggg/parity/solvers/recursive_arena.hpp"
 #include <boost/test/unit_test.hpp>
 #include <random>
 #include <set>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 #include <sylvan_obj.hpp>
@@ -145,6 +148,59 @@ BOOST_AUTO_TEST_CASE(MatchesExplicitArena) {
             symbolic_moves.restrict_to(symbolic_x);
             std::erase_if(expected, [&](const auto &move) { return !x.contains(move.first); });
             BOOST_CHECK((edges(symbolic_moves) == expected));
+        }
+    });
+}
+
+// Labels as per-value sets, Zielonka's algorithm and the solution with a positional strategy agree with the
+// explicit arena on random parity games.
+BOOST_AUTO_TEST_CASE(LabelsAndSolutionMatchExplicitArena) {
+    using ggg::parity::graph::Graph;
+    session().run([] {
+        std::mt19937 gen(11);
+        for (int round = 0; round < 200; ++round) {
+            const int n = 1 + static_cast<int>(gen() % 40);
+            Graph graph;
+            for (int v = 0; v < n; ++v) {
+                ggg::parity::graph::add_vertex(graph, std::to_string(v), static_cast<int>(gen() % 2),
+                                               static_cast<int>(gen() % 6));
+            }
+            for (int v = 0; v < n; ++v) {
+                for (int k = 1 + static_cast<int>(gen() % 3); k > 0; --k) {
+                    ggg::parity::graph::add_edge(graph, v, gen() % n, "");
+                }
+            }
+            const auto game = ggg::arena::make_arena(graph);
+            const SymbolicArena symbolic(game);
+            const auto priority = ggg::arena::vertex_labels(graph, [](const auto &p) { return p.priority; });
+            const auto priorities = ggg::arena::label_sets(symbolic, priority);
+
+            const auto [within, symbolic_within] = random_subset(gen, game, symbolic, game.full_set(), 2);
+            if (!within.empty()) {
+                const auto [top, top_set] = ggg::arena::max_label(game, priority, within);
+                const auto [symbolic_top, symbolic_top_set] = ggg::arena::max_label(symbolic, priorities, symbolic_within);
+                BOOST_CHECK_EQUAL(top, symbolic_top);
+                BOOST_CHECK((members(top_set) == members(symbolic_top_set)));
+            }
+
+            auto explicit_strategy = game.empty_edges();
+            const auto explicit_won = ggg::parity::zielonka(game, priority, game.full_set(), explicit_strategy);
+            auto strategy = symbolic.empty_edges();
+            const auto won = ggg::parity::zielonka(symbolic, priorities, symbolic.full_set(), strategy);
+            BOOST_CHECK((members(won[0]) == members(explicit_won[0])));
+            BOOST_CHECK((members(won[1]) == members(explicit_won[1])));
+
+            // One move per vertex owned by its winner, along an edge that stays in its region.
+            const auto solution = ggg::arena::make_rs_solution(graph, won, strategy);
+            for (int v = 0; v < n; ++v) {
+                const int winner = solution.get_winning_player(v);
+                BOOST_CHECK(explicit_won[winner].contains(v));
+                BOOST_CHECK_EQUAL(solution.has_strategy(v), graph[v].player == winner);
+                if (solution.has_strategy(v)) {
+                    const auto to = solution.get_strategy(v);
+                    BOOST_CHECK(boost::edge(v, to, graph).second && explicit_won[winner].contains(to));
+                }
+            }
         }
     });
 }

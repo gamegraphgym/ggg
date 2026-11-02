@@ -236,7 +236,9 @@ auto vertex_labels(const GraphType &graph, Get get) {
  * Arena: a symbolic backend cannot index a flat array, but it can hold one
  * set per value. Built once, before solving. Example:
  * `label_sets(game, vertex_labels(graph, [](const auto &p) { return p.priority; }))`.
- * O(n log d) time for d distinct values, O(d) sets of space.
+ * O(n log d) time for d distinct values, O(d) sets of space; for
+ * SymbolicArena one O(b) cube per vertex, fine for explicit (DOT) inputs,
+ * while a symbolic input would provide the per-value sets directly.
  *
  * @param labels Label of each vertex, indexed by vertex id.
  * @return For each value that occurs, the set of vertices with that label.
