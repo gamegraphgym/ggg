@@ -24,6 +24,13 @@ std::vector<Vertex> members(const VertexSet &set) {
     return result;
 }
 
+std::vector<std::pair<Vertex, Vertex>> moves(const ggg::arena::MoveList &list) {
+    std::vector<std::pair<Vertex, Vertex>> result;
+    list.for_each([&](Vertex from, Vertex to) { result.emplace_back(from, to); });
+    std::ranges::sort(result);
+    return result;
+}
+
 } // namespace
 
 BOOST_AUTO_TEST_SUITE(ArenaTests)
@@ -184,6 +191,11 @@ BOOST_AUTO_TEST_CASE(AttractorMatchesReference) {
         const auto ref = ggg::graphs::player_utilities::compute_attractor(graph, target_ref, player, &within_ref).first;
         const auto got = members(attr);
         BOOST_CHECK_EQUAL_COLLECTIONS(got.begin(), got.end(), ref.begin(), ref.end());
+        if (round % 2 == 0) { // within is the whole arena: the paper-shaped overload gives the same set and strategy
+            const auto [paper_attr, paper_strategy] = compute_attractor(arena, target, player);
+            BOOST_CHECK(members(paper_attr) == got);
+            BOOST_CHECK(moves(paper_strategy) == moves(strategy));
+        }
         // The generic least fixed point of cpre computes the same set as the explicit override.
         ggg::arena::MoveList generic_strategy;
         const auto generic =

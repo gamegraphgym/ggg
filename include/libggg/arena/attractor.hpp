@@ -5,6 +5,7 @@
 #include "libggg/arena/vertex_set.hpp"
 #include <cassert>
 #include <concepts>
+#include <utility>
 #include <vector>
 
 namespace ggg {
@@ -53,6 +54,28 @@ typename A::Set compute_attractor(const A &arena, const typename A::Set &target,
         }
         result |= layer;
     }
+}
+
+/**
+ * @brief Attractor of @p target for @p player in the whole arena, with its strategy, as {attractor, strategy}
+ *
+ * The shape of graphs::player_utilities::compute_attractor(graph, target,
+ * player), for examples and tests. It allocates a fresh strategy per call:
+ * solvers that call compute_attractor() many times, such as Zielonka's
+ * algorithm, accumulate into one strategy through the out-parameter
+ * overloads instead.
+ *
+ * ### Complexity
+ * Same as the out-parameter overload on the whole arena, plus O(1) for the empty strategy.
+ *
+ * @param target Any set of vertices.
+ */
+template <StrategyArena A>
+std::pair<typename A::Set, typename A::EdgeSet> compute_attractor(const A &arena, const typename A::Set &target,
+                                                                  int player) {
+    auto strategy = arena.empty_edges();
+    auto attractor = compute_attractor(arena, target, player, arena.full_set(), &strategy);
+    return {std::move(attractor), std::move(strategy)};
 }
 
 /**
