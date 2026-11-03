@@ -109,6 +109,23 @@ struct PGScanner {
     }
 };
 
+// The text after leading whitespace and comments (`//`, block comments, `#` lines).
+inline std::string_view skip_comments(std::string_view s) {
+    while (true) {
+        while (!s.empty() && std::isspace(static_cast<unsigned char>(s.front()))) {
+            s.remove_prefix(1);
+        }
+        if (s.starts_with("//") || s.starts_with('#')) {
+            s.remove_prefix(std::min(s.find('\n'), s.size()));
+        } else if (s.starts_with("/*")) {
+            const auto end = s.find("*/", 2);
+            s.remove_prefix(end == std::string_view::npos ? s.size() : end + 2);
+        } else {
+            return s;
+        }
+    }
+}
+
 } // namespace detail
 
 /**
@@ -208,20 +225,7 @@ inline std::shared_ptr<Graph> parse_pgsolver(std::istream &in) {
  */
 inline std::shared_ptr<Graph> parse(std::istream &in) {
     const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-    std::string_view s = text;
-    while (true) {
-        while (!s.empty() && std::isspace(static_cast<unsigned char>(s.front()))) {
-            s.remove_prefix(1);
-        }
-        if (s.starts_with("//") || s.starts_with('#')) {
-            s.remove_prefix(std::min(s.find('\n'), s.size()));
-        } else if (s.starts_with("/*")) {
-            const auto end = s.find("*/", 2);
-            s.remove_prefix(end == std::string_view::npos ? s.size() : end + 2);
-        } else {
-            break;
-        }
-    }
+    const std::string_view s = detail::skip_comments(text);
     const auto has_dot_keyword = [&s](std::string_view w) {
         return s.size() >= w.size() && std::equal(w.begin(), w.end(), s.begin(), [](char a, char b) { return a == std::tolower(static_cast<unsigned char>(b)); });
     };

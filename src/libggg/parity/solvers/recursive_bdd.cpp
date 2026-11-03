@@ -4,10 +4,25 @@
 #include "libggg/arena/sylvan_session.hpp"
 #include "libggg/arena/symbolic_arena.hpp"
 #include "libggg/parity/aiger_game.hpp"
+#include "libggg/parity/hoa_game.hpp"
 #include "libggg/parity/solvers/recursive_arena.hpp"
+#include <cstddef>
 
 namespace ggg {
 namespace parity {
+
+namespace {
+
+// The initial winner of the round game that build() returns, built and solved in a Sylvan session of memory_mib MiB.
+template <typename Build>
+solutions::ISolution solve_round_game(std::size_t memory_mib, Build build) {
+    const arena::SylvanSession session(memory_mib);
+    solutions::ISolution solution;
+    session.run([&] { solution.winner = arena::initial_winner(build()); });
+    return solution;
+}
+
+} // namespace
 
 RecursiveBddParitySolver::Solution RecursiveBddParitySolver::solve(const graph::Graph &graph) {
     const arena::SylvanSession session(bdd_memory_mib());
@@ -24,10 +39,11 @@ RecursiveBddParitySolver::Solution RecursiveBddParitySolver::solve(const graph::
 }
 
 solutions::ISolution RecursiveBddParitySolver::solve(const aiger::Circuit &circuit) {
-    const arena::SylvanSession session(bdd_memory_mib());
-    solutions::ISolution solution;
-    session.run([&] { solution.winner = arena::initial_winner(aiger::make_game(circuit)); });
-    return solution;
+    return solve_round_game(bdd_memory_mib(), [&] { return aiger::make_game(circuit); });
+}
+
+solutions::ISolution RecursiveBddParitySolver::solve(const hoa::Automaton &automaton) {
+    return solve_round_game(bdd_memory_mib(), [&] { return hoa::make_game(automaton); });
 }
 
 } // namespace parity

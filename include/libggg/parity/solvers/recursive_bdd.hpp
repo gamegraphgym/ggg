@@ -3,6 +3,7 @@
 #include "libggg/arena/sylvan_options.hpp"
 #include "libggg/parity/aiger.hpp"
 #include "libggg/parity/graph.hpp"
+#include "libggg/parity/hoa.hpp"
 #include "libggg/solutions/isolution.hpp"
 #include "libggg/solvers/solver.hpp"
 #include <string>
@@ -48,6 +49,24 @@ class RecursiveBddParitySolver : public ggg::solvers::Solver<graph::Graph, ggg::
      * @param circuit Must pass aiger::SafetyGameValidator.
      */
     ggg::solutions::ISolution solve(const aiger::Circuit &circuit);
+
+    /**
+     * @brief The initial winner of an extended-HOA parity game (SYNTCOMP): 0 if and only if the controller wins, that
+     *        is, the specification is realizable
+     *
+     * Builds the game as an arena::RoundArena (hoa::make_game(), never
+     * listing letters) and runs Zielonka's algorithm on it
+     * (arena::initial_winner()); all of that is part of the solve time.
+     *
+     * Time: O(E + S) BDD operations to build the game from E edges and S
+     * states, then Zielonka: O(m n^d) attractor steps for d priorities on
+     * n = S P states (P priorities) and m = n 2^U rounds (U uncontrollable
+     * APs), each polynomial in the sizes of the BDDs. Space: the BDDs.
+     *
+     * @param automaton Must pass hoa::GameValidator.
+     * @throws graphs::GraphValidationError if @p automaton is not deterministic or not complete.
+     */
+    ggg::solutions::ISolution solve(const hoa::Automaton &automaton);
 
     std::string get_name() const override { return "Recursive Parity Game Solver (BDD arena)"; }
 };

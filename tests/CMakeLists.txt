@@ -39,7 +39,8 @@ target_include_directories(test_ggg
 )
 
 if(GGG_SYMBOLIC)
-    target_sources(test_ggg PRIVATE libggg/arena/test_symbolic_arena.cpp libggg/parity/test_aiger_game.cpp)
+    target_sources(test_ggg PRIVATE libggg/arena/test_symbolic_arena.cpp libggg/parity/test_aiger_game.cpp
+                                    libggg/parity/test_hoa_game.cpp)
     target_link_libraries(test_ggg PRIVATE ggg_symbolic)
 endif()
 

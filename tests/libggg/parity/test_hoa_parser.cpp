@@ -1,7 +1,9 @@
 #include "libggg/parity/hoa.hpp"
+#include "libggg/parity/input.hpp"
 #include <boost/test/unit_test.hpp>
 #include <sstream>
 #include <string>
+#include <variant>
 #include <vector>
 
 using ggg::graphs::GraphValidationError;
@@ -132,6 +134,11 @@ BOOST_AUTO_TEST_CASE(ParityConditionsAndPriorities) {
     // Min odd 4: no mark counts as set 4, even, so bad.
     BOOST_CHECK((std::vector<int>{priority(*min_odd, 4, {}), priority(*min_odd, 4, {3}), priority(*min_odd, 4, {0})} ==
                  std::vector<int>{1, 2, 5}));
+}
+
+BOOST_AUTO_TEST_CASE(ParseInputDetectsHoa) {
+    std::istringstream in("/* leading comment */\n" + COPY);
+    BOOST_CHECK(std::holds_alternative<Automaton>(*ggg::parity::parse_input(in)));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
