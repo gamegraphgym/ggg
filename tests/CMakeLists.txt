@@ -20,6 +20,7 @@ add_executable(test_ggg
     libggg/graphs/test_parser.cpp
     libggg/graphs/test_pgsolver_parser.cpp
     libggg/parity/test_aiger_parser.cpp
+    libggg/parity/test_hoa_parser.cpp
     main.cpp
 )
 
