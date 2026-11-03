@@ -37,9 +37,9 @@ concept HasSolverOptions = requires(SolverType solver, boost::program_options::o
 
 /// A std::variant: an input of one of several kinds, such as parity::Input.
 template <typename T>
-constexpr bool is_variant = false;
+constexpr bool IS_VARIANT = false;
 template <typename... Ts>
-constexpr bool is_variant<std::variant<Ts...>> = true;
+constexpr bool IS_VARIANT<std::variant<Ts...>> = true;
 
 /**
  * @brief Generic wrapper for game solvers
@@ -54,7 +54,7 @@ class GameSolverWrapper {
   private:
     // A Boost graph, as opposed to another input such as parity::aiger::Circuit (the graph concepts need graph_traits).
     template <typename Game>
-    static constexpr bool is_graph = requires { typename Game::vertex_descriptor; };
+    static constexpr bool IsGraph = requires { typename Game::vertex_descriptor; };
 
     struct ParseResult {
         boost::program_options::variables_map vm;
@@ -186,7 +186,7 @@ class GameSolverWrapper {
             // An input of several kinds (std::variant) is validated, prepared, solved and written as the kind it holds.
             const auto solve_and_write = [&](auto &game) {
                 using Game = std::remove_cvref_t<decltype(game)>;
-                if constexpr (is_graph<Game>) {
+                if constexpr (IsGraph<Game>) {
                     LGG_INFO("Successfully parsed game with ", boost::num_vertices(game), " vertices");
                 }
 
@@ -195,7 +195,7 @@ class GameSolverWrapper {
                 LGG_DEBUG("Validating graph");
                 validator_func(game);
                 LGG_DEBUG("Graph validation passed");
-                if constexpr (is_graph<Game>) { // nested: HasPriorityOnVertices<non-graph> is a hard error, even after &&
+                if constexpr (IsGraph<Game>) { // nested: HasPriorityOnVertices<non-graph> is a hard error, even after &&
                     if constexpr (graphs::HasPriorityOnVertices<Game>) {
                         graphs::priority_utilities::compress_priorities(game);
                     }
@@ -242,7 +242,7 @@ class GameSolverWrapper {
 
                 return 0;
             };
-            if constexpr (is_variant<GraphType>) {
+            if constexpr (IS_VARIANT<GraphType>) {
                 return std::visit(solve_and_write, *input);
             } else {
                 return solve_and_write(*input);

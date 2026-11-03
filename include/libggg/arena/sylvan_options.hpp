@@ -20,13 +20,13 @@ class SylvanOptions {
         namespace po = boost::program_options;
         options.add_options()(
             "bdd-memory",
-            po::value<std::size_t>()->default_value(DEFAULT_MIB)->notifier([](std::size_t mib) {
+            po::value<std::size_t>()->default_value(DefaultMib)->notifier([](std::size_t mib) {
                 if (mib < 16 || mib > (std::size_t{1} << 20)) {
                     throw po::error("--bdd-memory must be between 16 and 1048576 MiB, not " + std::to_string(mib));
                 }
             }),
             ("Memory for BDDs in MiB; when it is full, the solver stops with exit code " +
-             std::to_string(SylvanSession::TABLE_FULL_EXIT_CODE))
+             std::to_string(SylvanSession::TableFullExitCode))
                 .c_str());
     }
     void set_options(const boost::program_options::variables_map &options) {
@@ -38,8 +38,8 @@ class SylvanOptions {
     std::size_t bdd_memory_mib() const { return memory_mib_; }
 
   private:
-    static constexpr std::size_t DEFAULT_MIB = 1024;
-    std::size_t memory_mib_ = DEFAULT_MIB;
+    static constexpr std::size_t DefaultMib = 1024;
+    std::size_t memory_mib_ = DefaultMib;
 };
 
 } // namespace arena
