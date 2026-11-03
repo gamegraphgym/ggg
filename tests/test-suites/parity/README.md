@@ -2,7 +2,7 @@
 
 This directory contains 150 parity games, `test000.dot` to `test149.dot`, with 10, 20, …, 100 vertices (15 games per size).
 
-`aiger/` holds parity games given as SYNTCOMP AIGER safety games, for the solvers that read them (see its README).
+`aiger/` and `hoa/` hold parity games given as SYNTCOMP AIGER safety games and extended-HOA automata, for the solvers that read them (see their READMEs).
 
 ## Format
 

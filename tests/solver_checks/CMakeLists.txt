@@ -95,6 +95,19 @@ if(TOOLS_PARITY)
                  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_cli.py
                          $<TARGET_FILE:ggg_parity_solver_recursive_bdd> ${GGG_SUITES}/parity/aiger/halfadder_nomatch.aag)
         set_tests_properties(solver_check.parity.recursive_bdd.aiger solver_check.cli.aiger PROPERTIES LABELS solver_check)
+        # Extended-HOA games: realizability against the SYNTCOMP status (status.csv); 200 random games against an
+        # explicit expansion solved by the reference Zielonka; and the command line.
+        add_test(NAME solver_check.parity.recursive_bdd.hoa
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_hoa.py
+                         $<TARGET_FILE:ggg_parity_solver_recursive_bdd> --suite ${GGG_SUITES}/parity/hoa)
+        add_test(NAME solver_check.random.parity.recursive_bdd.hoa
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_hoa.py
+                         $<TARGET_FILE:ggg_parity_solver_recursive_bdd> --random 200 --seed 1 --dir ${CMAKE_BINARY_DIR}/random_games/hoa)
+        add_test(NAME solver_check.cli.hoa
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_cli.py
+                         $<TARGET_FILE:ggg_parity_solver_recursive_bdd> ${GGG_SUITES}/parity/hoa/Button.tlsf.ehoa)
+        set_tests_properties(solver_check.parity.recursive_bdd.hoa solver_check.random.parity.recursive_bdd.hoa
+                             solver_check.cli.hoa PROPERTIES LABELS solver_check)
     endif()
     foreach(solver ${parity_solvers})
         foreach(aspect regions strategies)
