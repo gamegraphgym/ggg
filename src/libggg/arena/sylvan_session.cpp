@@ -24,7 +24,7 @@ void on_exit() {
                      "Error: out of BDD memory (Sylvan's table is full at %zu MiB); retry with a larger --bdd-memory\n",
                      memory_mib);
         std::fflush(stderr);
-        std::_Exit(ggg::arena::SylvanSession::TABLE_FULL_EXIT_CODE);
+        std::_Exit(ggg::arena::SylvanSession::TableFullExitCode);
     }
 }
 
