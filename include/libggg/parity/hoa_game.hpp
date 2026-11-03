@@ -3,6 +3,7 @@
 #include "libggg/arena/round_arena.hpp"
 #include "libggg/arena/round_game.hpp"
 #include "libggg/parity/hoa.hpp"
+#include <algorithm>
 #include <bit>
 #include <cassert>
 #include <cstddef>
@@ -11,6 +12,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 #include <sylvan_obj.hpp>
@@ -31,16 +33,20 @@ namespace hoa {
  * labels: the largest priority seen infinitely often is that of the edges
  * taken infinitely often. A round sets each bit of q and r to the BDD over
  * (q, u, c) of the edges whose target or priority has that bit set, built
- * as a decision tree on the q bits so that few BDDs are alive at once.
+ * as a decision tree on the q bits so that few BDDs are alive at once;
+ * per state, the edges' unions are built as a decision tree on the bits of
+ * their [target | priority], shared by the bits.
  *
  * BDD variables: x, then u, as arena::RoundArena::Layout lays them out
  * (state first: much smaller BDDs than inputs first on SYNTCOMP's
  * automata), and the controllable APs on the odd variables 1, 3, ...
  *
  * ### Complexity
- * O(E + S) BDD operations for E edges and S states: per edge, its label
- * and a union per bit of the target and priority; per state and bit, one
- * if-then-else on a state bit. Solve it with arena::initial_winner(): the
+ * O(E + S) BDD operations for E edges and S states: per distinct label,
+ * its BDD (once); per edge and bit of the target and priority, at most a
+ * union and a disjointness check (one per branch of the state's decision
+ * tree: far fewer when the targets share leading bits); per state and
+ * bit, one if-then-else on a state bit. Solve it with arena::initial_winner(): the
  * start state's winner, 0 if and only if the controller wins (realizable).
  *
  * @param automaton Must pass GameValidator.
@@ -111,6 +117,18 @@ inline arena::RoundGame make_game(const Automaton &automaton) {
         }
         return Bdd::bddZero();
     };
+    // Labels repeat across states (the parser gives equal label texts one root), so each root's BDD is built once.
+    // shortcut: at most 2^16 cached at a time (each live Bdd costs the garbage collector a task); cleared when full.
+    std::unordered_map<std::size_t, Bdd> labels;
+    const auto cached_label = [&](std::size_t root) {
+        if (const auto it = labels.find(root); it != labels.end()) {
+            return it->second;
+        }
+        if (labels.size() >= (std::size_t{1} << 16)) {
+            labels.clear();
+        }
+        return labels.emplace(root, label_bdd(root)).first->second;
+    };
 
     // next[k]: the new value of q bit k, then of r bit k - q_bits, over (q, u, c). Built as a decision tree on the
     // q bits, states [first, first + 2^level) per call, so that only O(q_bits) sets of them are alive at a time.
@@ -131,23 +149,52 @@ inline arena::RoundGame make_game(const Automaton &automaton) {
             return next;
         }
         const auto &state = automaton.states[first];
-        auto covered = Bdd::bddZero();
+        // The state's edges as (value, label): value = [target | priority], the new values of the next bits.
+        std::vector<std::pair<std::uint64_t, std::size_t>> edges;
+        edges.reserve(state.edges.size());
         for (const auto &edge : state.edges) {
-            const auto label = label_bdd(edge.label != Automaton::NoLabel ? edge.label : state.label);
-            if (!(covered * label).isZero()) {
-                throw graphs::GraphValidationError("HOA game: not deterministic, state " + std::to_string(first));
-            }
-            covered += label;
             auto marks = edge.marks;
             marks.insert(marks.end(), state.marks.begin(), state.marks.end());
-            const auto r = static_cast<unsigned>(priority(parity, automaton.num_sets, marks));
-            for (std::uint32_t k = 0; k < num_next; ++k) {
-                if (k < q_bits ? bit_of(edge.target, q_bits, k) : bit_of(r, r_bits, k - q_bits)) {
-                    next[k] += label;
-                }
-            }
+            const auto r = static_cast<std::uint64_t>(priority(parity, automaton.num_sets, marks));
+            edges.emplace_back((std::uint64_t{edge.target} << r_bits) | r,
+                               edge.label != Automaton::NoLabel ? edge.label : state.label);
         }
-        if (!covered.isOne()) {
+        std::sort(edges.begin(), edges.end());
+        const auto not_deterministic = [&] {
+            throw graphs::GraphValidationError("HOA game: not deterministic, state " + std::to_string(first));
+        };
+        // A decision tree on the bits of the values: the union of the labels of edges [lo, hi), whose values agree
+        // on their first k bits, having added to next[j], j >= k, the union of those whose value has bit j set. Far
+        // fewer unions than one per edge and set bit when the targets share their leading bits.
+        const std::function<Bdd(std::size_t, std::size_t, std::uint32_t)> tree = [&](std::size_t lo, std::size_t hi,
+                                                                                     std::uint32_t k) {
+            if (k == num_next) { // all of them have the same value
+                auto all = Bdd::bddZero();
+                for (std::size_t i = lo; i < hi; ++i) {
+                    const auto label = cached_label(edges[i].second);
+                    if (!(all * label).isZero()) {
+                        not_deterministic();
+                    }
+                    all += label;
+                }
+                return all;
+            }
+            const auto split = std::partition_point(edges.begin() + static_cast<std::ptrdiff_t>(lo),
+                                                    edges.begin() + static_cast<std::ptrdiff_t>(hi),
+                                                    [&](const auto &e) { return !bit_of(e.first, num_next, k); });
+            const auto mid = static_cast<std::size_t>(split - edges.begin());
+            const auto low = lo < mid ? tree(lo, mid, k + 1) : Bdd::bddZero();
+            if (mid == hi) {
+                return low;
+            }
+            const auto high = tree(mid, hi, k + 1);
+            next[k] += high;
+            if (!(low * high).isZero()) {
+                not_deterministic();
+            }
+            return low + high;
+        };
+        if (!tree(0, edges.size(), 0).isOne()) {
             throw graphs::GraphValidationError("HOA game: not complete, state " + std::to_string(first));
         }
         return next;
