@@ -199,7 +199,7 @@ def check_parity(args, games):
                 for w in succ[v]:
                     pred[w].append(v)
             w0, w1 = zielonka(set(range(n)), succ, pred, owner, priority)
-            expected = {v: 0 for v in w0} | {v: 1 for v in w1}
+            expected = {**{v: 0 for v in w0}, **{v: 1 for v in w1}}
             wrong = [v for v in range(n) if regions.get(v) != expected[v]]
             if wrong:
                 problems.append(f"{len(wrong)}/{n} vertices assigned the wrong winner (e.g. {names[wrong[0]]})")

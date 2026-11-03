@@ -35,13 +35,22 @@ concept HasWeightOnVertices = requires(const GraphType &graph) {
 };
 
 /**
+ * @brief Bounds of EdgeWeightValidator and VertexWeightValidator: none, so only finiteness is checked
+ *
+ * Other bounds are a type like this one, with `static constexpr double Min` and `Max`; they are not double
+ * template arguments, which need GCC 11 or Clang 18.
+ */
+struct Unbounded {
+    static constexpr double Min = -std::numeric_limits<double>::infinity();
+    static constexpr double Max = std::numeric_limits<double>::infinity();
+};
+
+/**
  * @brief Validator for edge weights: finite and within configurable bounds
  *
- * @tparam MinWeight Minimum allowed weight (default: -infinity)
- * @tparam MaxWeight Maximum allowed weight (default: +infinity)
+ * @tparam Bounds Allowed range [Bounds::Min, Bounds::Max] (default: Unbounded)
  */
-template <double MinWeight = -std::numeric_limits<double>::infinity(),
-          double MaxWeight = std::numeric_limits<double>::infinity()>
+template <typename Bounds = Unbounded>
 struct EdgeWeightValidator {
     template <HasWeightOnEdges GraphType>
     static void validate(const GraphType &graph) {
@@ -52,12 +61,12 @@ struct EdgeWeightValidator {
             auto source = boost::source(edge, graph);
             auto target = boost::target(edge, graph);
 
-            if (!std::isfinite(weight) || weight < MinWeight || weight > MaxWeight) {
+            if (!std::isfinite(weight) || weight < Bounds::Min || weight > Bounds::Max) {
                 throw GraphValidationError(
                     "Invalid weight " + std::to_string(weight) +
                     " on edge from '" + graph[source].name + "' to '" +
                     graph[target].name + "' (must be finite and in range [" +
-                    std::to_string(MinWeight) + ", " + std::to_string(MaxWeight) + "])");
+                    std::to_string(Bounds::Min) + ", " + std::to_string(Bounds::Max) + "])");
             }
         }
     }
@@ -66,11 +75,9 @@ struct EdgeWeightValidator {
 /**
  * @brief Validator for vertex weights: finite and within configurable bounds
  *
- * @tparam MinWeight Minimum allowed weight (default: -infinity)
- * @tparam MaxWeight Maximum allowed weight (default: +infinity)
+ * @tparam Bounds Allowed range [Bounds::Min, Bounds::Max] (default: Unbounded)
  */
-template <double MinWeight = -std::numeric_limits<double>::infinity(),
-          double MaxWeight = std::numeric_limits<double>::infinity()>
+template <typename Bounds = Unbounded>
 struct VertexWeightValidator {
     template <HasWeightOnVertices GraphType>
     static void validate(const GraphType &graph) {
@@ -79,11 +86,11 @@ struct VertexWeightValidator {
         for (const auto &vertex : boost::make_iterator_range(vertices_begin, vertices_end)) {
             const double weight = graph[vertex].weight;
 
-            if (!std::isfinite(weight) || weight < MinWeight || weight > MaxWeight) {
+            if (!std::isfinite(weight) || weight < Bounds::Min || weight > Bounds::Max) {
                 throw GraphValidationError(
                     "Invalid weight " + std::to_string(weight) +
                     " on vertex '" + graph[vertex].name + "' (must be finite and in range [" +
-                    std::to_string(MinWeight) + ", " + std::to_string(MaxWeight) + "])");
+                    std::to_string(Bounds::Min) + ", " + std::to_string(Bounds::Max) + "])");
             }
         }
     }

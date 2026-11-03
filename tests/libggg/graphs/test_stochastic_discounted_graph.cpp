@@ -5,6 +5,16 @@
 
 #include <boost/test/unit_test.hpp>
 
+namespace {
+
+// Bounds for EdgeWeightValidator (a local class cannot have static data members).
+struct UnitInterval {
+    static constexpr double Min = -1.0;
+    static constexpr double Max = 1.0;
+};
+
+} // namespace
+
 BOOST_AUTO_TEST_SUITE(StochasticDiscountedGraphTests)
 
 BOOST_AUTO_TEST_CASE(CreateSimpleStochasticDiscountedGame) {
@@ -289,6 +299,19 @@ BOOST_AUTO_TEST_CASE(NonFiniteNumbersRejected) {
         BOOST_REQUIRE_MESSAGE(graph != nullptr, text);
         BOOST_CHECK_THROW(StandardValidator::validate(*graph), ggg::graphs::GraphValidationError);
     }
+}
+
+BOOST_AUTO_TEST_CASE(EdgeWeightBounds) {
+    using namespace ggg::stochastic_discounted::graph;
+    using ggg::graphs::weight_utilities::EdgeWeightValidator;
+
+    const auto game = [](const std::string &weight) {
+        std::istringstream in("digraph G { a [player=0]; a -> a [weight=" + weight + ", discount=0.5]; }");
+        return parse_dot(in);
+    };
+    BOOST_CHECK_NO_THROW(EdgeWeightValidator<UnitInterval>::validate(*game("-1")));
+    BOOST_CHECK_THROW(EdgeWeightValidator<UnitInterval>::validate(*game("1.5")), ggg::graphs::GraphValidationError);
+    BOOST_CHECK_NO_THROW(EdgeWeightValidator<>::validate(*game("1e300")));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
