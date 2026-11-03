@@ -7,6 +7,7 @@
 #include <boost/graph/properties.hpp>
 #include <boost/range/iterator_range.hpp>
 #include <algorithm>
+#include <bit>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
@@ -29,7 +30,8 @@ namespace arena {
  * empty and the full vertex set; and the controllable predecessors. The attractor (attractor.hpp)
  * is derived from cpre by default, and a backend may provide a faster
  * overload. Finite-valued labels (priorities, ...) come in as one set per
- * value (label_sets()), queried with max_label(); the explicit backend
+ * value (label_sets()) or, for non-negative integers, one set per bit
+ * (label_bits()), queried with max_label(); the explicit backend
  * overloads max_label() for flat arrays (vertex_labels()). num_vertices()
  * is for sizing input and output only. Backends answer owned_by(player)
  * too, but solvers need ownership only through cpre.
@@ -312,6 +314,71 @@ std::pair<Label, typename A::Set> max_label(const A &arena, const std::map<Label
     }
     assert(false && "max_label: within is empty");
     return {Label{}, std::move(result)};
+}
+
+/**
+ * @brief A non-negative integer label in binary, as one set per bit: bits[j] = {v : bit j of label(v) is 1}
+ *
+ * Built by label_bits(), queried with max_label().
+ */
+template <typename Label, typename Set>
+struct LabelBits {
+    std::vector<Set> bits;
+};
+
+/**
+ * @brief Encode a non-negative integer label as one set per bit
+ *
+ * The binary counterpart of label_sets(): for labels below d, ceil(log2 d)
+ * sets (none if all labels are 0) instead of one per value, so that
+ * max_label() takes O(log d) set operations. Built once, before solving.
+ * Example: `label_bits(game, vertex_labels(graph, [](const auto &p) { return p.priority; }))`.
+ * O(n log d) time (one insert per set bit), O(log d) sets of space.
+ *
+ * @param labels Label of each vertex, indexed by vertex id; each must be non-negative.
+ */
+template <Arena A, std::integral Label>
+LabelBits<Label, typename A::Set> label_bits(const A &arena, const std::vector<Label> &labels) {
+    assert(labels.size() == arena.num_vertices());
+    assert(std::all_of(labels.begin(), labels.end(), [](Label label) { return label >= 0; }));
+    const auto top = labels.empty() ? Label{0} : *std::max_element(labels.begin(), labels.end());
+    LabelBits<Label, typename A::Set> result;
+    result.bits.assign(std::bit_width(static_cast<std::make_unsigned_t<Label>>(top)), arena.empty_set());
+    for (Vertex v = 0; v < labels.size(); ++v) {
+        for (std::size_t j = 0; j < result.bits.size(); ++j) {
+            if (((labels[v] >> j) & 1) != 0) {
+                result.bits[j].insert(v);
+            }
+        }
+    }
+    return result;
+}
+
+/**
+ * @brief The highest label in @p within, and the vertices of @p within with that label (labels in binary)
+ *
+ * For any Arena, over label_bits(): from the highest bit down, keep the
+ * vertices with the bit set if there are any in @p within (and set the bit of
+ * the result), else keep them all, as their bit is clear. One intersection and
+ * one emptiness test per bit: O(log d) set operations for labels below d.
+ *
+ * @param within Must not be empty.
+ */
+template <Arena A, typename Label>
+std::pair<Label, typename A::Set> max_label(const A & /*arena*/, const LabelBits<Label, typename A::Set> &labels,
+                                            const typename A::Set &within) {
+    assert(!within.empty());
+    Label top{0};
+    auto result = within;
+    for (std::size_t j = labels.bits.size(); j-- > 0;) {
+        auto with_bit = result;
+        with_bit &= labels.bits[j];
+        if (!with_bit.empty()) {
+            result = std::move(with_bit);
+            top |= static_cast<Label>(Label{1} << j);
+        }
+    }
+    return {top, std::move(result)};
 }
 
 /**
