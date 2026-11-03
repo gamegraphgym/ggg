@@ -291,6 +291,27 @@ With the build option `GGG_SYMBOLIC`, `SymbolicArena` (`include/libggg/arena/sym
 
 Strategies are optional: the `EdgeSet` operations form the `StrategyArena` concept, and `compute_attractor` and `zielonka` take `NoStrategy` to compute winning regions only, on any `Arena`. `RoundArena` (`include/libggg/arena/round_arena.hpp`) is such an arena, for games given by transition functions (circuits, automata): per round the environment picks inputs u, the controller inputs c, and the state becomes σ(x, u, c), one BDD per state bit, so `cpre` is substitution (Sylvan's `Compose`) and quantification, without a transition relation. Its vertices are both positions of a round, x and (x, u): one vertex per round is only sound for safety games, as Zielonka's subgames must keep some u of a state and drop others. `RoundGame` and `initial_winner` (`include/libggg/arena/round_game.hpp`) solve such a game from its initial vertex.
 
+The paper's reachability game shows the layer. A game type with `name`, `player` and `target` vertex fields (declared with `DEFINE_GAME_GRAPH`) and a solver that checks whether player 0 can force a visit to a target from the first vertex; the solver is a template over the arena, so `player0_wins<ExplicitArena>(graph)` becomes `player0_wins<SymbolicArena>(graph)` (inside `SylvanSession::run`) by changing one type. `compute_attractor(arena, target, player)` without a subgame returns `{attractor, strategy}`, like `graphs::player_utilities::compute_attractor` does for a graph; solvers that call it many times pass a strategy to accumulate into instead. The code below is compiled and run by `tests/libggg/arena/test_reachability_example.cpp` and `test_symbolic_arena.cpp` (`tests/libggg/arena/reachability_example.hpp`).
+
+```cpp
+/// Can player 0 force a visit to a target vertex from the first vertex? Runs on any arena backend A.
+template <ggg::arena::Arena A>
+bool player0_wins(const Graph &graph) {
+    const A arena(ggg::arena::make_arena(graph));
+    auto targets = arena.empty_set();
+    const auto [begin, end] = boost::vertices(graph);
+    for (const auto v : boost::make_iterator_range(begin, end)) {
+        if (graph[v].target) {
+            targets.insert(v);
+        }
+    }
+    auto first = arena.empty_set();
+    first.insert(0);
+    first &= ggg::arena::compute_attractor(arena, targets, 0, arena.full_set());
+    return !first.empty();
+}
+```
+
 ## Solution Types
 
 We define different solution capabilities via C++ concepts and inheritance.

@@ -11,6 +11,7 @@ find_package(Boost REQUIRED COMPONENTS unit_test_framework CONFIG)
 # Test executable
 add_executable(test_ggg
     libggg/arena/test_arena.cpp
+    libggg/arena/test_reachability_example.cpp
     libggg/graphs/test_parity_graph.cpp
     libggg/graphs/test_mean_payoff_graph.cpp
     libggg/graphs/test_priority_utilities.cpp

@@ -1,4 +1,5 @@
 #include "libggg/arena/attractor.hpp"
+#include "libggg/arena/reachability_example.hpp"
 #include "libggg/arena/round_arena.hpp"
 #include "libggg/arena/round_game.hpp"
 #include "libggg/arena/solution.hpp"
@@ -376,6 +377,14 @@ BOOST_AUTO_TEST_CASE(RoundArenaInputOrder) {
         };
         BOOST_CHECK_EQUAL(ggg::arena::initial_winner(game((u * !c) + (!u * c))), 0);
         BOOST_CHECK_EQUAL(ggg::arena::initial_winner(game(u)), 1);
+    });
+}
+
+// The reachability example of the API overview runs on the symbolic arena by changing its arena type.
+BOOST_AUTO_TEST_CASE(ReachabilityExample) {
+    session().run([] {
+        BOOST_CHECK(reachability::player0_wins<SymbolicArena>(reachability::example_game(true)));
+        BOOST_CHECK(!reachability::player0_wins<SymbolicArena>(reachability::example_game(false)));
     });
 }
 
