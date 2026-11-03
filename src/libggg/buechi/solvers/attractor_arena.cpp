@@ -13,9 +13,9 @@ AttractorArenaSolver::Solution AttractorArenaSolver::solve(const ggg::parity::gr
             accepting.insert(v);
         }
     }
-    std::vector<arena::Vertex> strategy(game.num_vertices(), arena::NO_VERTEX);
+    auto strategy = game.empty_edges();
     const auto won = attractor_buechi(game, accepting, strategy);
-    return arena::make_rs_solution(graph, game, won, strategy);
+    return arena::make_rs_solution(graph, won, strategy);
 }
 
 } // namespace buechi

@@ -11,6 +11,7 @@ find_package(Boost REQUIRED COMPONENTS unit_test_framework CONFIG)
 # Test executable
 add_executable(test_ggg
     libggg/arena/test_arena.cpp
+    libggg/arena/test_reachability_example.cpp
     libggg/graphs/test_parity_graph.cpp
     libggg/graphs/test_mean_payoff_graph.cpp
     libggg/graphs/test_priority_utilities.cpp
@@ -34,6 +35,11 @@ target_include_directories(test_ggg
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}
 )
+
+if(GGG_SYMBOLIC)
+    target_sources(test_ggg PRIVATE libggg/arena/test_symbolic_arena.cpp)
+    target_link_libraries(test_ggg PRIVATE ggg_symbolic)
+endif()
 
 # Add test
 add_test(NAME ggg_tests COMMAND test_ggg)

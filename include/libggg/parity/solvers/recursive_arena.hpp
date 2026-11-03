@@ -4,12 +4,10 @@
 #include "libggg/arena/attractor.hpp"
 #include "libggg/parity/graph.hpp"
 #include "libggg/solvers/solver.hpp"
-#include <algorithm>
 #include <array>
-#include <cassert>
-#include <span>
+#include <concepts>
 #include <string>
-#include <vector>
+#include <utility>
 
 namespace ggg {
 namespace parity {
@@ -24,59 +22,55 @@ namespace parity {
  *
  * Strategies: attractor moves; for the top-priority vertices of the player
  * who wins the whole subgame, any move inside it; and the strategies of the
- * recursive calls on traps, carried over.
+ * recursive calls on traps, carried over. With arena::NoStrategy as
+ * @p strategy, only the regions are computed, on any arena::Arena.
  *
  * ### Complexity
  * O(m n^d) time for d priorities: each call does
- * two attractors, O(n/64 + n + m), and two recursive calls. Space: a few sets
- * per recursion level (depth at most n), O(depth n / 64) words, plus the strategy.
+ * two attractors, O(n/64 + n + m), max_label(), and two recursive calls. Space: a few sets
+ * per recursion level (depth at most n), O(depth n / 64) words, plus the strategies, O(n) moves.
  *
- * @param priority Priority of each vertex.
- * @param strategy Of size n: for every vertex of @p subgame owned by the player
- *        who wins it, a winning move is written; other entries may change.
+ * @param priorities Priorities in a form max_label() takes: per-value sets
+ *        (label_sets()), or for the explicit arena a flat array (vertex_labels()).
+ * @param strategy A winning strategy on @p subgame is added: for every vertex owned by the player who wins it,
+ *        its winning moves.
  * @return Winning regions of players 0 and 1, a partition of @p subgame.
  */
-template <arena::Arena A>
-std::array<typename A::Set, 2> zielonka(const A &game, std::span<const int> priority, const typename A::Set &subgame,
-                                        std::vector<arena::Vertex> &strategy) {
+template <arena::Arena A, typename Priorities, arena::StrategyFor<A> Strategy>
+std::array<typename A::Set, 2> zielonka(const A &game, const Priorities &priorities, const typename A::Set &subgame,
+                                        Strategy &strategy) {
     using Set = typename A::Set;
     std::array<Set, 2> won{game.empty_set(), game.empty_set()};
     if (subgame.empty()) {
         return won;
     }
-    int top_priority = -1;
-    subgame.for_each([&](arena::Vertex v) { top_priority = std::max(top_priority, priority[v]); });
+    const auto [top_priority, top] = max_label(game, priorities, subgame);
     const int player = top_priority % 2;
     const int opponent = 1 - player;
 
+    auto attracted = arena::empty_strategy<Strategy>(game);
     Set rest = subgame; // the subgame without the player's attractor to the top priority
-    {
-        Set top = game.empty_set();
-        subgame.for_each([&](arena::Vertex v) {
-            if (priority[v] == top_priority) {
-                top.insert(v);
-            }
-        });
-        rest -= attractor(game, player, top, subgame, &strategy);
-    }
-    const auto sub = zielonka(game, priority, rest, strategy);
+    rest -= compute_attractor(game, top, player, subgame, &attracted);
+    auto sub_strategy = arena::empty_strategy<Strategy>(game);
+    const auto sub = zielonka(game, priorities, rest, sub_strategy);
 
     if (sub[opponent].empty()) {
-        subgame.for_each([&](arena::Vertex v) {
-            if (priority[v] == top_priority && game.owner(v) == player) {
-                strategy[v] = game.successor_in(v, subgame);
-                assert(strategy[v] != arena::NO_VERTEX);
-            }
-        });
+        strategy |= std::move(sub_strategy);
+        strategy |= std::move(attracted);
+        if constexpr (!std::same_as<Strategy, arena::NoStrategy>) {
+            strategy |= game.moves(player, top, subgame);
+        }
         won[player] = subgame;
         return won;
     }
 
     // The opponent's region in the trap rest stays winning; remove its attractor and solve the remainder.
-    const Set lost = attractor(game, opponent, sub[opponent], subgame, &strategy);
+    sub_strategy.restrict_to(sub[opponent]);
+    strategy |= std::move(sub_strategy);
+    const Set lost = compute_attractor(game, sub[opponent], opponent, subgame, &strategy);
     Set remainder = subgame;
     remainder -= lost;
-    won = zielonka(game, priority, remainder, strategy);
+    won = zielonka(game, priorities, remainder, strategy);
     won[opponent] |= lost;
     return won;
 }

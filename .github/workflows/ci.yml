@@ -27,7 +27,7 @@ jobs:
 
       # Optimised, but without -DNDEBUG: assertions stay on in tests and solver checks.
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE=-O2 -DBUILD_TESTING=ON -DTOOLS_ALL=ON
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE=-O2 -DBUILD_TESTING=ON -DTOOLS_ALL=ON -DGGG_SYMBOLIC=ON
 
       - name: Build
         run: cmake --build build -j$(nproc)

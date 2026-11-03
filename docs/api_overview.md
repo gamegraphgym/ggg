@@ -285,7 +285,32 @@ See the implementations of existing solvers under `tools/*/solvers/` as examples
 
 ### Solvers on the Arena
 
-A solver can instead be written once against the `ggg::arena::Arena` concept (`include/libggg/arena/`): vertex ids `0..n-1`, owners, a set type and `attractor(game, player, target, within, &strategy)`. Subgames are sets (bitsets in `ExplicitArena`), so recursion never copies the graph. In `solve()`, build the arena with `make_arena(graph)`, pull labels into flat arrays with `vertex_labels` (indexed by vertex) and `edge_labels` (indexed by edge id), and map the result back with `make_rs_solution`. Examples: `include/libggg/parity/solvers/recursive_arena.hpp`, `include/libggg/buechi/solvers/attractor_arena.hpp`.
+A solver can instead be written once against the `ggg::arena::Arena` concept (`include/libggg/arena/`). The concept is set-level, so that a symbolic (BDD) backend can implement it: set algebra on `Set` (`|=`, `&=`, `-=`, `empty()`, `insert(v)`), `empty_set()`, `full_set()`, `cpre(player, X, within)`, and strategies as an `EdgeSet` (`empty_edges()`, `moves(player, from, into)`, `|=`, `restrict_to(domain)`). `compute_attractor(game, target, player, within, &strategy)` is the least fixed point of `cpre`; `ExplicitArena` overloads it with a linear-time backward search. Subgames are sets (bitsets in `ExplicitArena`), so recursion never copies the graph. Finite-valued labels are queried with `max_label`, from per-value sets (`label_sets`) in general or from a flat array for `ExplicitArena`. In `solve()`, build the arena with `make_arena(graph)`, pull labels into flat arrays with `vertex_labels` (indexed by vertex) and `edge_labels` (indexed by edge id), and map the result back with `make_rs_solution`, which picks one move per vertex. Examples: `include/libggg/parity/solvers/recursive_arena.hpp`, `include/libggg/buechi/solvers/attractor_arena.hpp`.
+
+With the build option `GGG_SYMBOLIC`, `SymbolicArena` (`include/libggg/arena/symbolic_arena.hpp`) implements the concept with BDDs ([Sylvan](https://github.com/trolando/sylvan)): sets are BDDs over the bits of the vertex ids, the edges a relation split by owner, and `cpre` three relational products. It is built from an `ExplicitArena`, and labels come in through `label_sets`. All BDD work runs inside `SylvanSession::run`, on one Lace worker (for parallel BDD operations, change `lace_start` in `src/libggg/arena/sylvan_session.cpp`). On unstructured inputs such as random DOT games the `_bdd` solvers are not competitive (about 300 to 500 times slower than the explicit arena at 1k to 20k vertices); BDDs pay off on games with structure, given symbolically. The same templates run on it unchanged: see `src/libggg/parity/solvers/recursive_bdd.cpp` and `src/libggg/buechi/solvers/attractor_bdd.cpp`.
+
+Strategies are optional: the `EdgeSet` operations form the `StrategyArena` concept, and `compute_attractor` and `zielonka` take `NoStrategy` to compute winning regions only, on any `Arena`. `RoundArena` (`include/libggg/arena/round_arena.hpp`) is such an arena, for games given by transition functions (circuits, automata): per round the environment picks inputs u, the controller inputs c, and the state becomes σ(x, u, c), one BDD per state bit, so `cpre` is substitution (Sylvan's `Compose`) and quantification, without a transition relation. Its vertices are both positions of a round, x and (x, u): one vertex per round is only sound for safety games, as Zielonka's subgames must keep some u of a state and drop others. `RoundGame` and `initial_winner` (`include/libggg/arena/round_game.hpp`) solve such a game from its initial vertex.
+
+The paper's reachability game shows the layer. A game type with `name`, `player` and `target` vertex fields (declared with `DEFINE_GAME_GRAPH`) and a solver that checks whether player 0 can force a visit to a target from the first vertex; the solver is a template over the arena, so `player0_wins<ExplicitArena>(graph)` becomes `player0_wins<SymbolicArena>(graph)` (inside `SylvanSession::run`) by changing one type. `compute_attractor(arena, target, player)` without a subgame returns `{attractor, strategy}`, like `graphs::player_utilities::compute_attractor` does for a graph; solvers that call it many times pass a strategy to accumulate into instead. The code below is compiled and run by `tests/libggg/arena/test_reachability_example.cpp` and `test_symbolic_arena.cpp` (`tests/libggg/arena/reachability_example.hpp`).
+
+```cpp
+/// Can player 0 force a visit to a target vertex from the first vertex? Runs on any arena backend A.
+template <ggg::arena::Arena A>
+bool player0_wins(const Graph &graph) {
+    const A arena(ggg::arena::make_arena(graph));
+    auto targets = arena.empty_set();
+    const auto [begin, end] = boost::vertices(graph);
+    for (const auto v : boost::make_iterator_range(begin, end)) {
+        if (graph[v].target) {
+            targets.insert(v);
+        }
+    }
+    auto first = arena.empty_set();
+    first.insert(0);
+    first &= ggg::arena::compute_attractor(arena, targets, 0, arena.full_set());
+    return !first.empty();
+}
+```
 
 ## Solution Types
 

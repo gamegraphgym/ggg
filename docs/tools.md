@@ -20,12 +20,13 @@ ggg_X_solver_Y [options] <input>
 - `--solver-name`: print the solver's name and exit.
 - `-v`, `-vv`, `-vvv`: show more log output on standard error, up to the compiled `LOG_LEVEL` (see [build options](@ref install)).
 - `-h`, `--help`: show the options and exit.
+- `--bdd-memory <MiB>` (solvers on BDDs, `*_bdd`): memory for the BDDs, 16 to 1048576 MiB (default 1024).
 
 The output lists whatever the solver computes: winning regions (vertex name → winning player), strategies (vertex name → successor) and values. Vertices are identified by their `name`. In JSON the solution is `{"time_parse": <ms>, "time_prep": <ms>, "time_solve": <ms>, "time_total": <ms>, "solution": {"winning_regions": {...}, "strategy": {...}, "values": {...}}}`.
 
 Before solving, the tools validate the game and compress its priorities (keeping their order and parity, so the largest priority is at most the number of vertices). Solvers assume compressed priorities; `time_solve` excludes this preparation, which is reported as `time_prep`.
 
-Exit codes: 0 on success, 2 for a bad command line (unknown option, invalid `--format`, missing or extra `<input>`) or input that cannot be parsed, 3 for a game that fails validation (see [the game conventions](@ref games)), 1 for any other error (for example a file that cannot be opened).
+Exit codes: 0 on success, 2 for a bad command line (unknown option, invalid `--format`, missing or extra `<input>`) or input that cannot be parsed, 3 for a game that fails validation (see [the game conventions](@ref games)), 4 for a BDD solver whose BDD memory (`--bdd-memory`) is full, 1 for any other error (for example a file that cannot be opened).
 
 
 ### Input File Formats {#input_formats}

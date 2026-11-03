@@ -78,7 +78,17 @@ if(TOOLS_PARITY)
     set_tests_properties(solver_check.cli PROPERTIES LABELS solver_check)
     ggg_add_generator_check(ggg_parity_generate "-vx 0" "-c -3" "--max-priority -1" "-vx 1 -mo 2" "-mo 3 -mxo 2" "-vx 5 -mxo 6")
     ggg_add_random_games(parity ggg_parity_generate --seed 1 -vx 10 -mo 1 -mxo 3 -c 300)
-    foreach(solver recursive recursive_arena priority_promotion progressive_small_progress_measures)
+    set(parity_solvers recursive recursive_arena priority_promotion progressive_small_progress_measures)
+    if(GGG_SYMBOLIC)
+        list(APPEND parity_solvers recursive_bdd)
+        ggg_add_star_game_check(ggg_parity_solver_recursive_bdd)
+        # A full BDD table (--bdd-memory) stops the solver with exit code 4 and a message.
+        add_test(NAME solver_check.bdd_memory
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_bdd_memory.py
+                         $<TARGET_FILE:ggg_parity_solver_recursive_bdd>)
+        set_tests_properties(solver_check.bdd_memory PROPERTIES LABELS solver_check)
+    endif()
+    foreach(solver ${parity_solvers})
         foreach(aspect regions strategies)
             ggg_add_solver_check(parity.${solver}.${aspect}
                 parity --suite ${GGG_SUITES}/parity --suite ${GGG_REGRESSIONS}/parity --aspect ${aspect}
@@ -95,7 +105,11 @@ endif()
 if(TOOLS_BUECHI)
     # Büchi games are parity games with priorities 0 and 1.
     ggg_add_random_games(buechi ggg_parity_generate --seed 2 -vx 10 -mo 1 -mxo 3 -mp 1 -c 300)
-    foreach(solver attractor attractor_arena)
+    set(buechi_solvers attractor attractor_arena)
+    if(GGG_SYMBOLIC)
+        list(APPEND buechi_solvers attractor_bdd)
+    endif()
+    foreach(solver ${buechi_solvers})
         foreach(aspect regions strategies)
             ggg_add_solver_check(buechi.${solver}.${aspect}
                 parity --suite ${GGG_SUITES}/buechi --suite ${GGG_REGRESSIONS}/buechi --aspect ${aspect}

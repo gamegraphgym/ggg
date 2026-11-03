@@ -25,6 +25,14 @@ concept HasSolveMethod = requires(SolverType solver, const GraphType &graph) {
     solver.solve(graph);
 };
 
+/// Solvers with command-line options of their own (e.g. arena::SylvanOptions): added to the options, set before solving.
+template <typename SolverType>
+concept HasSolverOptions = requires(SolverType solver, boost::program_options::options_description &options,
+                                    const boost::program_options::variables_map &values) {
+    SolverType::add_options(options);
+    solver.set_options(values);
+};
+
 /**
  * @brief Generic wrapper for game solvers
  * @tparam GraphType The graph type (ParityGraph, MeanPayoffGraph)
@@ -49,6 +57,9 @@ class GameSolverWrapper {
         desc.add_options()("format,f", boost::program_options::value<std::string>()->default_value("plain"), "Output format: plain | json (default: plain)");
         desc.add_options()("time-only,t", "Only output the times to solve, parse and prepare (validate and compress priorities), and the total (in milliseconds)");
         desc.add_options()("solver-name", "Output solver name");
+        if constexpr (HasSolverOptions<SolverType>) {
+            SolverType::add_options(desc);
+        }
 
 #ifdef ENABLE_LOGGING
 #if LOG_LEVEL >= 3 // below INFO there is nothing for -v to reveal
@@ -173,6 +184,9 @@ class GameSolverWrapper {
 
             // Create solver and measure time
             SolverType solver;
+            if constexpr (HasSolverOptions<SolverType>) {
+                solver.set_options(vm);
+            }
             LGG_DEBUG("Starting solver: ", solver.get_name());
 
             static_assert(HasSolveMethod<SolverType, GraphType>,

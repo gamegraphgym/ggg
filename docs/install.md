@@ -72,6 +72,7 @@ Game Graph Gym provides several CMake options to customize the build:
 | `TOOLS_MEAN_PAYOFF` | OFF | Build executables for mean-payoff game tools |
 | `TOOLS_STOCHASTIC_DISCOUNTED` | OFF | Build executables for discounted stochastic games |
 | `BUILD_TESTING` | OFF | Build unit tests and enable CTest integration |
+| `GGG_SYMBOLIC` | OFF | Build the symbolic (BDD) arena backend and its solvers (`*_bdd`). Fetches [Sylvan](https://github.com/trolando/sylvan) v1.11.0 at configure time (needs network access, a C compiler and CMake >= 3.23) |
 | `CMAKE_BUILD_TYPE` | None | Build configuration, see below |
 | `LOG_LEVEL` | 5 (Debug), 2 (otherwise) | Most verbose log level compiled in: 0=NONE, 1=ERROR, 2=WARN, 3=INFO, 4=DEBUG, 5=TRACE. Solvers' `-v` flags can only show levels up to this one. |
 
