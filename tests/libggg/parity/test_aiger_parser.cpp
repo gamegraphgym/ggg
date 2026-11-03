@@ -1,7 +1,9 @@
 #include "libggg/parity/aiger.hpp"
+#include "libggg/parity/input.hpp"
 #include <boost/test/unit_test.hpp>
 #include <sstream>
 #include <string>
+#include <variant>
 #include <vector>
 
 using ggg::parity::aiger::Circuit;
@@ -131,6 +133,17 @@ BOOST_AUTO_TEST_CASE(MalformedInput) {
     } catch (const ParseError &e) {
         BOOST_CHECK(std::string(e.what()).find("line 3") != std::string::npos);
     }
+}
+
+BOOST_AUTO_TEST_CASE(ParseInputDetectsAiger) {
+    const auto input = [](const std::string &text) {
+        std::istringstream in(text);
+        return ggg::parity::parse_input(in);
+    };
+    BOOST_CHECK(std::holds_alternative<Circuit>(*input("aag 1 1 0 1 0\n2\n2\n")));
+    BOOST_CHECK(std::holds_alternative<Circuit>(*input("aig 1 1 0 1 0\n2\n")));
+    BOOST_CHECK(std::holds_alternative<ggg::parity::graph::Graph>(*input("parity 0;\n0 0 0 0;\n")));
+    BOOST_CHECK(std::holds_alternative<ggg::parity::graph::Graph>(*input("digraph { a [player=0, priority=0]; a -> a; }")));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

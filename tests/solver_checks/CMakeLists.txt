@@ -87,6 +87,14 @@ if(TOOLS_PARITY)
                  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_bdd_memory.py
                          $<TARGET_FILE:ggg_parity_solver_recursive_bdd>)
         set_tests_properties(solver_check.bdd_memory PROPERTIES LABELS solver_check)
+        # AIGER safety games: realizability against the SYNTCOMP status in each game's comments; and the command line.
+        add_test(NAME solver_check.parity.recursive_bdd.aiger
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_aiger.py
+                         $<TARGET_FILE:ggg_parity_solver_recursive_bdd> ${GGG_SUITES}/parity/aiger)
+        add_test(NAME solver_check.cli.aiger
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_cli.py
+                         $<TARGET_FILE:ggg_parity_solver_recursive_bdd> ${GGG_SUITES}/parity/aiger/halfadder_nomatch.aag)
+        set_tests_properties(solver_check.parity.recursive_bdd.aiger solver_check.cli.aiger PROPERTIES LABELS solver_check)
     endif()
     foreach(solver ${parity_solvers})
         foreach(aspect regions strategies)
