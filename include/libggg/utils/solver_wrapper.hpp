@@ -229,14 +229,24 @@ class GameSolverWrapper {
                     std::cout << "Total time: " << total_time << " ms" << std::endl;
                 } else {
                     if (output_format == "json") {
-                        // One struct with time and solution JSON
+                        // One struct with times, the solver's statistics if it has them, and solution JSON
                         std::cout << "{\"time_parse\": " << parse_time << ", \"time_prep\": " << prep_time << ", \"time_solve\": " << solve_time
-                                  << ", \"time_total\": " << total_time << ", \"solution\": " << solutions::to_json(game, solution) << "}" << std::endl;
+                                  << ", \"time_total\": " << total_time;
+                        if constexpr (solutions::HasStatistics<decltype(solution)>) {
+                            std::cout << ", \"statistics\": ";
+                            solutions::write_statistics(std::cout, solution, true);
+                        }
+                        std::cout << ", \"solution\": " << solutions::to_json(game, solution) << "}" << std::endl;
                     } else {
                         // plain: human-readable, vertices identified by name
                         std::cout << "Game parsed in " << parse_time << " ms, prepared in " << prep_time << " ms, solved in " << solve_time << " ms." << std::endl;
                         solutions::write_plain(std::cout, game, solution);
                         std::cout << std::endl;
+                        if constexpr (solutions::HasStatistics<decltype(solution)>) {
+                            std::cout << "Statistics: ";
+                            solutions::write_statistics(std::cout, solution, false);
+                            std::cout << std::endl;
+                        }
                     }
                 }
 

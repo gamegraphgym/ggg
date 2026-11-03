@@ -7,6 +7,7 @@
 #include "libggg/utils/logging.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -194,7 +195,11 @@ class Simplex {
         normalize_objective_row();
     }
 
+    /// Pivots performed so far, in both phases.
+    std::size_t get_pivot_count() const { return pivotCount; }
+
     void perform_pivot(int pivot_row, int pivot_col) {
+        ++pivotCount;
         int total_cols = tableau[0].size();
         double pivot_element = tableau[pivot_row][pivot_col];
         if (std::fabs(pivot_element) < 1e-8) {
@@ -346,4 +351,5 @@ class Simplex {
     int artificialVar = 0;
     int origVars;
     bool bland = false; // the last pivot was degenerate: choose the next one by Bland's rule
+    std::size_t pivotCount = 0;
 };

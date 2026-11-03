@@ -17,9 +17,9 @@ namespace {
 
 // The initial winner of the round game that build() returns, built and solved in a Sylvan session of memory_mib MiB.
 template <typename Build>
-solutions::ISolution solve_round_game(std::size_t memory_mib, Build build) {
+RecursiveBddParitySolver::InitialSolution solve_round_game(std::size_t memory_mib, Build build) {
     const arena::SylvanSession session(memory_mib);
-    solutions::ISolution solution;
+    RecursiveBddParitySolver::InitialSolution solution;
     session.run([&] {
         const auto ms_since = [](auto since) {
             return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - since).count();
@@ -28,7 +28,9 @@ solutions::ISolution solve_round_game(std::size_t memory_mib, Build build) {
         const auto game = build();
         LGG_INFO("Game built in ", ms_since(build_start), " ms");
         const auto solve_start = std::chrono::steady_clock::now();
-        solution.winner = arena::initial_winner(game);
+        ZielonkaStatistics statistics;
+        solution.winner = arena::initial_winner(game, &statistics);
+        set_statistics(statistics, solution);
         LGG_INFO("Game solved (Zielonka) in ", ms_since(solve_start), " ms");
     });
     return solution;
@@ -44,17 +46,19 @@ RecursiveBddParitySolver::Solution RecursiveBddParitySolver::solve(const graph::
         const auto priorities =
             arena::label_bits(game, arena::vertex_labels(graph, [](const auto &p) { return p.priority; }));
         auto strategy = game.empty_edges();
-        const auto won = zielonka(game, priorities, game.full_set(), strategy);
-        solution = arena::make_rs_solution(graph, won, strategy);
+        ZielonkaStatistics statistics;
+        const auto won = zielonka(game, priorities, game.full_set(), strategy, &statistics);
+        solution = arena::make_rs_solution<Solution>(graph, won, strategy);
+        set_statistics(statistics, solution);
     });
     return solution;
 }
 
-solutions::ISolution RecursiveBddParitySolver::solve(const aiger::Circuit &circuit) {
+RecursiveBddParitySolver::InitialSolution RecursiveBddParitySolver::solve(const aiger::Circuit &circuit) {
     return solve_round_game(bdd_memory_mib(), [&] { return aiger::make_game(circuit); });
 }
 
-solutions::ISolution RecursiveBddParitySolver::solve(const hoa::Automaton &automaton) {
+RecursiveBddParitySolver::InitialSolution RecursiveBddParitySolver::solve(const hoa::Automaton &automaton) {
     return solve_round_game(bdd_memory_mib(), [&] { return hoa::make_game(automaton); });
 }
 

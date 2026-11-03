@@ -2,6 +2,7 @@
 #pragma once
 
 #include "libggg/parity/graph.hpp"
+#include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
 
 namespace ggg {
@@ -19,10 +20,14 @@ namespace buechi {
  *
  * Time O(n * (n + m)): at most n rounds of two attractor computations,
  * each O(n + m) set operations. Space O(n + m).
+ *
+ * Statistics: `rounds` (of the main loop) and `attractors` (attractor computations).
  */
-class AttractorSolver : public ggg::solvers::Solver<ggg::parity::graph::Graph, ggg::solutions::RSSolution<ggg::parity::graph::Graph>> {
+class AttractorSolver
+    : public ggg::solvers::Solver<ggg::parity::graph::Graph,
+                                  ggg::solutions::WithStatistics<ggg::solutions::RSSolution<ggg::parity::graph::Graph>>> {
   public:
-    using Solution = ggg::solutions::RSSolution<ggg::parity::graph::Graph>;
+    using Solution = ggg::solutions::WithStatistics<ggg::solutions::RSSolution<ggg::parity::graph::Graph>>;
     Solution solve(const ggg::parity::graph::Graph &graph) override;
     std::string get_name() const override { return "Buechi Game Solver (Iterative Attractor Algorithm)"; }
 };

@@ -22,7 +22,21 @@ ggg_X_solver_Y [options] <input>
 - `-h`, `--help`: show the options and exit.
 - `--bdd-memory <MiB>` (solvers on BDDs, `*_bdd`): memory for the BDDs, 16 to 1048576 MiB (default 1024).
 
-The output lists whatever the solver computes: winning regions (vertex name → winning player), strategies (vertex name → successor) and values. Vertices are identified by their `name`. In JSON the solution is `{"time_parse": <ms>, "time_prep": <ms>, "time_solve": <ms>, "time_total": <ms>, "solution": {"winning_regions": {...}, "strategy": {...}, "values": {...}}}`.
+The output lists whatever the solver computes: winning regions (vertex name → winning player), strategies (vertex name → successor) and values. Vertices are identified by their `name`. In JSON the solution is `{"time_parse": <ms>, "time_prep": <ms>, "time_solve": <ms>, "time_total": <ms>, "statistics": {...}, "solution": {"winning_regions": {...}, "strategy": {...}, "values": {...}}}`.
+
+Every solver also reports **statistics**, counters of its run that do not depend on the machine: in plain output a last line `Statistics: {name:value,...}`, in JSON the `statistics` object (counters as numbers, notes as strings).
+
+| Solvers | Statistics |
+|---|---|
+| parity `recursive`, `recursive_arena`, `recursive_bdd` (also on AIGER and HOA input) | `recursive_calls` (including the outermost one), `max_depth` (0 for the outermost call), `attractors` |
+| parity `priority_promotion` | `queries`, `promotions`, `dominions`, `max_queries_per_dominion`, `max_promotions_per_dominion` |
+| parity `progressive_small_progress_measures` | `lifts`, `rounds` (of lifting followed by cycle analysis) |
+| Büchi `attractor`, `attractor_arena`, `attractor_bdd` | `rounds`, `attractors` |
+| mean-payoff `msca` | `scaling_levels`, `unit_updates`, `delta_lifts`, `removed_vertices`, `preprocessing`, `strategy_player0`, and times `preprocessing_ms`, `solving_ms`, `strategy_player0_ms` |
+| mean-payoff `mse` | `iterations`, `lifts`, `strategy_player0`, and times `solving_ms`, `strategy_player0_ms` |
+| stochastic discounted `value` | `iterations`, `lifts` |
+| stochastic discounted `strategy` | `iterations`, `switches`, `lp_pivots` (simplex pivots, both phases) |
+| stochastic discounted `objective` | `iterations`, `switches`, `stales`, `lp_pivots` |
 
 Before solving, the tools validate the game and compress its priorities (keeping their order and parity, so the largest priority is at most the number of vertices). Solvers assume compressed priorities; `time_solve` excludes this preparation, which is reported as `time_prep`.
 

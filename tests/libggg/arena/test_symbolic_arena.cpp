@@ -256,7 +256,7 @@ BOOST_AUTO_TEST_CASE(LabelsAndSolutionMatchExplicitArena) {
             BOOST_CHECK((members(won_only[1]) == members(explicit_won[1])));
 
             // One move per vertex owned by its winner, along an edge that stays in its region.
-            const auto solution = ggg::arena::make_rs_solution(graph, won, strategy);
+            const auto solution = ggg::arena::make_rs_solution<ggg::solutions::RSSolution<Graph>>(graph, won, strategy);
             for (int v = 0; v < n; ++v) {
                 const int winner = solution.get_winning_player(v);
                 BOOST_CHECK(explicit_won[winner].contains(v));

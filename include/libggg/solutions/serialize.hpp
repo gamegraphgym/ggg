@@ -7,7 +7,8 @@
  * Works for any solution type: the initial winner, winning regions,
  * strategies and values are written when the solution provides a known
  * `winner` (0 or 1), `get_winning_regions()`, `get_strategies()` and
- * `get_values()` respectively.
+ * `get_values()` respectively; write_statistics() writes a solution's
+ * statistics (HasStatistics).
  */
 
 #include "libggg/solutions/concepts.hpp"
@@ -120,6 +121,25 @@ std::string to_json(const GraphType &graph, const Solution &solution) {
 template <typename GraphType, typename Solution>
 void write_plain(std::ostream &os, const GraphType &graph, const Solution &solution) {
     detail::write_solution(os, graph, solution, false);
+}
+
+/// Write the statistics of @p solution as a JSON object (numbers unquoted) or as `{name:value,...}` (plain).
+template <HasStatistics Solution>
+void write_statistics(std::ostream &os, const Solution &solution, bool json) {
+    os << '{';
+    bool first = true;
+    for (const auto &[name, value] : solution.get_statistics()) {
+        if (!first) {
+            os << ',';
+        }
+        first = false;
+        if (json) {
+            os << utils::json_string(name) << ':' << utils::json_value(value);
+        } else {
+            os << name << ':' << value;
+        }
+    }
+    os << '}';
 }
 
 } // namespace solutions

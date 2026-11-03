@@ -1,6 +1,7 @@
 #pragma once
 
 #include "libggg/parity/graph.hpp"
+#include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
 #include <boost/graph/graph_traits.hpp>
 #include <map>
@@ -10,30 +11,8 @@
 namespace ggg {
 namespace parity {
 
-/**
- * @brief Solution type for recursive solver that includes statistics
- */
-class RecursiveParitySolution : public ggg::solutions::RSSolution<graph::Graph> {
-  private:
-    size_t max_depth_reached_ = 0;
-    size_t subgames_created_ = 0;
-
-  public:
-    RecursiveParitySolution() = default;
-
-    void set_max_depth_reached(size_t depth) { max_depth_reached_ = depth; }
-    void set_subgames_created(size_t count) { subgames_created_ = count; }
-
-    std::map<std::string, std::string> get_statistics() const {
-        std::map<std::string, std::string> stats;
-        stats["max_depth_reached"] = std::to_string(max_depth_reached_);
-        stats["subgames_created"] = std::to_string(subgames_created_);
-        return stats;
-    }
-
-    size_t get_max_depth_reached() const { return max_depth_reached_; }
-    size_t get_subgames_created() const { return subgames_created_; }
-};
+/// Solution of the recursive solver: winning regions, strategies and statistics.
+using RecursiveParitySolution = ggg::solutions::WithStatistics<ggg::solutions::RSSolution<graph::Graph>>;
 
 /**
  * @brief Simple recursive parity game solver
@@ -41,6 +20,9 @@ class RecursiveParitySolution : public ggg::solutions::RSSolution<graph::Graph> 
  * Implementation of the classical recursive algorithm for parity games
  * based on @cite DBLP:journals/tcs/Zielonka98. This algorithm recursively
  * computes winning regions by finding attractor sets and removing dominated vertices.
+ *
+ * Statistics: `recursive_calls` (including the outermost one and those on empty subgames), `max_depth` (0 for the
+ * outermost call) and `attractors` (attractor computations).
  */
 class RecursiveParitySolver : public ggg::solvers::Solver<graph::Graph, RecursiveParitySolution> {
   public:
@@ -51,10 +33,10 @@ class RecursiveParitySolver : public ggg::solvers::Solver<graph::Graph, Recursiv
 
   private:
     size_t max_recursion_depth_;
-    bool enable_statistics_;
 
     size_t max_reached_depth_;
-    size_t subgames_created_;
+    size_t recursive_calls_;
+    size_t attractors_;
 
     std::set<graph::Vertex> working_set_;
     std::map<graph::Vertex, graph::Vertex> vertex_mapping_;

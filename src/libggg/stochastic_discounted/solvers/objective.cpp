@@ -137,16 +137,15 @@ void StochasticDiscountedObjectiveSolver::solve_simplex(
     std::vector<double> &sol_vec,
     double &obj) {
     while (solver.calculate_simplex()) {
-        lpiter++;
     }
     solver.get_full_results(sol_vec, obj, true);
 }
 
 auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
-    -> ggg::solutions::RSQSolution<graphs_t> {
+    -> ObjectiveSolutionType {
     LGG_INFO("Starting objective improvement solver for stochastic discounted game");
 
-    ggg::solutions::RSQSolution<graphs_t> solution;
+    ObjectiveSolutionType solution;
     if (boost::num_vertices(graph) == 0) {
         LGG_WARN("Empty graph provided");
         return solution;
@@ -154,7 +153,6 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
 
     switches = 0;
     iterations = 0;
-    lpiter = 0;
     distributions = g::get_probabilistic_distributions(graph);
     stales = 0;
 
@@ -317,7 +315,6 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
         solver.update_objective_row(n_obj_coeff);
         solver.normalize_objective_row();
         while (solver.calculate_simplex()) {
-            lpiter++;
         }
         solver.get_full_results(sol_vec, obj, true);
 
@@ -336,10 +333,10 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
 
     set_solution(graph, distributions, sol, strategy, solution);
 
-    LGG_TRACE("Solved with ", iterations, " iterations");
-    LGG_TRACE("Solved with ", lpiter, " LP pivotes");
-    LGG_TRACE("Solved with ", switches, " switches");
-    LGG_TRACE("Solved with ", stales, " stales");
+    solution.set_statistic("iterations", iterations);
+    solution.set_statistic("switches", switches);
+    solution.set_statistic("stales", stales);
+    solution.set_statistic("lp_pivots", solver.get_pivot_count());
     return solution;
 }
 

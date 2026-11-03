@@ -1,5 +1,6 @@
 #pragma once
 
+#include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
 #include "libggg/stochastic_discounted/graph.hpp"
 #include "libggg/utils/uintqueue.hpp"
@@ -9,7 +10,7 @@
 namespace ggg {
 namespace stochastic_discounted {
 
-using ValueSolutionType = ggg::solutions::RSQSolution<graph::Graph>;
+using ValueSolutionType = ggg::solutions::WithStatistics<ggg::solutions::RSQSolution<graph::Graph>>;
 
 /**
  * @brief Value iteration algorithm for stochastic discounted games
@@ -23,6 +24,8 @@ using ValueSolutionType = ggg::solutions::RSQSolution<graph::Graph>;
  * This takes O(log(1 / (1e-7 * (1 - λ))) / (1 - λ)) passes over the graph, where λ is the largest
  * discount, so the run time grows like 1 / (1 - λ) as discounts approach 1; each pass evaluates
  * the out-edges of every vertex. Space: O(|V|).
+ *
+ * Statistics: `iterations` (passes over the vertices) and `lifts` (value updates).
  */
 class StochasticDiscountedValueSolver : public ggg::solvers::Solver<graph::Graph, ValueSolutionType> {
   public:

@@ -8,7 +8,7 @@
 namespace ggg {
 namespace parity {
 
-ggg::solutions::RSSolution<graph::Graph> ProgressiveSmallProgressMeasuresSolver::solve(const graph::Graph &graph) {
+ProgressiveSmallProgressMeasuresSolver::Solution ProgressiveSmallProgressMeasuresSolver::solve(const graph::Graph &graph) {
     assert(graphs::priority_utilities::get_max_priority(graph) <= static_cast<int>(boost::num_vertices(graph)) &&
            "priorities must be compressed (see compress_priorities)");
     // Implementation moved from solvers/parity/progressive_small_progress_measures
@@ -66,7 +66,9 @@ ggg::solutions::RSSolution<graph::Graph> ProgressiveSmallProgressMeasuresSolver:
         }
     }
 
+    int64_t rounds = 0;
     while (true) {
+        ++rounds;
         while (!todo.empty()) {
             int n = todo_pop();
             auto vertex = node_to_vertex(*pv, n);
@@ -95,7 +97,9 @@ ggg::solutions::RSSolution<graph::Graph> ProgressiveSmallProgressMeasuresSolver:
         }
     }
 
-    ggg::solutions::RSSolution<graph::Graph> solution;
+    Solution solution;
+    solution.set_statistic("lifts", lift_count);
+    solution.set_statistic("rounds", rounds);
 
     for (auto vertex_it = vertices.first; vertex_it != vertices.second; ++vertex_it) {
         auto vertex = *vertex_it;
