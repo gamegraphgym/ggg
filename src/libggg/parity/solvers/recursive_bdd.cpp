@@ -6,6 +6,8 @@
 #include "libggg/parity/aiger_game.hpp"
 #include "libggg/parity/hoa_game.hpp"
 #include "libggg/parity/solvers/recursive_arena.hpp"
+#include "libggg/utils/logging.hpp"
+#include <chrono>
 #include <cstddef>
 
 namespace ggg {
@@ -18,7 +20,17 @@ template <typename Build>
 solutions::ISolution solve_round_game(std::size_t memory_mib, Build build) {
     const arena::SylvanSession session(memory_mib);
     solutions::ISolution solution;
-    session.run([&] { solution.winner = arena::initial_winner(build()); });
+    session.run([&] {
+        const auto ms_since = [](auto since) {
+            return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - since).count();
+        };
+        const auto build_start = std::chrono::steady_clock::now();
+        const auto game = build();
+        LGG_INFO("Game built in ", ms_since(build_start), " ms");
+        const auto solve_start = std::chrono::steady_clock::now();
+        solution.winner = arena::initial_winner(game);
+        LGG_INFO("Game solved (Zielonka) in ", ms_since(solve_start), " ms");
+    });
     return solution;
 }
 
