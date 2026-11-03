@@ -196,8 +196,8 @@ class GameSolverWrapper {
             } else {
                 if (output_format == "json") {
                     // One struct with time and solution JSON
-                    std::cout << "{\"time\": " << total_time << ", \"parse_time\": " << parse_time << ", \"prep_time\": " << prep_time
-                              << ", \"solve_time\": " << solve_time << ", \"solution\": " << solutions::to_json(*graph, solution) << "}" << std::endl;
+                    std::cout << "{\"time_parse\": " << parse_time << ", \"time_prep\": " << prep_time << ", \"time_solve\": " << solve_time
+                              << ", \"time_total\": " << total_time << ", \"solution\": " << solutions::to_json(*graph, solution) << "}" << std::endl;
                 } else {
                     // plain: human-readable, vertices identified by name
                     std::cout << "Game parsed in " << parse_time << " ms, prepared in " << prep_time << " ms, solved in " << solve_time << " ms." << std::endl;

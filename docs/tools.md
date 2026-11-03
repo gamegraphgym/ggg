@@ -21,9 +21,9 @@ ggg_X_solver_Y [options] <input>
 - `-v`, `-vv`, `-vvv`: show more log output on standard error, up to the compiled `LOG_LEVEL` (see [build options](@ref install)).
 - `-h`, `--help`: show the options and exit.
 
-The output lists whatever the solver computes: winning regions (vertex name → winning player), strategies (vertex name → successor) and values. Vertices are identified by their `name`. In JSON the solution is `{"time": <total ms>, "parse_time": <ms>, "prep_time": <ms>, "solve_time": <ms>, "solution": {"winning_regions": {...}, "strategy": {...}, "values": {...}}}`.
+The output lists whatever the solver computes: winning regions (vertex name → winning player), strategies (vertex name → successor) and values. Vertices are identified by their `name`. In JSON the solution is `{"time_parse": <ms>, "time_prep": <ms>, "time_solve": <ms>, "time_total": <ms>, "solution": {"winning_regions": {...}, "strategy": {...}, "values": {...}}}`.
 
-Before solving, the tools validate the game and compress its priorities (keeping their order and parity, so the largest priority is at most the number of vertices). Solvers assume compressed priorities; `solve_time` excludes this preparation, which is reported as `prep_time`.
+Before solving, the tools validate the game and compress its priorities (keeping their order and parity, so the largest priority is at most the number of vertices). Solvers assume compressed priorities; `time_solve` excludes this preparation, which is reported as `time_prep`.
 
 Exit codes: 0 on success, 2 for a bad command line (unknown option, invalid `--format`, missing or extra `<input>`) or input that cannot be parsed, 3 for a game that fails validation (see [the game conventions](@ref games)), 1 for any other error (for example a file that cannot be opened).
 
