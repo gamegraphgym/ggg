@@ -3,19 +3,20 @@
 #include "libggg/graphs/graph_utilities.hpp"
 #include "libggg/graphs/validator.hpp"
 #include <algorithm>
-#include <cctype>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
+#include <functional>
 #include <ios>
 #include <istream>
-#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -63,7 +64,7 @@ struct Automaton {
     unsigned num_sets = 0;          ///< Number of acceptance sets of the Acceptance: line.
     std::string acceptance;         ///< The acceptance condition, its tokens concatenated without spaces.
     std::vector<State> states;      ///< Size States:.
-    std::vector<Node> nodes;        ///< The nodes of all labels and aliases.
+    std::vector<Node> nodes;        ///< The nodes of all labels and aliases; labels share nodes (equal texts, literals).
 };
 
 /// A parity condition (HOA `parity max|min even|odd k`): whether the largest or smallest set seen infinitely often decides, and whether it must be even.
@@ -141,7 +142,13 @@ struct HoaReader {
                       Punct,
                       Section,
                       End } kind = Kind::End;
-    std::string text;
+    std::string_view text; ///< Into the input, which outlives the reader.
+
+    // The C locale's character classes, without the calls into the C library.
+    static bool is_space(char c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
+    static bool is_digit(char c) { return c >= '0' && c <= '9'; }
+    static bool is_alpha(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
+    static bool is_word(char c) { return is_alpha(c) || is_digit(c) || c == '_' || c == '-'; }
 
     [[noreturn]] void fail(const std::string &msg) const {
         throw graphs::ParseError("HOA parsing error, line " + std::to_string(line) + ": " + msg);
@@ -149,7 +156,7 @@ struct HoaReader {
 
     void skip_space() {
         for (;;) {
-            while (!s.empty() && std::isspace(static_cast<unsigned char>(s.front())) != 0) {
+            while (!s.empty() && is_space(s.front())) {
                 line += s.front() == '\n' ? 1 : 0;
                 s.remove_prefix(1);
             }
@@ -178,24 +185,24 @@ struct HoaReader {
     /// Read the next token into kind and text.
     void next() {
         skip_space();
-        text.clear();
+        text = {};
         if (s.empty()) {
             kind = Kind::End;
             return;
         }
         const auto word = [&](std::size_t from) {
             std::size_t n = from;
-            while (n < s.size() && (std::isalnum(static_cast<unsigned char>(s[n])) != 0 || s[n] == '_' || s[n] == '-')) {
+            while (n < s.size() && is_word(s[n])) {
                 ++n;
             }
             return n;
         };
         const char c = s.front();
         std::size_t n = 1;
-        if (std::isdigit(static_cast<unsigned char>(c)) != 0) {
+        if (is_digit(c)) {
             kind = Kind::Int;
             n = word(0);
-        } else if (std::isalpha(static_cast<unsigned char>(c)) != 0 || c == '_') {
+        } else if (is_alpha(c) || c == '_') {
             n = word(0);
             kind = n < s.size() && s[n] == ':' ? Kind::Header : Kind::Ident;
             n += kind == Kind::Header ? 1 : 0;
@@ -215,21 +222,26 @@ struct HoaReader {
             kind = Kind::Section;
             const auto end = s.find("--", 2);
             n = end == std::string_view::npos ? s.size() : end + 2;
-        } else if (std::string_view("[]{}()&|!").find(c) != std::string_view::npos) {
+        } else if (c == '[' || c == ']' || c == '{' || c == '}' || c == '(' || c == ')' || c == '&' || c == '|' ||
+                   c == '!') {
             kind = Kind::Punct;
         } else {
             fail(std::string("unexpected character '") + c + "'");
         }
         text = s.substr(0, n);
-        line += static_cast<std::size_t>(std::count(text.begin(), text.end(), '\n'));
+        if (kind == Kind::String || kind == Kind::Section) { // the only tokens that can span lines
+            line += static_cast<std::size_t>(std::count(text.begin(), text.end(), '\n'));
+        }
         s.remove_prefix(n);
     }
 
     bool is(Kind k, std::string_view t = {}) const { return kind == k && (t.empty() || text == t); }
+    /// Faster is(Kind::Punct, {c}), for the labels.
+    bool is_punct(char c) const { return kind == Kind::Punct && text.front() == c; }
 
     void expect(Kind k, std::string_view t, const char *what) {
         if (!is(k, t)) {
-            fail(std::string("expected ") + what + ", got '" + text + "'");
+            fail(std::string("expected ") + what + ", got '" + std::string(text) + "'");
         }
         next();
     }
@@ -238,7 +250,7 @@ struct HoaReader {
         unsigned value = 0;
         const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
         if (kind != Kind::Int || error != std::errc{} || end != text.data() + text.size()) {
-            fail("expected a number, got '" + text + "'");
+            fail("expected a number, got '" + std::string(text) + "'");
         }
         next();
         return value;
@@ -249,15 +261,25 @@ struct HoaReader {
 struct LabelParser {
     HoaReader &reader;
     Automaton &automaton;
-    const std::map<std::string, std::size_t> &aliases;
+    const std::map<std::string, std::size_t, std::less<>> &aliases;
+
+    std::vector<std::size_t> literals; ///< [2 ap + negated]: the node of the literal, made once (labels are mostly literals)
 
     std::size_t add(Automaton::Node node) {
         automaton.nodes.push_back(node);
         return automaton.nodes.size() - 1;
     }
+    std::size_t literal(unsigned ap, bool negated) {
+        literals.resize(std::max<std::size_t>(literals.size(), 2 * std::size_t{automaton.num_aps}), Automaton::NoLabel);
+        auto &node = literals[(2 * ap) + (negated ? 1 : 0)];
+        if (node == Automaton::NoLabel) {
+            node = negated ? add({Automaton::Node::Op::Not, 0, literal(ap, false), 0}) : add({Automaton::Node::Op::Ap, ap});
+        }
+        return node;
+    }
     std::size_t disjunction() {
         auto left = conjunction();
-        while (reader.is(HoaReader::Kind::Punct, "|")) {
+        while (reader.is_punct('|')) {
             reader.next();
             left = add({Automaton::Node::Op::Or, 0, left, conjunction()});
         }
@@ -265,7 +287,7 @@ struct LabelParser {
     }
     std::size_t conjunction() {
         auto left = negation();
-        while (reader.is(HoaReader::Kind::Punct, "&")) {
+        while (reader.is_punct('&')) {
             reader.next();
             left = add({Automaton::Node::Op::And, 0, left, negation()});
         }
@@ -274,11 +296,13 @@ struct LabelParser {
     std::size_t negation() {
         using Op = Automaton::Node::Op;
         using Kind = HoaReader::Kind;
-        if (reader.is(Kind::Punct, "!")) {
+        if (reader.is_punct('!')) {
             reader.next();
-            return add({Op::Not, 0, negation(), 0});
+            const auto inner = negation();
+            const auto &node = automaton.nodes[inner];
+            return node.op == Op::Ap ? literal(node.ap, true) : add({Op::Not, 0, inner, 0});
         }
-        if (reader.is(Kind::Punct, "(")) {
+        if (reader.is_punct('(')) {
             reader.next();
             const auto inner = disjunction();
             reader.expect(Kind::Punct, ")", "')'");
@@ -292,7 +316,7 @@ struct LabelParser {
         if (reader.is(Kind::Alias)) {
             const auto it = aliases.find(reader.text);
             if (it == aliases.end()) {
-                reader.fail("undefined alias " + reader.text);
+                reader.fail("undefined alias " + std::string(reader.text));
             }
             reader.next();
             return it->second;
@@ -301,7 +325,7 @@ struct LabelParser {
         if (ap >= automaton.num_aps) {
             reader.fail("AP " + std::to_string(ap) + " is not declared");
         }
-        return add({Op::Ap, ap});
+        return literal(ap, false);
     }
 };
 
@@ -325,10 +349,12 @@ struct LabelParser {
  */
 inline std::shared_ptr<Automaton> parse(std::istream &in) {
     using Kind = detail::HoaReader::Kind;
-    const std::string input{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    std::ostringstream buffer;
+    buffer << in.rdbuf(); // in bulk: much faster than an istreambuf_iterator
+    const std::string input = std::move(buffer).str();
     detail::HoaReader reader{input};
     Automaton automaton;
-    std::map<std::string, std::size_t> aliases;
+    std::map<std::string, std::size_t, std::less<>> aliases;
     detail::LabelParser labels{reader, automaton, aliases};
     bool seen_states = false, seen_aps = false, seen_acceptance = false;
     std::vector<unsigned> controllable;
@@ -348,9 +374,9 @@ inline std::shared_ptr<Automaton> parse(std::istream &in) {
     reader.expect(Kind::Ident, "v1", "'v1'");
     while (!reader.is(Kind::Section, "--BODY--")) {
         if (!reader.is(Kind::Header)) {
-            reader.fail("expected a header item or --BODY--, got '" + reader.text + "'");
+            reader.fail("expected a header item or --BODY--, got '" + std::string(reader.text) + "'");
         }
-        const std::string header = reader.text;
+        const std::string_view header = reader.text;
         reader.next();
         if (header == "States:") {
             automaton.states.resize(reader.integer());
@@ -371,7 +397,7 @@ inline std::shared_ptr<Automaton> parse(std::istream &in) {
             if (!reader.is(Kind::Alias)) {
                 reader.fail("expected an alias name");
             }
-            const std::string name = reader.text;
+            const std::string name(reader.text);
             reader.next();
             aliases[name] = labels.disjunction();
         } else if (header == "Acceptance:") {
@@ -404,13 +430,28 @@ inline std::shared_ptr<Automaton> parse(std::istream &in) {
         }
         return state;
     };
+    // Labels repeat (in SYNTCOMP's automata 2 to 10 times each), so each label text is parsed once. Texts with a '/'
+    // are not cached: a comment may hide the ']' the text ends at.
+    std::unordered_map<std::string_view, std::size_t> parsed_labels;
     const auto label = [&] {
         if (!reader.is(Kind::Punct, "[")) {
             return Automaton::NoLabel;
         }
+        const auto end = reader.s.find(']');
+        const auto text = reader.s.substr(0, end);
+        const bool cacheable = end != std::string_view::npos && text.find('/') == std::string_view::npos;
+        if (const auto it = cacheable ? parsed_labels.find(text) : parsed_labels.end(); it != parsed_labels.end()) {
+            reader.line += static_cast<std::size_t>(std::count(text.begin(), text.end(), '\n'));
+            reader.s.remove_prefix(end + 1);
+            reader.next();
+            return it->second;
+        }
         reader.next();
         const auto root = labels.disjunction();
         reader.expect(Kind::Punct, "]", "']'");
+        if (cacheable) {
+            parsed_labels.emplace(text, root);
+        }
         return root;
     };
     const auto marks = [&] {
@@ -427,7 +468,7 @@ inline std::shared_ptr<Automaton> parse(std::istream &in) {
     reader.next();
     while (!reader.is(Kind::Section, "--END--")) {
         if (!reader.is(Kind::Header, "State:")) {
-            reader.fail("expected 'State:' or --END--, got '" + reader.text + "'");
+            reader.fail("expected 'State:' or --END--, got '" + std::string(reader.text) + "'");
         }
         reader.next();
         const auto state_label = label();
