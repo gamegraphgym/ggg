@@ -62,9 +62,14 @@ concept HasValueMapping = requires(const SolutionType &solution,
 
 /**
  * @brief C++20 concept for solution types that provide initial state status
+ *
+ * The winner of the initial state, as ISolution (and the types derived from it) records it: 0 or 1, or -1 if the
+ * solver did not determine it.
  */
 template <typename SolutionType>
-concept HasInitialStateStatus = true;
+concept HasInitialStateStatus = requires(const SolutionType &solution) {
+    { solution.winner } -> std::convertible_to<int>;
+};
 
 } // namespace solutions
 } // namespace ggg

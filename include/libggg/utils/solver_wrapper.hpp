@@ -14,6 +14,8 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <type_traits>
+#include <variant>
 #include <vector>
 
 namespace ggg {
@@ -33,9 +35,16 @@ concept HasSolverOptions = requires(SolverType solver, boost::program_options::o
     solver.set_options(values);
 };
 
+/// A std::variant: an input of one of several kinds, such as parity::Input.
+template <typename T>
+constexpr bool is_variant = false;
+template <typename... Ts>
+constexpr bool is_variant<std::variant<Ts...>> = true;
+
 /**
  * @brief Generic wrapper for game solvers
- * @tparam GraphType The graph type (ParityGraph, MeanPayoffGraph)
+ * @tparam GraphType The game type: a graph (parity::graph::Graph, ...), another input (parity::aiger::Circuit), or a
+ *         std::variant of these, for which the validator and the solver take each alternative
  * @tparam SolverType The solver class for the graph type
  * @tparam ParserFunc The parser function type
  * @tparam ValidatorFunc The validator function type
@@ -43,6 +52,10 @@ concept HasSolverOptions = requires(SolverType solver, boost::program_options::o
 template <typename GraphType, typename SolverType, typename ParserFunc, typename ValidatorFunc>
 class GameSolverWrapper {
   private:
+    // A Boost graph, as opposed to another input such as parity::aiger::Circuit (the graph concepts need graph_traits).
+    template <typename Game>
+    static constexpr bool is_graph = requires { typename Game::vertex_descriptor; };
+
     struct ParseResult {
         boost::program_options::variables_map vm;
         std::string input; // "-" means stdin
@@ -152,7 +165,7 @@ class GameSolverWrapper {
             // Parse input game
             std::string input_file = parsed.input;
             std::string output_format = vm["format"].template as<std::string>();
-            std::shared_ptr<GraphType> graph;
+            std::shared_ptr<GraphType> input;
 
             LGG_INFO("Parsing input from: ", (input_file == "-" ? "stdin" : input_file));
 
@@ -164,63 +177,76 @@ class GameSolverWrapper {
             };
             const auto parse_start = std::chrono::steady_clock::now();
             if (input_file == "-") {
-                graph = parser_func(std::cin);
+                input = parser_func(std::cin);
             } else {
-                graph = parser_func(input_file);
+                input = parser_func(input_file);
             }
 
             const double parse_time = elapsed_ms(parse_start);
-            LGG_INFO("Successfully parsed game with ", boost::num_vertices(*graph), " vertices");
-
-            // Validate, then normalise: solvers assume compressed priorities (largest priority <= |V|)
-            const auto prep_start = std::chrono::steady_clock::now();
-            LGG_DEBUG("Validating graph");
-            validator_func(*graph);
-            LGG_DEBUG("Graph validation passed");
-            if constexpr (graphs::HasPriorityOnVertices<GraphType>) {
-                graphs::priority_utilities::compress_priorities(*graph);
-            }
-            const double prep_time = elapsed_ms(prep_start);
-
-            // Create solver and measure time
-            SolverType solver;
-            if constexpr (HasSolverOptions<SolverType>) {
-                solver.set_options(vm);
-            }
-            LGG_DEBUG("Starting solver: ", solver.get_name());
-
-            static_assert(HasSolveMethod<SolverType, GraphType>,
-                          "Solver must have solve() method");
-
-            const auto solve_start = std::chrono::steady_clock::now();
-            auto solution = solver.solve(*graph);
-            const double solve_time = elapsed_ms(solve_start);
-            const double total_time = elapsed_ms(parse_start);
-
-            LGG_DEBUG("Solver completed in ", solve_time, " milliseconds");
-
-            LGG_INFO("Solver completed; emitting results");
-
-            // Output results
-            if (vm.count("time-only")) {
-                std::cout << "Time to solve: " << solve_time << " ms" << std::endl;
-                std::cout << "Time to parse: " << parse_time << " ms" << std::endl;
-                std::cout << "Time to prepare: " << prep_time << " ms" << std::endl;
-                std::cout << "Total time: " << total_time << " ms" << std::endl;
-            } else {
-                if (output_format == "json") {
-                    // One struct with time and solution JSON
-                    std::cout << "{\"time_parse\": " << parse_time << ", \"time_prep\": " << prep_time << ", \"time_solve\": " << solve_time
-                              << ", \"time_total\": " << total_time << ", \"solution\": " << solutions::to_json(*graph, solution) << "}" << std::endl;
-                } else {
-                    // plain: human-readable, vertices identified by name
-                    std::cout << "Game parsed in " << parse_time << " ms, prepared in " << prep_time << " ms, solved in " << solve_time << " ms." << std::endl;
-                    solutions::write_plain(std::cout, *graph, solution);
-                    std::cout << std::endl;
+            // An input of several kinds (std::variant) is validated, prepared, solved and written as the kind it holds.
+            const auto solve_and_write = [&](auto &game) {
+                using Game = std::remove_cvref_t<decltype(game)>;
+                if constexpr (is_graph<Game>) {
+                    LGG_INFO("Successfully parsed game with ", boost::num_vertices(game), " vertices");
                 }
-            }
 
-            return 0;
+                // Validate, then normalise: solvers assume compressed priorities (largest priority <= |V|)
+                const auto prep_start = std::chrono::steady_clock::now();
+                LGG_DEBUG("Validating graph");
+                validator_func(game);
+                LGG_DEBUG("Graph validation passed");
+                if constexpr (is_graph<Game>) { // nested: HasPriorityOnVertices<non-graph> is a hard error, even after &&
+                    if constexpr (graphs::HasPriorityOnVertices<Game>) {
+                        graphs::priority_utilities::compress_priorities(game);
+                    }
+                }
+                const double prep_time = elapsed_ms(prep_start);
+
+                // Create solver and measure time
+                SolverType solver;
+                if constexpr (HasSolverOptions<SolverType>) {
+                    solver.set_options(vm);
+                }
+                LGG_DEBUG("Starting solver: ", solver.get_name());
+
+                static_assert(HasSolveMethod<SolverType, Game>,
+                              "Solver must have solve() method");
+
+                const auto solve_start = std::chrono::steady_clock::now();
+                auto solution = solver.solve(game);
+                const double solve_time = elapsed_ms(solve_start);
+                const double total_time = elapsed_ms(parse_start);
+
+                LGG_DEBUG("Solver completed in ", solve_time, " milliseconds");
+
+                LGG_INFO("Solver completed; emitting results");
+
+                // Output results
+                if (vm.count("time-only")) {
+                    std::cout << "Time to solve: " << solve_time << " ms" << std::endl;
+                    std::cout << "Time to parse: " << parse_time << " ms" << std::endl;
+                    std::cout << "Time to prepare: " << prep_time << " ms" << std::endl;
+                    std::cout << "Total time: " << total_time << " ms" << std::endl;
+                } else {
+                    if (output_format == "json") {
+                        // One struct with time and solution JSON
+                        std::cout << "{\"time_parse\": " << parse_time << ", \"time_prep\": " << prep_time << ", \"time_solve\": " << solve_time
+                                  << ", \"time_total\": " << total_time << ", \"solution\": " << solutions::to_json(game, solution) << "}" << std::endl;
+                    } else {
+                        // plain: human-readable, vertices identified by name
+                        std::cout << "Game parsed in " << parse_time << " ms, prepared in " << prep_time << " ms, solved in " << solve_time << " ms." << std::endl;
+                        solutions::write_plain(std::cout, game, solution);
+                        std::cout << std::endl;
+                    }
+                }
+
+                return 0;
+            };
+            if constexpr (is_variant<GraphType>) {
+                return std::visit(solve_and_write, *input);
+            } else {
+                return solve_and_write(*input);
+            }
 
         } catch (const ggg::graphs::ParseError &e) {
             LGG_ERROR("ParseError caught: ", e.what());
@@ -249,7 +275,7 @@ class GameSolverWrapper {
 #define GGG_GAME_SOLVER_MAIN(GraphType, ParserFunc, ValidatorType, SolverType)                                             \
     int main(int argc, char *argv[]) {                                                                                     \
         auto parser_func = [](auto &&input) { return ParserFunc(input); };                                                 \
-        auto validator_func = [](const GraphType &graph) { ValidatorType::validate(graph); };                              \
+        auto validator_func = [](const auto &game) { ValidatorType::validate(game); };                                     \
         return ggg::utils::GameSolverWrapper<GraphType, SolverType, decltype(parser_func), decltype(validator_func)>::run( \
             argc, argv, parser_func, validator_func);                                                                      \
     }
