@@ -4,11 +4,13 @@
  * @file serialize.hpp
  * @brief Plain-text and JSON output of solutions, identifying vertices by name.
  *
- * Works for any solution type: winning regions, strategies and values are
- * written when the solution provides `get_winning_regions()`,
- * `get_strategies()` and `get_values()` respectively.
+ * Works for any solution type: the initial winner, winning regions,
+ * strategies and values are written when the solution provides a known
+ * `winner` (0 or 1), `get_winning_regions()`, `get_strategies()` and
+ * `get_values()` respectively.
  */
 
+#include "libggg/solutions/concepts.hpp"
 #include "libggg/strategy/deterministic.hpp"
 #include "libggg/strategy/finite_memory.hpp"
 #include "libggg/strategy/mixing.hpp"
@@ -68,6 +70,12 @@ void write_solution(std::ostream &os, const GraphType &graph, const Solution &so
 
     if (json) {
         os << '{';
+    }
+    if constexpr (HasInitialStateStatus<Solution>) {
+        if (solution.winner >= 0) {
+            member("initial_winner", "Initial winner");
+            os << solution.winner;
+        }
     }
     if constexpr (HasRegionMap<Solution>) {
         member("winning_regions", "Winning regions");

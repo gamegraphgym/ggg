@@ -2,6 +2,8 @@
 
 This directory contains 150 parity games, `test000.dot` to `test149.dot`, with 10, 20, …, 100 vertices (15 games per size).
 
+`aiger/` holds parity games given as SYNTCOMP AIGER safety games, for the solvers that read them (see its README).
+
 ## Format
 
 Each `.dot` file contains a parity game in Graphviz DOT format with the following vertex attributes:

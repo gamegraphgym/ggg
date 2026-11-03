@@ -1,7 +1,9 @@
 #pragma once
 
 #include "libggg/arena/sylvan_options.hpp"
+#include "libggg/parity/aiger.hpp"
 #include "libggg/parity/graph.hpp"
+#include "libggg/solutions/isolution.hpp"
 #include "libggg/solvers/solver.hpp"
 #include <string>
 
@@ -19,12 +21,34 @@ namespace parity {
  *
  * Time O(m n^d) set operations for d priorities, each polynomial in the
  * sizes of the BDDs; encoding and output O((n + m) log n).
+ *
+ * It also solves a game given symbolically (an Input that is not a graph)
+ * on an arena::RoundArena that never lists its vertices, and then gives
+ * only the initial winner.
  */
 class RecursiveBddParitySolver : public ggg::solvers::Solver<graph::Graph, ggg::solutions::RSSolution<graph::Graph>>,
                                  public arena::SylvanOptions {
   public:
     using Solution = ggg::solutions::RSSolution<graph::Graph>;
     Solution solve(const graph::Graph &graph) override;
+
+    /**
+     * @brief The initial winner of an AIGER safety game (SYNTCOMP): 0 if and only if @p circuit is realizable
+     *
+     * Builds the game as an arena::RoundArena (aiger::make_game()), which
+     * has no transition relation, and runs Zielonka's algorithm on it
+     * (arena::initial_winner()); all of that is part of the solve time.
+     *
+     * Time: one BDD operation per AND gate, then Zielonka on two
+     * priorities: a constant number of attractors, each at most one step
+     * per state of the 2^(L+1) states for L latches; each step is at most
+     * two Compose and a few quantifications, polynomial in the sizes of
+     * the BDDs. Space: the BDDs.
+     *
+     * @param circuit Must pass aiger::SafetyGameValidator.
+     */
+    ggg::solutions::ISolution solve(const aiger::Circuit &circuit);
+
     std::string get_name() const override { return "Recursive Parity Game Solver (BDD arena)"; }
 };
 

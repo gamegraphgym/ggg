@@ -3,7 +3,7 @@
 We've defined data structures and solvers for some common game types:
 
 - **Büchi Games**: Games with Büchi acceptance conditions
-- **Parity Games**: Games with parity winning conditions
+- **Parity Games**: Games with parity winning conditions, also given as SYNTCOMP AIGER safety games, solved on BDDs
 - **Mean-Payoff Games**: Games with mean-payoff objectives
 - **Stochastic Discounted Games**: Probabilistic games with discounted payoffs
 
@@ -21,3 +21,4 @@ Winning conditions:
 - **Büchi:** a parity game with priorities `0` and `1`; player 1 wins if a priority-1 vertex is seen infinitely often.
 - **Mean-payoff:** player 0 maximises, player 1 minimises the long-run average of vertex weights; player 0 wins where the value is positive, player 1 where it is 0 or negative.
 - **Stochastic discounted:** player 0 maximises, player 1 minimises the expected discounted sum of edge weights; player 0 wins where the value is at least 0. Edges from probabilistic vertices carry probabilities and no weight or discount. They may lead to probabilistic vertices, including along cycles, as long as every cycle of probabilistic vertices can be left: a set of probabilistic vertices with no edge out of it is rejected (exit code 3).
+- **AIGER safety (SYNTCOMP):** a parity game with priorities `0` and `1` given as a circuit: each step the environment (player 1) sets the inputs not named `controllable_...`, then the controller (player 0) the others, and the latches take their next values; the controller loses once the output `bad` is 1, and the circuit is realizable if the controller wins from the latches' reset values (the game, an `arena::RoundArena`: `include/libggg/parity/aiger_game.hpp`).
