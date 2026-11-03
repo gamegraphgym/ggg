@@ -4,6 +4,7 @@
 #include "libggg/arena/round_game.hpp"
 #include "libggg/arena/solution.hpp"
 #include "libggg/arena/sylvan_session.hpp"
+#include "libggg/arena/sylvan_test_session.hpp"
 #include "libggg/arena/symbolic_arena.hpp"
 #include "libggg/parity/solvers/recursive_arena.hpp"
 #include <boost/test/unit_test.hpp>
@@ -23,14 +24,9 @@ using ggg::arena::SylvanSession;
 using ggg::arena::SymbolicArena;
 using ggg::arena::Vertex;
 using ggg::arena::VertexSet;
+using ggg::test::session;
 
 namespace {
-
-// One Sylvan session for all symbolic tests: Sylvan is a process-wide singleton.
-const SylvanSession &session() {
-    static const SylvanSession instance(1024);
-    return instance;
-}
 
 template <typename Set>
 std::vector<Vertex> members(const Set &set) {
