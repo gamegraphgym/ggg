@@ -57,7 +57,7 @@ std::array<typename A::Set, 2> zielonka(const A &game, std::span<const int> prio
                 top.insert(v);
             }
         });
-        rest -= attractor(game, player, top, subgame, &strategy);
+        rest -= compute_attractor(game, top, player, subgame, &strategy);
     }
     const auto sub = zielonka(game, priority, rest, strategy);
 
@@ -73,7 +73,7 @@ std::array<typename A::Set, 2> zielonka(const A &game, std::span<const int> prio
     }
 
     // The opponent's region in the trap rest stays winning; remove its attractor and solve the remainder.
-    const Set lost = attractor(game, opponent, sub[opponent], subgame, &strategy);
+    const Set lost = compute_attractor(game, sub[opponent], opponent, subgame, &strategy);
     Set remainder = subgame;
     remainder -= lost;
     won = zielonka(game, priority, remainder, strategy);

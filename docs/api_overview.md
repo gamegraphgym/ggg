@@ -285,7 +285,7 @@ See the implementations of existing solvers under `tools/*/solvers/` as examples
 
 ### Solvers on the Arena
 
-A solver can instead be written once against the `ggg::arena::Arena` concept (`include/libggg/arena/`): vertex ids `0..n-1`, owners, a set type and `attractor(game, player, target, within, &strategy)`. Subgames are sets (bitsets in `ExplicitArena`), so recursion never copies the graph. In `solve()`, build the arena with `make_arena(graph)`, pull labels into flat arrays with `vertex_labels` (indexed by vertex) and `edge_labels` (indexed by edge id), and map the result back with `make_rs_solution`. Examples: `include/libggg/parity/solvers/recursive_arena.hpp`, `include/libggg/buechi/solvers/attractor_arena.hpp`.
+A solver can instead be written once against the `ggg::arena::Arena` concept (`include/libggg/arena/`): vertex ids `0..n-1`, owners, a set type and `compute_attractor(game, target, player, within, &strategy)`. Subgames are sets (bitsets in `ExplicitArena`), so recursion never copies the graph. In `solve()`, build the arena with `make_arena(graph)`, pull labels into flat arrays with `vertex_labels` (indexed by vertex) and `edge_labels` (indexed by edge id), and map the result back with `make_rs_solution`. Examples: `include/libggg/parity/solvers/recursive_arena.hpp`, `include/libggg/buechi/solvers/attractor_arena.hpp`.
 
 ## Solution Types
 

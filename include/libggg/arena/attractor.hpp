@@ -17,12 +17,13 @@ namespace arena {
  * forces a visit to @p target while the play stays in @p within. Vertices
  * not owned by @p player (including probabilistic ones) count as adversarial.
  *
- * This is the operation through which solvers use an arena. The explicit
- * backend implements it by backward search: a worklist over predecessors,
- * and per opponent vertex an escape counter, set to its out-degree inside
- * @p within when the vertex is first met and decremented per successor
- * attracted. A symbolic backend implements the same operation as the
- * least fixed point of iterated controllable predecessors.
+ * Named and ordered as graphs::player_utilities::compute_attractor. This is
+ * the operation through which solvers use an arena. The explicit backend
+ * implements it by backward search: a worklist over predecessors, and per
+ * opponent vertex an escape counter, set to its out-degree inside @p within
+ * when the vertex is first met and decremented per successor attracted. A
+ * symbolic backend implements the same operation as the least fixed point
+ * of iterated controllable predecessors.
  *
  * ### Complexity
  * O(n/64 + |A| + E') time, where E' is the number of edges with an endpoint
@@ -36,8 +37,8 @@ namespace arena {
  *        is written into (*strategy)[v]. Following these moves reaches
  *        @p target. Other entries are left unchanged.
  */
-inline VertexSet attractor(const ExplicitArena &arena, int player, const VertexSet &target, const VertexSet &within,
-                           std::vector<Vertex> *strategy) {
+inline VertexSet compute_attractor(const ExplicitArena &arena, const VertexSet &target, int player,
+                                   const VertexSet &within, std::vector<Vertex> *strategy) {
     assert(strategy == nullptr || strategy->size() == arena.num_vertices());
     // escapes[v] == NO_VERTEX: v not met yet. Entries set here are reset via touched before returning.
     thread_local std::vector<Vertex> escapes;

@@ -57,7 +57,7 @@ To change a game's file format or properties, edit the field lists, not the pars
 
 They combine as `RSolution`, `RSSolution`, `RSQSolution` and so on. The concepts in `solutions/concepts.hpp` describe these capabilities. The strategy representations (deterministic, mixing, finite-memory) are in `include/libggg/strategy/`.
 
-**Arena (#30).** `include/libggg/arena/` (`ggg::arena`) lets a solver be written once as a template over `concept Arena`: vertex ids `0..n-1`, owners, a `Set` type and `attractor(...)`. The explicit backend is `ExplicitArena` (CSR adjacency, edge ids) with `VertexSet` bitsets, so subgames are masks; vertex and edge labels (priorities, weights, ...) are flat arrays from `vertex_labels` and `edge_labels`. Only `ggg_parity_solver_recursive_arena` and `ggg_buechi_solver_attractor_arena` use it so far.
+**Arena (#30).** `include/libggg/arena/` (`ggg::arena`) lets a solver be written once as a template over `concept Arena`: vertex ids `0..n-1`, owners, a `Set` type and `compute_attractor(...)`. The explicit backend is `ExplicitArena` (CSR adjacency, edge ids) with `VertexSet` bitsets, so subgames are masks; vertex and edge labels (priorities, weights, ...) are flat arrays from `vertex_labels` and `edge_labels`. Only `ggg_parity_solver_recursive_arena` and `ggg_buechi_solver_attractor_arena` use it so far.
 
 **Command-line front end.** `GGG_GAME_SOLVER_MAIN(Graph, parse_dot, Validator, Solver)` (`include/libggg/utils/solver_wrapper.hpp`) gives every solver binary the same interface:
 - Arguments: a positional `<input>` (`-` reads stdin), `-f plain|json`, `--time-only`, `--solver-name` and `-v`.

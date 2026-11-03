@@ -22,7 +22,7 @@ namespace arena {
  *
  * Solvers are written once against this concept. An arena has vertex ids
  * 0 .. n-1 with owners, a set type with the usual set operations (masks
- * over the ids), and the attractor operation, a free function found by
+ * over the ids), and the compute_attractor operation, a free function found by
  * argument-dependent lookup (see attractor.hpp). The explicit backend is
  * ExplicitArena; a symbolic (BDD) backend would provide its own Set and
  * attractor. Strategies are vectors indexed by vertex, NO_VERTEX for none.
@@ -36,7 +36,7 @@ concept Arena = requires(const A &arena, Vertex v, int player, const typename A:
     { arena.full_set() } -> std::same_as<typename A::Set>;
     /// A successor of v inside set, or NO_VERTEX.
     { arena.successor_in(v, set) } -> std::same_as<Vertex>;
-    { attractor(arena, player, set, set, strategy) } -> std::same_as<typename A::Set>;
+    { compute_attractor(arena, set, player, set, strategy) } -> std::same_as<typename A::Set>;
     mutable_set.insert(v);
     mutable_set |= set;
     mutable_set &= set;

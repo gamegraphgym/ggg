@@ -168,7 +168,7 @@ BOOST_AUTO_TEST_CASE(AttractorMatchesReference) {
         const int player = round % 3 == 0 ? 1 : 0;
 
         std::vector<Vertex> strategy(n, ggg::arena::NO_VERTEX);
-        const VertexSet attr = attractor(arena, player, target, within, &strategy);
+        const VertexSet attr = compute_attractor(arena, target, player, within, &strategy);
         const auto ref = ggg::graphs::player_utilities::compute_attractor(graph, target_ref, player, &within_ref).first;
         const auto got = members(attr);
         BOOST_CHECK_EQUAL_COLLECTIONS(got.begin(), got.end(), ref.begin(), ref.end());

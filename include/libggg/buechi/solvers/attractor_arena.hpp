@@ -53,7 +53,7 @@ std::array<typename A::Set, 2> attractor_buechi(const A &game, const typename A:
         Set targets = accepting;
         targets &= active;
         Set avoid = active; // from here, player 0 avoids accepting vertices for good
-        avoid -= attractor(game, buechi_player, targets, active, &strategy);
+        avoid -= compute_attractor(game, targets, buechi_player, active, &strategy);
 
         if (avoid.empty()) {
             move_within(targets, buechi_player, active);
@@ -63,7 +63,7 @@ std::array<typename A::Set, 2> attractor_buechi(const A &game, const typename A:
 
         // avoid is a trap for player 1; player 0 wins its attractor.
         move_within(avoid, opponent, avoid);
-        const Set lost = attractor(game, opponent, avoid, active, &strategy);
+        const Set lost = compute_attractor(game, avoid, opponent, active, &strategy);
         won[opponent] |= lost;
         active -= lost;
     }
