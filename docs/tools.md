@@ -63,6 +63,10 @@ parity 2;
 2 0 0 0;
 ```
 
+### AIGER safety games {#aiger}
+
+`ggg_parity_solver_recursive_bdd` also reads a [SYNTCOMP](https://www.syntcomp.org/) safety game given as an [AIGER](https://fmv.jku.at/aiger/) circuit, ASCII (`.aag`) or binary (`.aig`), detected by the header (also on standard input). The game's vertices are the circuit's states, exponentially many in its latches, so the solver never lists them: it builds the game on BDDs (see [the games](@ref games)) and solves it with Zielonka's algorithm, and the output is only the initial winner, without winning regions or strategy: `Initial winner: 0` (JSON `"solution": {"initial_winner": 0}`) means realizable, `1` unrealizable. `time_solve` includes building the BDDs. A circuit with other than exactly one output (or bad-state property), an uninitialised latch, or invariant constraints, justice or fairness properties fails validation (exit code 3).
+
 ## Random Game Graph Generators
 
 The executables for random game graph generators are called `ggg_X_generate`, where `X` identifies the game graph type. For instance, a generator for Parity game graphs is compiled into a binary named `ggg_parity_generate`.
