@@ -28,6 +28,18 @@ void on_exit() {
     }
 }
 
+// The sizes sylvan_set_limits() of Sylvan 1.11 takes for a table:cache ratio of 2^ratio: 24 bytes a node, 36 a cache
+// entry, both doubled while twice their total stays below the cap (recheck on upgrade; a test compares with Sylvan).
+ggg::arena::SylvanSession::Sizes limits(std::size_t cap, int ratio) {
+    std::size_t table = std::size_t{1} << ratio;
+    std::size_t cache = 1;
+    while (2 * (table * 24 + cache * 36) < cap && table < (std::size_t{1} << 42)) {
+        table *= 2;
+        cache *= 2;
+    }
+    return {ratio, table, cache};
+}
+
 // The only Lace task: calls the function behind the pointer. Exceptions must not cross Lace's C frames.
 VOID_TASK_2(run_work, const std::function<void()> *, work, std::exception_ptr *, error) {
     try {
@@ -42,6 +54,12 @@ VOID_TASK_2(run_work, const std::function<void()> *, work, std::exception_ptr *,
 namespace ggg {
 namespace arena {
 
+SylvanSession::Sizes SylvanSession::sizes(std::size_t memory_mib) {
+    const auto narrow = limits(memory_mib << 20, 1);
+    const auto wide = limits(memory_mib << 20, 2);
+    return wide.table > narrow.table ? wide : narrow; // then twice the nodes, the same cache
+}
+
 SylvanSession::SylvanSession(std::size_t memory) {
     if (active) {
         throw std::logic_error("SylvanSession: only one session per process");
@@ -50,7 +68,7 @@ SylvanSession::SylvanSession(std::size_t memory) {
     active = true;
     memory_mib = memory;
     lace_start(1, 0);
-    sylvan_set_limits(memory << 20, 1, 6);
+    sylvan_set_limits(memory << 20, sizes(memory).table_ratio, 6);
     sylvan_init_package();
     sylvan_init_bdd();
 }

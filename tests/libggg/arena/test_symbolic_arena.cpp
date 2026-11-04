@@ -8,6 +8,7 @@
 #include "libggg/arena/symbolic_arena.hpp"
 #include "libggg/parity/solvers/recursive_arena.hpp"
 #include <boost/test/unit_test.hpp>
+#include <cstddef>
 #include <cstdint>
 #include <random>
 #include <set>
@@ -15,6 +16,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <sylvan_int.h> // Sylvan internals: the maximum table and cache sizes
 #include <sylvan_obj.hpp>
 
 using ggg::arena::cube;
@@ -83,6 +85,34 @@ BOOST_AUTO_TEST_CASE(SessionRunsOnLaceWorker) {
     BOOST_CHECK_EQUAL(count, 3);
     BOOST_CHECK_THROW(session().run([] { throw std::runtime_error("inside"); }), std::runtime_error);
     BOOST_CHECK_THROW(SylvanSession(64), std::logic_error);
+}
+
+// Sylvan sizes its table and cache in powers of two; sizes() takes 4:1 over 2:1 where that doubles the table.
+BOOST_AUTO_TEST_CASE(SessionSizesUseTheCap) {
+    const auto at_5120 = SylvanSession::sizes(5120); // 2:1 gives only 2^26 nodes and 2^25 entries, 2.6 GiB
+    BOOST_CHECK_EQUAL(at_5120.table_ratio, 2);
+    BOOST_CHECK_EQUAL(at_5120.table, std::size_t{1} << 27);
+    BOOST_CHECK_EQUAL(at_5120.cache, std::size_t{1} << 25);
+    BOOST_CHECK_EQUAL(SylvanSession::sizes(5400).table_ratio, 1); // 2:1 reaches 2^27 nodes itself
+    BOOST_CHECK_EQUAL(SylvanSession::sizes(1024).table_ratio, 1); // the default is unchanged
+    for (std::size_t mib = 16; mib <= 65536; ++mib) {
+        const auto sizes = SylvanSession::sizes(mib);
+        const std::size_t bytes = sizes.table * 24 + sizes.cache * 36;
+        BOOST_REQUIRE(bytes < mib << 20 && 2 * bytes >= mib << 20);
+    }
+}
+
+// Sylvan takes the sizes that sizes() predicts: guards its copy of Sylvan's rule against an upgrade.
+BOOST_AUTO_TEST_CASE(SessionGivesSylvanItsSizes) {
+    std::size_t table = 0;
+    std::size_t cache = 0;
+    session().run([&] {
+        table = sylvan::llmsset_get_max_size(sylvan::nodes);
+        cache = sylvan::cache_getmaxsize();
+    });
+    const auto expected = SylvanSession::sizes(ggg::test::SESSION_MEMORY_MIB);
+    BOOST_CHECK_EQUAL(table, expected.table);
+    BOOST_CHECK_EQUAL(cache, expected.cache);
 }
 
 // On random games and subgames, cpre, the attractor and moves() agree with the explicit arena.
