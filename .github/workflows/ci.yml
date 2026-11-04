@@ -35,3 +35,27 @@ jobs:
       - name: Test (unit tests and solver checks)
         working-directory: build
         run: ctest -j$(nproc) --output-on-failure
+
+  # The oldest GCC that docs/install.md promises. The runner's own CMake is used: Ubuntu 22.04's is too old for Sylvan.
+  build-and-test-gcc10:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y -o Acquire::Retries=3 \
+            libboost-graph-dev libboost-program-options-dev \
+            libboost-filesystem-dev libboost-system-dev \
+            libboost-test-dev g++-10 python3
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_C_COMPILER=gcc-10 -DCMAKE_CXX_COMPILER=g++-10 -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE=-O2 -DBUILD_TESTING=ON -DTOOLS_ALL=ON -DGGG_SYMBOLIC=ON
+
+      - name: Build
+        run: cmake --build build -j$(nproc)
+
+      - name: Test (unit tests and solver checks)
+        working-directory: build
+        run: ctest -j$(nproc) --output-on-failure
