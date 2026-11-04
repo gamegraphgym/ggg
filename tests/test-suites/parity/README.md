@@ -1,6 +1,8 @@
 # Parity Game Test Suite
 
-This directory contains 150 parity games, `test000.dot` to `test149.dot`, with 10, 20, …, 100 vertices (15 games per size).
+This directory contains 90 parity games, `test000.dot` to `test089.dot`, with 10, 20, …, 60 vertices (15 games per size), and `word-boundary.dot`, whose 65th vertex is the first in the second 64-bit word of a vertex set. The solver checks run them all.
+
+`large/` holds `test090.dot` to `test149.dot`, with 70, 80, …, 100 vertices, for benchmarking; the solver checks do not read it.
 
 `aiger/` and `hoa/` hold parity games given as SYNTCOMP AIGER safety games and extended-HOA automata, for the solvers that read them (see their READMEs).
 

@@ -85,7 +85,7 @@ if(TOOLS_PARITY)
         # A full BDD table (--bdd-memory) stops the solver with exit code 4 and a message.
         add_test(NAME solver_check.bdd_memory
                  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_bdd_memory.py
-                         $<TARGET_FILE:ggg_parity_solver_recursive_bdd>)
+                         $<TARGET_FILE:ggg_parity_solver_recursive_bdd> ${GGG_SUITES}/parity/aiger/large/mult16.aag)
         set_tests_properties(solver_check.bdd_memory PROPERTIES LABELS solver_check)
         # AIGER safety games: realizability against the SYNTCOMP status in each game's comments; and the command line.
         add_test(NAME solver_check.parity.recursive_bdd.aiger
