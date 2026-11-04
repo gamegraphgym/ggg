@@ -39,6 +39,9 @@ BOOST_AUTO_TEST_CASE(VertexSetOperations) {
     // 130 vertices: three words, the last one partial
     VertexSet a(130);
     BOOST_CHECK(a.empty());
+    VertexSet beyond_first_word(130);
+    beyond_first_word.insert(100);
+    BOOST_CHECK(!beyond_first_word.empty());
     for (const Vertex v : {0U, 63U, 64U, 129U}) {
         a.insert(v);
     }
