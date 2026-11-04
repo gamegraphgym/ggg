@@ -21,7 +21,7 @@ namespace buechi {
  * Time O(n * (n + m)): at most n rounds of two attractor computations,
  * each O(n + m) set operations. Space O(n + m).
  *
- * Statistics: `rounds` (of the main loop) and `attractors` (attractor computations).
+ * Statistics: `rounds` (of the main loop).
  */
 class AttractorSolver
     : public ggg::solvers::Solver<ggg::parity::graph::Graph,

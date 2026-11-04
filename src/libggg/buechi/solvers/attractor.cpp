@@ -40,7 +40,6 @@ AttractorSolver::Solution AttractorSolver::solve(const ggg::parity::graph::Graph
     const auto [vertices_begin, vertices_end] = boost::vertices(graph);
     std::set<Vertex> active(vertices_begin, vertices_end);
     std::size_t rounds = 0;
-    std::size_t attractors = 0;
 
     while (!active.empty()) {
         ++rounds;
@@ -51,7 +50,6 @@ AttractorSolver::Solution AttractorSolver::solve(const ggg::parity::graph::Graph
             }
         }
         const auto [reach, reach_strategy] = compute_attractor(graph, accepting, buechi_player, &active);
-        ++attractors;
 
         // From vertices outside reach, the opponent can avoid accepting vertices for good.
         std::set<Vertex> avoid;
@@ -77,7 +75,6 @@ AttractorSolver::Solution AttractorSolver::solve(const ggg::parity::graph::Graph
 
         // avoid is a trap for the Büchi player; the opponent wins its attractor.
         const auto [lost, lost_strategy] = compute_attractor(graph, avoid, opponent, &active);
-        ++attractors;
         for (const auto vertex : lost) {
             solution.set_winning_player(vertex, opponent);
             active.erase(vertex);
@@ -91,7 +88,6 @@ AttractorSolver::Solution AttractorSolver::solve(const ggg::parity::graph::Graph
     }
 
     solution.set_statistic("rounds", rounds);
-    solution.set_statistic("attractors", attractors);
     LGG_DEBUG("Buechi game solved");
     return solution;
 }

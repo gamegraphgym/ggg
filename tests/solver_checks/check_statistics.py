@@ -4,7 +4,8 @@
 Usage: check_statistics.py <solver> <game> <statistic>...
 
 The JSON output must have a "statistics" object holding exactly the listed
-statistics, and the plain output a "Statistics:" line naming each of them.
+statistics, and the plain output a line "Statistics:" followed by one line
+"  name: value" for each of them.
 """
 
 import json
@@ -30,12 +31,17 @@ def main():
     if sorted(statistics) != expected:
         sys.exit(f"JSON statistics are {sorted(statistics)}, expected {expected}")
 
-    lines = [line for line in run(solver, game).splitlines() if line.startswith("Statistics: ")]
-    if len(lines) != 1:
+    lines = run(solver, game).splitlines()
+    if lines.count("Statistics:") != 1:
         sys.exit("plain output has no single \"Statistics:\" line")
-    missing = [name for name in expected if f"{name}:" not in lines[0]]
-    if missing:
-        sys.exit(f"plain statistics miss {missing}: {lines[0]}")
+    block = []
+    for line in lines[lines.index("Statistics:") + 1:]:
+        if not line.startswith("  "):
+            break
+        block.append(line)
+    names = sorted(line.split(":")[0].strip() for line in block)
+    if names != expected:
+        sys.exit(f"plain statistics are {names}, expected {expected}")
 
     print(f"{len(expected)} statistics: {json.dumps(statistics)}")
 

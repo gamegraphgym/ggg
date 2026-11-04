@@ -24,14 +24,14 @@ ggg_X_solver_Y [options] <input>
 
 The output lists whatever the solver computes: winning regions (vertex name → winning player), strategies (vertex name → successor) and values. Vertices are identified by their `name`. In JSON the solution is `{"time_parse": <ms>, "time_prep": <ms>, "time_solve": <ms>, "time_total": <ms>, "statistics": {...}, "solution": {"winning_regions": {...}, "strategy": {...}, "values": {...}}}`.
 
-Every solver also reports **statistics**, counters of its run that do not depend on the machine: in plain output a last line `Statistics: {name:value,...}`, in JSON the `statistics` object (counters as numbers, notes as strings).
+Every solver also reports **statistics** of its run, mostly counters (`msca` and `mse` also record times): in plain output a line `Statistics:` followed by one line `  name: value` each, in JSON the `statistics` object (counters as numbers, notes as strings). On an empty game some solvers record none: the plain output then has no `Statistics:` lines and the JSON object is empty.
 
 | Solvers | Statistics |
 |---|---|
-| parity `recursive`, `recursive_arena`, `recursive_bdd` (also on AIGER and HOA input) | `recursive_calls` (including the outermost one), `max_depth` (0 for the outermost call), `attractors` |
+| parity `recursive`, `recursive_arena`, `recursive_bdd` (also on AIGER and HOA input) | `subgames_created` (recursive calls on subgames, empty ones included), `max_depth_reached` (0 for the outermost call) |
 | parity `priority_promotion` | `queries`, `promotions`, `dominions`, `max_queries_per_dominion`, `max_promotions_per_dominion` |
 | parity `progressive_small_progress_measures` | `lifts`, `rounds` (of lifting followed by cycle analysis) |
-| Büchi `attractor`, `attractor_arena`, `attractor_bdd` | `rounds`, `attractors` |
+| Büchi `attractor`, `attractor_arena`, `attractor_bdd` | `rounds` |
 | mean-payoff `msca` | `scaling_levels`, `unit_updates`, `delta_lifts`, `removed_vertices`, `preprocessing`, `strategy_player0`, and times `preprocessing_ms`, `solving_ms`, `strategy_player0_ms` |
 | mean-payoff `mse` | `iterations`, `lifts`, `strategy_player0`, and times `solving_ms`, `strategy_player0_ms` |
 | stochastic discounted `value` | `iterations`, `lifts` |

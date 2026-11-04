@@ -88,7 +88,7 @@ if(TOOLS_PARITY)
     ggg_add_generator_check(ggg_parity_generate "-vx 0" "-c -3" "--max-priority -1" "-vx 1 -mo 2" "-mo 3 -mxo 2" "-vx 5 -mxo 6")
     ggg_add_random_games(parity ggg_parity_generate --seed 1 -vx 10 -mo 1 -mxo 3 -c 300)
     set(parity_solvers recursive recursive_arena priority_promotion progressive_small_progress_measures)
-    set(zielonka_statistics recursive_calls max_depth attractors)
+    set(zielonka_statistics subgames_created max_depth_reached)
     set(parity_game ${GGG_SUITES}/parity/test000.dot)
     ggg_add_statistics_check(parity.recursive ggg_parity_solver_recursive ${parity_game} ${zielonka_statistics})
     ggg_add_statistics_check(parity.recursive_arena ggg_parity_solver_recursive_arena ${parity_game} ${zielonka_statistics})
@@ -154,7 +154,7 @@ if(TOOLS_BUECHI)
     endif()
     foreach(solver ${buechi_solvers})
         ggg_add_statistics_check(buechi.${solver} ggg_buechi_solver_${solver}
-            ${GGG_SUITES}/buechi/buechi_test000.gv rounds attractors)
+            ${GGG_SUITES}/buechi/buechi_test000.gv rounds)
         foreach(aspect regions strategies)
             ggg_add_solver_check(buechi.${solver}.${aspect}
                 parity --suite ${GGG_SUITES}/buechi --suite ${GGG_REGRESSIONS}/buechi --aspect ${aspect}

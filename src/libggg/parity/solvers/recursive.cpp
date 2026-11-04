@@ -14,8 +14,7 @@ namespace parity {
 RecursiveParitySolver::RecursiveParitySolver()
     : max_recursion_depth_(0), // 0 means unlimited
       max_reached_depth_(0),
-      recursive_calls_(0),
-      attractors_(0) {
+      subgames_created_(0) {
     working_set_.clear();
     vertex_mapping_.clear();
 }
@@ -23,16 +22,14 @@ RecursiveParitySolver::RecursiveParitySolver()
 RecursiveParitySolver::RecursiveParitySolver(size_t max_depth)
     : max_recursion_depth_(max_depth),
       max_reached_depth_(0),
-      recursive_calls_(0),
-      attractors_(0) {
+      subgames_created_(0) {
     working_set_.clear();
     vertex_mapping_.clear();
 }
 
 void RecursiveParitySolver::reset_solve_state() {
     max_reached_depth_ = 0;
-    recursive_calls_ = 0;
-    attractors_ = 0;
+    subgames_created_ = 0;
     working_set_.clear();
     vertex_mapping_.clear();
 }
@@ -42,16 +39,16 @@ RecursiveParitySolution RecursiveParitySolver::solve(const graph::Graph &graph) 
     LGG_TRACE("Starting recursive solve with ", boost::num_vertices(graph), " vertices");
     auto solution = solve_internal(graph, 0);
 
-    solution.set_statistic("recursive_calls", recursive_calls_);
-    solution.set_statistic("max_depth", max_reached_depth_);
-    solution.set_statistic("attractors", attractors_);
+    solution.set_statistic("subgames_created", subgames_created_);
+    solution.set_statistic("max_depth_reached", max_reached_depth_);
 
     return solution;
 }
 
 RecursiveParitySolution RecursiveParitySolver::solve_internal(const graph::Graph &graph, size_t depth) {
-    ++recursive_calls_;
-    max_reached_depth_ = std::max(max_reached_depth_, depth);
+    if (depth > max_reached_depth_) {
+        max_reached_depth_ = depth;
+    }
 
     if (max_recursion_depth_ > 0 && depth >= max_recursion_depth_) {
         throw std::runtime_error("Maximum recursion depth exceeded: " + std::to_string(max_recursion_depth_));
@@ -78,7 +75,6 @@ RecursiveParitySolution RecursiveParitySolver::solve_internal(const graph::Graph
     LGG_TRACE("Found ", working_set_.size(), " vertices with max priority");
 
     auto [attractorSet, attractorStrategy] = ggg::graphs::player_utilities::compute_attractor(graph, working_set_, priority_player);
-    ++attractors_;
 
     for (auto vertex : attractorSet) {
         solution.set_winning_player(vertex, priority_player);
@@ -88,6 +84,7 @@ RecursiveParitySolution RecursiveParitySolver::solve_internal(const graph::Graph
         solution.set_strategy(from, to);
     }
 
+    subgames_created_++;
     auto subgame = create_subgame(graph, attractorSet);
 
     auto sub_solution = solve_internal(subgame, depth + 1);
@@ -126,7 +123,6 @@ RecursiveParitySolution RecursiveParitySolver::solve_internal(const graph::Graph
         solution = RecursiveParitySolution{};
 
         auto [opponentAttractor, opponentStrategy] = ggg::graphs::player_utilities::compute_attractor(graph, working_set_, 1 - priority_player);
-        ++attractors_;
 
         for (auto vertex : opponentAttractor) {
             solution.set_winning_player(vertex, 1 - priority_player);
@@ -145,6 +141,7 @@ RecursiveParitySolution RecursiveParitySolver::solve_internal(const graph::Graph
             }
         }
 
+        subgames_created_++;
         auto final_subgame = create_subgame(graph, opponentAttractor);
         auto final_solution = solve_internal(final_subgame, depth + 1);
 

@@ -243,9 +243,7 @@ class GameSolverWrapper {
                         solutions::write_plain(std::cout, game, solution);
                         std::cout << std::endl;
                         if constexpr (solutions::HasStatistics<decltype(solution)>) {
-                            std::cout << "Statistics: ";
                             solutions::write_statistics(std::cout, solution, false);
-                            std::cout << std::endl;
                         }
                     }
                 }

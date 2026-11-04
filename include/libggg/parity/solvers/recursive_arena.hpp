@@ -17,17 +17,15 @@ namespace parity {
 
 /// Counters of a zielonka() run, the statistics of the solvers built on it (see set_statistics()).
 struct ZielonkaStatistics {
-    std::size_t recursive_calls = 0; ///< Calls, including the outermost one and those on empty subgames.
-    std::size_t max_depth = 0;       ///< Deepest nesting of calls; 0 for the outermost one.
-    std::size_t attractors = 0;      ///< Attractor computations.
-    std::size_t depth = 0;           ///< Nesting of the call in progress, kept by zielonka().
+    std::size_t subgames_created = 0;  ///< Calls on subgames: all but the outermost one, empty subgames included.
+    std::size_t max_depth_reached = 0; ///< Deepest nesting of calls; 0 for the outermost one.
+    std::size_t depth = 0;             ///< Nesting of the call in progress, kept by zielonka().
 };
 
-/// Record @p statistics in @p solution as `recursive_calls`, `max_depth` and `attractors`.
+/// Record @p statistics in @p solution as `subgames_created` and `max_depth_reached`.
 inline void set_statistics(const ZielonkaStatistics &statistics, solutions::StatisticsCapability &solution) {
-    solution.set_statistic("recursive_calls", statistics.recursive_calls);
-    solution.set_statistic("max_depth", statistics.max_depth);
-    solution.set_statistic("attractors", statistics.attractors);
+    solution.set_statistic("subgames_created", statistics.subgames_created);
+    solution.set_statistic("max_depth_reached", statistics.max_depth_reached);
 }
 
 /**
@@ -62,8 +60,10 @@ std::array<typename A::Set, 2> zielonka(const A &game, const Priorities &priorit
     using Set = typename A::Set;
     ZielonkaStatistics ignored;
     ZielonkaStatistics &counts = statistics != nullptr ? *statistics : ignored;
-    ++counts.recursive_calls;
-    counts.max_depth = std::max(counts.max_depth, counts.depth);
+    if (counts.depth > 0) {
+        ++counts.subgames_created;
+    }
+    counts.max_depth_reached = std::max(counts.max_depth_reached, counts.depth);
     std::array<Set, 2> won{game.empty_set(), game.empty_set()};
     if (subgame.empty()) {
         return won;
@@ -75,7 +75,6 @@ std::array<typename A::Set, 2> zielonka(const A &game, const Priorities &priorit
     auto attracted = arena::empty_strategy<Strategy>(game);
     Set rest = subgame; // the subgame without the player's attractor to the top priority
     rest -= compute_attractor(game, top, player, subgame, &attracted);
-    ++counts.attractors;
     auto sub_strategy = arena::empty_strategy<Strategy>(game);
     ++counts.depth;
     const auto sub = zielonka(game, priorities, rest, sub_strategy, &counts);
@@ -95,7 +94,6 @@ std::array<typename A::Set, 2> zielonka(const A &game, const Priorities &priorit
     sub_strategy.restrict_to(sub[opponent]);
     strategy |= std::move(sub_strategy);
     const Set lost = compute_attractor(game, sub[opponent], opponent, subgame, &strategy);
-    ++counts.attractors;
     Set remainder = subgame;
     remainder -= lost;
     ++counts.depth;

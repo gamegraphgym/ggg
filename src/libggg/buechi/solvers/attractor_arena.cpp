@@ -15,7 +15,7 @@ AttractorArenaSolver::Solution AttractorArenaSolver::solve(const ggg::parity::gr
     }
     auto strategy = game.empty_edges();
     BuechiStatistics statistics;
-    const auto won = attractor_buechi(game, accepting, strategy, &statistics);
+    const auto won = attractor_buechi(game, accepting, strategy, statistics);
     auto solution = arena::make_rs_solution<Solution>(graph, won, strategy);
     set_statistics(statistics, solution);
     return solution;

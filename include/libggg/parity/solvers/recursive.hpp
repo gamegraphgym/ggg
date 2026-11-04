@@ -21,8 +21,8 @@ using RecursiveParitySolution = ggg::solutions::WithStatistics<ggg::solutions::R
  * based on @cite DBLP:journals/tcs/Zielonka98. This algorithm recursively
  * computes winning regions by finding attractor sets and removing dominated vertices.
  *
- * Statistics: `recursive_calls` (including the outermost one and those on empty subgames), `max_depth` (0 for the
- * outermost call) and `attractors` (attractor computations).
+ * Statistics: `subgames_created` (recursive calls on subgames, empty ones included) and `max_depth_reached` (0 for
+ * the outermost call).
  */
 class RecursiveParitySolver : public ggg::solvers::Solver<graph::Graph, RecursiveParitySolution> {
   public:
@@ -35,8 +35,7 @@ class RecursiveParitySolver : public ggg::solvers::Solver<graph::Graph, Recursiv
     size_t max_recursion_depth_;
 
     size_t max_reached_depth_;
-    size_t recursive_calls_;
-    size_t attractors_;
+    size_t subgames_created_;
 
     std::set<graph::Vertex> working_set_;
     std::map<graph::Vertex, graph::Vertex> vertex_mapping_;

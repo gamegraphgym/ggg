@@ -123,21 +123,30 @@ void write_plain(std::ostream &os, const GraphType &graph, const Solution &solut
     detail::write_solution(os, graph, solution, false);
 }
 
-/// Write the statistics of @p solution as a JSON object (numbers unquoted) or as `{name:value,...}` (plain).
+/**
+ * @brief Write the statistics of @p solution: as a JSON object (numbers unquoted), or in plain text as a line
+ *        `Statistics:` and one line `  name: value` each, nothing if there are none (as the tools always printed them)
+ */
 template <HasStatistics Solution>
 void write_statistics(std::ostream &os, const Solution &solution, bool json) {
+    const auto statistics = solution.get_statistics();
+    if (!json) {
+        if (!statistics.empty()) {
+            os << "Statistics:\n";
+            for (const auto &[name, value] : statistics) {
+                os << "  " << name << ": " << value << '\n';
+            }
+        }
+        return;
+    }
     os << '{';
     bool first = true;
-    for (const auto &[name, value] : solution.get_statistics()) {
+    for (const auto &[name, value] : statistics) {
         if (!first) {
             os << ',';
         }
         first = false;
-        if (json) {
-            os << utils::json_string(name) << ':' << utils::json_value(value);
-        } else {
-            os << name << ':' << value;
-        }
+        os << utils::json_string(name) << ':' << utils::json_value(value);
     }
     os << '}';
 }
