@@ -13,7 +13,6 @@
 #include <map>
 #include <memory>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -349,9 +348,7 @@ struct LabelParser {
  */
 inline std::shared_ptr<Automaton> parse(std::istream &in) {
     using Kind = detail::HoaReader::Kind;
-    std::ostringstream buffer;
-    buffer << in.rdbuf(); // in bulk: much faster than an istreambuf_iterator
-    const std::string input = std::move(buffer).str();
+    const std::string input = graphs::detail::read_all(in);
     detail::HoaReader reader{input};
     Automaton automaton;
     std::map<std::string, std::size_t, std::less<>> aliases;

@@ -10,8 +10,8 @@
 #include <boost/property_map/dynamic_property_map.hpp>
 #include <boost/property_map/transform_value_property_map.hpp>
 #include <algorithm>
+#include <array>
 #include <iomanip>
-#include <iterator>
 #include <limits>
 #include <memory>
 #include <numeric>
@@ -213,6 +213,21 @@ struct ParseError : public std::runtime_error {
     explicit ParseError(const std::string &msg) : std::runtime_error(msg) {}
 };
 
+namespace detail {
+/// The rest of @p in, read in chunks: much faster than an istreambuf_iterator. Unlike `out << in.rdbuf()`, which
+/// swallows them, read errors and std::bad_alloc reach the caller instead of cutting the input short.
+inline std::string read_all(std::istream &in) {
+    std::string text;
+    if (auto *const buffer = in.rdbuf()) {
+        std::array<char, std::size_t{1} << 16> chunk{};
+        for (std::streamsize n = 0; (n = buffer->sgetn(chunk.data(), chunk.size())) > 0;) {
+            text.append(chunk.data(), static_cast<std::size_t>(n));
+        }
+    }
+    return text;
+}
+} // namespace detail
+
 // --- Helper macros for property struct field generation ---
 #define PROPERTY_STRUCT_FIELD(type, name, default_val) type name{default_val};
 
@@ -385,7 +400,7 @@ struct ParseError : public std::runtime_error {
      * are ignored. Time O(text + m + n log n) for n vertices and m edges. */                          \
     inline std::shared_ptr<Graph> parse_dot(std::istream &in) {                                        \
         LGG_DEBUG("Starting DOT graph parsing from stream");                                           \
-        const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};  \
+        const std::string text = ggg::graphs::detail::read_all(in);                                    \
         try {                                                                                          \
             return ggg::graphs::detail::build_dot_graph<Graph>(                                        \
                 ggg::graphs::detail::read_dot(text),                                                   \

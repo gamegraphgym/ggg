@@ -82,6 +82,17 @@ BOOST_AUTO_TEST_CASE(DotErrors) {
     }
 }
 
+// A read error must reach the caller, not cut the input short (it would otherwise parse as this complete game).
+BOOST_AUTO_TEST_CASE(DotReadErrorIsReported) {
+    struct FailingBuffer : std::streambuf {
+        std::string text = "digraph G { a; }";
+        FailingBuffer() { setg(text.data(), text.data(), text.data() + text.size()); }
+        int_type underflow() override { throw std::ios_base::failure("read error"); }
+    } buffer;
+    std::istream in(&buffer);
+    BOOST_CHECK_THROW(test_graph::parse_dot(in), std::ios_base::failure);
+}
+
 BOOST_AUTO_TEST_CASE(TestParseValidGraph) {
     std::string dot_content = R"(
 digraph TestGraph {

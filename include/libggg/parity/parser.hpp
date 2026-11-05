@@ -4,7 +4,6 @@
 #include <cctype>
 #include <charconv>
 #include <fstream>
-#include <iterator>
 #include <limits>
 #include <memory>
 #include <sstream>
@@ -141,7 +140,7 @@ inline std::string_view skip_comments(std::string_view s) {
  * Time and space: linear in the size of the input.
  */
 inline std::shared_ptr<Graph> parse_pgsolver(std::istream &in) {
-    const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    const std::string text = graphs::detail::read_all(in);
     detail::PGScanner sc{text};
     auto g = std::make_shared<Graph>();
     std::unordered_map<long long, Vertex> vertex_of;
@@ -224,7 +223,7 @@ inline std::shared_ptr<Graph> parse_pgsolver(std::istream &in) {
  * is `digraph`, `graph` or `strict` (matched case-insensitively); otherwise it is PGSolver.
  */
 inline std::shared_ptr<Graph> parse(std::istream &in) {
-    const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    const std::string text = graphs::detail::read_all(in);
     const std::string_view s = detail::skip_comments(text);
     const auto has_dot_keyword = [&s](std::string_view w) {
         return s.size() >= w.size() && std::equal(w.begin(), w.end(), s.begin(), [](char a, char b) { return a == std::tolower(static_cast<unsigned char>(b)); });

@@ -4,7 +4,6 @@
 #include "libggg/parity/hoa.hpp"
 #include "libggg/parity/parser.hpp"
 #include <fstream>
-#include <iterator>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -32,7 +31,7 @@ using Input = std::variant<graph::Graph, aiger::Circuit, hoa::Automaton>;
  * comments, is `HOA:`.
  */
 inline std::shared_ptr<Input> parse_input(std::istream &in) {
-    std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    std::string text = graphs::detail::read_all(in);
     const bool is_aiger = text.starts_with("aag ") || text.starts_with("aig ");
     const bool is_hoa = graph::detail::skip_comments(text).starts_with("HOA:");
     std::istringstream is(std::move(text));
