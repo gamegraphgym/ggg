@@ -399,7 +399,9 @@ struct ParseError : public std::runtime_error {
     /**                                                                                                \
      * @brief Parse a graph from a DOT file                                                            \
      * @param fn Path to the DOT file to read                                                          \
-     * @returns Shared pointer to the parsed Graph, or nullptr on failure                              \
+     * @returns Shared pointer to the parsed Graph                                                     \
+     * @throws std::ios_base::failure if the file cannot be opened, and ggg::graphs::ParseError as     \
+     *         parse_dot(std::istream&)                                                                \
      *                                                                                                 \
      * Convenience overload that opens the file and forwards to parse_dot(std::istream&). */           \
     inline std::shared_ptr<Graph> parse_dot(const std::string &fn) {                                   \
