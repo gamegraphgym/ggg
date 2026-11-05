@@ -67,6 +67,8 @@ digraph ParityGame {
 }
 ```
 
+The reader accepts the part of the DOT language that game files need: one `digraph` with node and edge statements (including chains `a -> b -> c`), graph attributes (`graph [...]`), identifiers, numerals, quoted strings (joined with `+`) and comments (`//`, `/* */`, and lines starting with `#`). Every vertex and edge carries its own attributes: `node [...]` and `edge [...]` defaults are not supported. Vertices are numbered in the sorted order of their identifiers. An attribute with an empty value takes the type's default, and when an attribute is repeated the last value counts. Defaults, undirected and `strict` graphs, subgraphs, ports, HTML strings and backslashes outside quoted strings are rejected with an error, as is a repeated edge.
+
 The parity and Büchi solvers also accept the PGSolver format (standard in benchmark suites, Oink and PGSolver), detected by content:
 `parity <max_id>;`, then one `<id> <priority> <owner> <succ>,<succ>,... ["<name>"];` per vertex. Ids may be sparse; a vertex without a (unique) name is named by its id.
 

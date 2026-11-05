@@ -108,7 +108,10 @@ BOOST_AUTO_TEST_CASE(EmptyInput) {
 BOOST_AUTO_TEST_CASE(FormatDetection) {
     BOOST_CHECK_EQUAL(boost::num_vertices(*any("parity 1;\n0 1 0 1;\n1 0 1 0;\n")), 2);
     BOOST_CHECK_EQUAL(boost::num_vertices(*any("// c\n/* block */\n# hash\n  DiGraph g { a [player=0, priority=1]; a -> a; }")), 1);
-    BOOST_CHECK_EQUAL(boost::num_vertices(*any("strict digraph { a -> b; }")), 2);
+    // strict graphs are detected as DOT, whose reader rejects them
+    BOOST_CHECK_EXCEPTION(any("strict digraph { a -> b; }"), ggg::graphs::ParseError, [](const ggg::graphs::ParseError &e) {
+        return std::string(e.what()).find("strict graphs are not supported") != std::string::npos;
+    });
     BOOST_CHECK_EQUAL(boost::num_vertices(*any("# pg comment\n0 1 0 0;\n")), 1);
 }
 

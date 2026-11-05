@@ -23,7 +23,64 @@ DEFINE_GAME_GRAPH(TEST_VERTEX_FIELDS, TEST_EDGE_FIELDS, TEST_GRAPH_FIELDS)
 
 } // namespace test_graph
 
+namespace {
+
+// Each vertex in order as [name player priority], followed by its out-edges as ->target(label).
+std::string read(const std::string &dot) {
+    std::istringstream input(dot);
+    const auto graph = test_graph::parse_dot(input);
+    std::string out;
+    const auto [vertices_begin, vertices_end] = boost::vertices(*graph);
+    for (const auto v : boost::make_iterator_range(vertices_begin, vertices_end)) {
+        const auto &p = (*graph)[v];
+        out += "[" + p.name + " " + std::to_string(p.player) + " " + std::to_string(p.priority) + "]";
+        const auto [edges_begin, edges_end] = boost::out_edges(v, *graph);
+        for (const auto e : boost::make_iterator_range(edges_begin, edges_end)) {
+            out += "->" + (*graph)[boost::target(e, *graph)].name + "(" + (*graph)[e].label + ")";
+        }
+    }
+    return out;
+}
+
+} // namespace
+
 BOOST_AUTO_TEST_SUITE(ParserTests)
+
+// As Boost's read_graphviz() did: vertices in the order of their sorted DOT ids, implicit ones included.
+BOOST_AUTO_TEST_CASE(DotVerticesInSortedIdOrder) {
+    BOOST_CHECK_EQUAL(read("digraph G { v2 [player=0]; v10 [player=1]; v1; v1 -> z; v1 -> a; v2 -> v10; }"),
+                      "[a -1 -1][v1 -1 -1]->a()->z()[v10 1 -1][v2 0 -1]->v10()[z -1 -1]");
+}
+
+// As Boost's read_graphviz() did: an empty value is the type's default, and only an attribute's last value counts.
+BOOST_AUTO_TEST_CASE(DotValues) {
+    BOOST_CHECK_EQUAL(read("digraph G { a [player=\"\"]; b [player=x, player=1]; }"), "[a 0 -1][b 1 -1]");
+    // numerals have no exponent: 1e3 is 1 and an attribute e3; an attribute without a value is "true"
+    BOOST_CHECK_EQUAL(read("digraph G { a -> b [label=1e3]; c [label]; d -> e [label=-.5]; }"),
+                      "[a -1 -1]->b(1)[b -1 -1][c -1 -1][d -1 -1]->e(-.5)[e -1 -1]");
+}
+
+BOOST_AUTO_TEST_CASE(DotLexicalDetails) {
+    // quotes: \" is a quote, a backslash before a line feed is dropped with it, other backslashes stay, + concatenates
+    BOOST_CHECK_EQUAL(read("digraph G { a [name=\"x\\\"y\\\\z\" + \"w\\\nv\"]; b [name=\"p\\\\\nq\"]; }"),
+                      "[x\"y\\\\zwv -1 -1][p\\q -1 -1]");
+    // comments: // and lines starting with # (both up to a line feed, carriage return or form feed), and /* */
+    BOOST_CHECK_EQUAL(read("# 1\ndigraph G { a; /* x\n */ b // y\r c;\r# z\fd; }"), "[a -1 -1][b -1 -1][c -1 -1][d -1 -1]");
+}
+
+BOOST_AUTO_TEST_CASE(DotErrors) {
+    // malformed, or outside the supported subset (strict and undirected graphs, node and edge defaults, subgraphs,
+    // ports, HTML strings, '#' not at the start of a line, backslashes outside quotes, keywords as attribute names)
+    for (const char *dot : {"", "digraph G { a;", "digraph G { a; };", "digraph G { a -> b; a -> b; }",
+                            "digraph G { a [player=3.0]; }", "digraph G { \xc3\xa9; }", "graph G { a -- b; }",
+                            "digraph G { a -- b; }", "strict digraph G { a; }", "digraph G { subgraph s { a; } }",
+                            "digraph G { {a} -> b; }", "digraph G { a:p -> b; }", "digraph G { a [label=<b>]; }",
+                            "digraph G { node [player=1]; a; }", "digraph G { edge [label=x]; a -> b; }",
+                            "digraph G { graph; }", " # line\ndigraph G { a; }", "digraph G { a; # x\n}",
+                            "digraph G { a;\\\nb; }", "digraph G { a [graph=1]; }"}) {
+        BOOST_CHECK_THROW(read(dot), ggg::graphs::ParseError);
+    }
+}
 
 BOOST_AUTO_TEST_CASE(TestParseValidGraph) {
     std::string dot_content = R"(

@@ -39,7 +39,7 @@ This will generate (in the call-site namespace)
 - `add_vertex()` and `add_edge()` - convenience helpers whose parameter lists
     match the declared vertex/edge fields
 - `parse_dot(std::istream&)` and `parse_dot(const std::string&)` - DOT parsers that
-    return `std::shared_ptr<Graph>` on success (or `nullptr` on failure)
+    return `std::shared_ptr<Graph>` and throw `ggg::graphs::ParseError` on malformed input
 - `write_dot(std::ostream&)` and `write_dot(const std::string&)` - DOT writers
 
 For parity graphs, `libggg/parity/parser.hpp` adds `parse_pgsolver(std::istream&)` (PGSolver format)
