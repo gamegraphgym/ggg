@@ -1,20 +1,26 @@
 #pragma once
 
+#include "libggg/graphs/dot_reader.hpp"
 #include "libggg/graphs/validator.hpp"
 #include "libggg/utils/logging.hpp"
 #include <boost/graph/adjacency_list.hpp>
 #include <boost/graph/graph_traits.hpp>
 #include <boost/graph/graphviz.hpp>
+#include <boost/lexical_cast.hpp>
 #include <boost/property_map/dynamic_property_map.hpp>
 #include <boost/property_map/transform_value_property_map.hpp>
+#include <algorithm>
 #include <iomanip>
+#include <iterator>
 #include <limits>
-#include <map>
+#include <memory>
+#include <numeric>
 #include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <vector>
 
 namespace ggg {
 /**
@@ -52,6 +58,76 @@ struct DotValueFormatter {
         return oss.str();
     }
 };
+
+/// A DOT attribute value as a field of type T, converted as Boost's read_graphviz() did: boost::lexical_cast, and
+/// an empty value as T{}.
+template <typename T>
+T dot_value(const std::string &value) {
+    if constexpr (std::is_same_v<T, std::string>) {
+        return value;
+    } else {
+        return value.empty() ? T{} : boost::lexical_cast<T>(value);
+    }
+}
+
+/// Call @p set(key, value) for the last value of each attribute only: as in Boost's read_graphviz(), an earlier
+/// value of the same attribute is never converted. O(k^2) for k attributes.
+/// shortcut: quadratic per element (0.5 s for 20000 attributes on one node); use a set of seen keys if such files appear.
+template <typename Set>
+void apply_last_values(const DotGraph::Attributes &attributes, Set set) {
+    for (std::size_t i = 0; i < attributes.size(); ++i) {
+        const std::string &key = attributes[i].first;
+        const auto later = std::find_if(attributes.begin() + static_cast<std::ptrdiff_t>(i) + 1, attributes.end(),
+                                        [&key](const auto &attribute) { return attribute.first == key; });
+        if (later == attributes.end()) {
+            set(key, attributes[i].second);
+        }
+    }
+}
+
+/**
+ * @brief Build a graph from @p dot as Boost's read_graphviz() did
+ *
+ * Vertices are created in the order of their sorted DOT ids, a vertex without a name is named by its id, and the
+ * last value of each attribute is set with @p set_attribute(props, key, value) on the vertex, edge or graph bundle.
+ * Time O(m + n log n) for n nodes and m edges, plus O(k^2) for a node or edge with k attributes.
+ *
+ * @throws std::runtime_error on a repeated edge, or what @p set_attribute throws.
+ */
+template <typename Graph, typename SetAttribute>
+std::shared_ptr<Graph> build_dot_graph(const DotGraph &dot, SetAttribute set_attribute) {
+    auto g = std::make_shared<Graph>();
+    std::vector<std::size_t> order(dot.node_ids.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    // Boost numbered vertices in sorted id order; solver output and the tests depend on it.
+    std::sort(order.begin(), order.end(), [&dot](std::size_t a, std::size_t b) { return dot.node_ids[a] < dot.node_ids[b]; });
+    std::vector<typename boost::graph_traits<Graph>::vertex_descriptor> vertex(order.size());
+    for (const std::size_t i : order) {
+        vertex[i] = boost::add_vertex(*g);
+        auto &props = (*g)[vertex[i]];
+        apply_last_values(dot.node_attributes[i], [&](const std::string &key, const std::string &value) {
+            set_attribute(props, key, value);
+        });
+        if (props.name.empty()) {
+            props.name = dot.node_ids[i];
+        }
+    }
+    for (const auto &edge : dot.edges) {
+        const auto added = boost::add_edge(vertex[edge.source], vertex[edge.target], *g);
+        if (!added.second) {
+            throw std::runtime_error("repeated edge (" + dot.node_ids[edge.source] + "," + dot.node_ids[edge.target] + ")");
+        }
+        auto &props = (*g)[added.first];
+        apply_last_values(edge.attributes, [&](const std::string &key, const std::string &value) {
+            set_attribute(props, key, value);
+        });
+    }
+    auto &graph_props = (*g)[boost::graph_bundle];
+    apply_last_values(dot.graph_attributes, [&](const std::string &key, const std::string &value) {
+        set_attribute(graph_props, key, value);
+    });
+    return g;
+}
 } // namespace detail
 
 /**
@@ -140,11 +216,12 @@ struct ParseError : public std::runtime_error {
 // --- Helper macros for property struct field generation ---
 #define PROPERTY_STRUCT_FIELD(type, name, default_val) type name{default_val};
 
-// These macros work within the context of register_*_dynamic_properties functions
-// where dp, g, and Props are in scope
-#define REGISTER_VERTEX_FIELD_IMPL(type, name, ...) dp.property(#name, boost::get(&Props::name, g));
-#define REGISTER_EDGE_FIELD_IMPL(type, name, ...) dp.property(#name, boost::get(&Props::name, g));
-#define REGISTER_GRAPH_FIELD_IMPL(type, name, ...) dp.property(#name, boost::get(&Props::name, g));
+// Within set_dot_attribute (key, value and props in scope): set the field named key, if there is one.
+#define SET_DOT_FIELD_IMPL(type, name, ...)                       \
+    if (key == #name) {                                           \
+        props.name = ggg::graphs::detail::dot_value<type>(value); \
+        return;                                                   \
+    }
 
 // Write-time registration maps all fields through string conversion with
 // high-precision formatting for floating-point values.
@@ -166,7 +243,7 @@ struct ParseError : public std::runtime_error {
  *  - internal structs: detail_graphxx::VertexProps, EdgeProps, GraphProps
  *  - using Graph = boost::adjacency_list<...>
  *  - using Vertex, Edge, VertexIterator, EdgeIterator, OutEdgeIterator
- *  - register_dynamic_properties(boost::dynamic_properties&, Graph&)
+ *  - set_dot_attribute(VertexProps&|EdgeProps&|GraphProps&, key, value)
  *  - Vertex add_vertex(Graph&, (params from VERTEX_FIELDS))
  *  - std::pair<Edge,bool> add_edge(Graph&, Vertex, Vertex, (params from EDGE_FIELDS))
  *  - std::shared_ptr<Graph> parse_dot(std::istream&), parse_dot(const std::string&)
@@ -221,28 +298,22 @@ struct ParseError : public std::runtime_error {
     using VertexIterator = boost::graph_traits<Graph>::vertex_iterator;                                \
     using EdgeIterator = boost::graph_traits<Graph>::edge_iterator;                                    \
     using OutEdgeIterator = boost::graph_traits<Graph>::out_edge_iterator;                             \
-    /**                                                                                                \
-     * @brief Register dynamic property mappings used by Boost.Graph DOT I/O                           \
-     *                                                                                                 \
-     * This function maps bundled vertex, edge and graph properties to names used                      \
-     * by Graphviz/DOT via a boost::dynamic_properties instance. It is intended                        \
-     * for internal use by the parse/write helpers generated by this macro. */                         \
-    inline void register_dynamic_properties(boost::dynamic_properties &dp, Graph &g) {                 \
-        /* Register vertex properties */                                                               \
-        {                                                                                              \
-            using Props [[maybe_unused]] = detail_graphxx::VertexProps;                                \
-            VERTEX_FIELDS(REGISTER_VERTEX_FIELD_IMPL)                                                  \
-        }                                                                                              \
-        /* Register edge properties */                                                                 \
-        {                                                                                              \
-            using Props [[maybe_unused]] = detail_graphxx::EdgeProps;                                  \
-            EDGE_FIELDS(REGISTER_EDGE_FIELD_IMPL)                                                      \
-        }                                                                                              \
-        /* Register graph properties */                                                                \
-        {                                                                                              \
-            using Props [[maybe_unused]] = detail_graphxx::GraphProps;                                 \
-            GRAPH_FIELDS(REGISTER_GRAPH_FIELD_IMPL)                                                    \
-        }                                                                                              \
+    /** @brief Set the field named @p key of a vertex, edge or graph to the DOT value @p value;        \
+     *         other keys are ignored. Throws boost::bad_lexical_cast if the value does not fit. */    \
+    inline void set_dot_attribute([[maybe_unused]] detail_graphxx::VertexProps &props,                 \
+                                  [[maybe_unused]] const std::string &key,                             \
+                                  [[maybe_unused]] const std::string &value) {                         \
+        VERTEX_FIELDS(SET_DOT_FIELD_IMPL)                                                              \
+    }                                                                                                  \
+    inline void set_dot_attribute([[maybe_unused]] detail_graphxx::EdgeProps &props,                   \
+                                  [[maybe_unused]] const std::string &key,                             \
+                                  [[maybe_unused]] const std::string &value) {                         \
+        EDGE_FIELDS(SET_DOT_FIELD_IMPL)                                                                \
+    }                                                                                                  \
+    inline void set_dot_attribute([[maybe_unused]] detail_graphxx::GraphProps &props,                  \
+                                  [[maybe_unused]] const std::string &key,                             \
+                                  [[maybe_unused]] const std::string &value) {                         \
+        GRAPH_FIELDS(SET_DOT_FIELD_IMPL)                                                               \
     }                                                                                                  \
     /**                                                                                                \
      * @brief Register dynamic properties for DOT writing with explicit value formatting               \
@@ -304,29 +375,26 @@ struct ParseError : public std::runtime_error {
     /**                                                                                                \
      * @brief Parse a graph from an input stream in DOT format                                         \
      * @param in Input stream containing DOT-formatted graph data                                      \
-     * @returns Shared pointer to the parsed Graph, or nullptr on failure                              \
+     * @returns Shared pointer to the parsed Graph                                                     \
+     * @throws ggg::graphs::ParseError on malformed or unsupported DOT (see                            \
+     *         ggg::graphs::detail::DotReader), a value that does not fit its                          \
+     *         field, or a repeated edge                                                               \
      *                                                                                                 \
-     * This function populates bundled vertex/edge/graph properties from                               \
-     * attributes present in the DOT representation using dynamic properties. */                       \
+     * Reads the DOT text with ggg::graphs::detail::read_dot() and builds the graph as Boost's         \
+     * read_graphviz() did (ggg::graphs::detail::build_dot_graph()); attributes that name no field     \
+     * are ignored. Time O(text + m + n log n) for n vertices and m edges. */                          \
     inline std::shared_ptr<Graph> parse_dot(std::istream &in) {                                        \
         LGG_DEBUG("Starting DOT graph parsing from stream");                                           \
-        auto g = std::make_shared<Graph>();                                                            \
-        boost::dynamic_properties dp(boost::ignore_other_properties);                                  \
-        register_dynamic_properties(dp, *g);                                                           \
-        std::map<Vertex, std::string> node_ids;                                                        \
-        dp.property("__ggg_node_id", boost::make_assoc_property_map(node_ids));                        \
+        const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};  \
         try {                                                                                          \
-            boost::read_graphviz(in, *g, dp, "__ggg_node_id");                                         \
+            return ggg::graphs::detail::build_dot_graph<Graph>(                                        \
+                ggg::graphs::detail::read_dot(text),                                                   \
+                [](auto &props, const std::string &key, const std::string &value) {                    \
+                    set_dot_attribute(props, key, value);                                              \
+                });                                                                                    \
         } catch (const std::exception &e) {                                                            \
             throw ggg::graphs::ParseError(std::string("DOT parsing error: ") + e.what());              \
         }                                                                                              \
-        /* Vertices without a name attribute are named by their DOT node id. */                        \
-        for (const auto &[vertex, node_id] : node_ids) {                                               \
-            if ((*g)[vertex].name.empty()) {                                                           \
-                (*g)[vertex].name = node_id;                                                           \
-            }                                                                                          \
-        }                                                                                              \
-        return g;                                                                                      \
     }                                                                                                  \
     /**                                                                                                \
      * @brief Parse a graph from a DOT file                                                            \
