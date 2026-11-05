@@ -225,6 +225,7 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
 
     bool stale = false;
     std::map<graphs_t::vertex_descriptor, std::vector<int>> stale_str;
+    std::mt19937 gen(1); // fixed seed: stale switches stay random, but a game takes the same path on every run
 
     while (!stale && (obj + cff > 1e-8)) {
         stale = switch_str(graph);
@@ -269,8 +270,6 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
             }
 
             if (nr_stale_vertices > 0) {
-                std::random_device rd;
-                std::mt19937 gen(rd());
                 std::bernoulli_distribution dist(0.5);
 
                 std::vector<bool> draws(nr_stale_vertices);
