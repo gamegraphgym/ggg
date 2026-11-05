@@ -9,7 +9,6 @@
 #include <fstream>
 #include <ios>
 #include <istream>
-#include <iterator>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -138,7 +137,7 @@ struct AigerReader {
  *         cycle of AND gates.
  */
 inline std::shared_ptr<Circuit> parse(std::istream &in) {
-    const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    const std::string text = graphs::detail::read_all(in);
     detail::AigerReader reader{text};
     const auto header = reader.next_line();
     const bool binary = header.starts_with("aig ");
