@@ -2,6 +2,7 @@
 
 #include "libggg/graphs/priority_utilities.hpp"
 #include "libggg/parity/graph.hpp"
+#include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
 #include <string>
 #include <vector>
@@ -20,14 +21,18 @@ namespace parity {
  * regions of vertices and promoting them to higher priorities when regions become
  * closed. When a region becomes a dominion, all vertices in it are solved.
  *
+ * Statistics: `queries` (regions set up), `promotions`, `dominions`, and the most queries and promotions spent
+ * finding one dominion (`max_queries_per_dominion`, `max_promotions_per_dominion`).
+ *
  * Time complexity: O(2^n), Space: O(n)
  */
 
-class PriorityPromotionSolver : public ggg::solvers::Solver<graph::Graph, ggg::solutions::RSSolution<graph::Graph>> {
+class PriorityPromotionSolver
+    : public ggg::solvers::Solver<graph::Graph, ggg::solutions::WithStatistics<ggg::solutions::RSSolution<graph::Graph>>> {
   public:
     using Vertex = graph::Vertex;
     using Graph = graph::Graph;
-    using Solution = ggg::solutions::RSSolution<graph::Graph>;
+    using Solution = ggg::solutions::WithStatistics<ggg::solutions::RSSolution<graph::Graph>>;
 
     /**
      * @brief Solve the parity game using priority promotion algorithm
@@ -182,8 +187,8 @@ class PriorityPromotionSolver : public ggg::solvers::Solver<graph::Graph, ggg::s
     uint totpromos;  // Total number of promotions needed for the game solution
     uint maxqueries; // Maximal number of queries needed for finding a dominion
     uint maxpromos;  // Maximal number of promotions needed for finding a dominion
-    uint queries;    // Current number of queries
-    uint promos;     // Current number of promotions
+    uint queries;    // Queries since the last dominion
+    uint promos;     // Promotions since the last dominion
     uint doms;       // Number of dominions found
 };
 

@@ -20,8 +20,10 @@ AttractorBddSolver::Solution AttractorBddSolver::solve(const ggg::parity::graph:
             }
         }
         auto strategy = game.empty_edges();
-        const auto won = attractor_buechi(game, accepting, strategy);
-        solution = arena::make_rs_solution(graph, won, strategy);
+        BuechiStatistics statistics;
+        const auto won = attractor_buechi(game, accepting, strategy, statistics);
+        solution = arena::make_rs_solution<Solution>(graph, won, strategy);
+        set_statistics(statistics, solution);
     });
     return solution;
 }

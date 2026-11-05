@@ -14,8 +14,11 @@ AttractorArenaSolver::Solution AttractorArenaSolver::solve(const ggg::parity::gr
         }
     }
     auto strategy = game.empty_edges();
-    const auto won = attractor_buechi(game, accepting, strategy);
-    return arena::make_rs_solution(graph, won, strategy);
+    BuechiStatistics statistics;
+    const auto won = attractor_buechi(game, accepting, strategy, statistics);
+    auto solution = arena::make_rs_solution<Solution>(graph, won, strategy);
+    set_statistics(statistics, solution);
+    return solution;
 }
 
 } // namespace buechi

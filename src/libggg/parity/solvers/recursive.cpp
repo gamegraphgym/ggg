@@ -13,7 +13,6 @@ namespace parity {
 
 RecursiveParitySolver::RecursiveParitySolver()
     : max_recursion_depth_(0), // 0 means unlimited
-      enable_statistics_(true),
       max_reached_depth_(0),
       subgames_created_(0) {
     working_set_.clear();
@@ -22,7 +21,6 @@ RecursiveParitySolver::RecursiveParitySolver()
 
 RecursiveParitySolver::RecursiveParitySolver(size_t max_depth)
     : max_recursion_depth_(max_depth),
-      enable_statistics_(true),
       max_reached_depth_(0),
       subgames_created_(0) {
     working_set_.clear();
@@ -41,14 +39,14 @@ RecursiveParitySolution RecursiveParitySolver::solve(const graph::Graph &graph) 
     LGG_TRACE("Starting recursive solve with ", boost::num_vertices(graph), " vertices");
     auto solution = solve_internal(graph, 0);
 
-    solution.set_max_depth_reached(max_reached_depth_);
-    solution.set_subgames_created(subgames_created_);
+    solution.set_statistic("subgames_created", subgames_created_);
+    solution.set_statistic("max_depth_reached", max_reached_depth_);
 
     return solution;
 }
 
 RecursiveParitySolution RecursiveParitySolver::solve_internal(const graph::Graph &graph, size_t depth) {
-    if (enable_statistics_ && depth > max_reached_depth_) {
+    if (depth > max_reached_depth_) {
         max_reached_depth_ = depth;
     }
 
@@ -86,9 +84,7 @@ RecursiveParitySolution RecursiveParitySolver::solve_internal(const graph::Graph
         solution.set_strategy(from, to);
     }
 
-    if (enable_statistics_) {
-        subgames_created_++;
-    }
+    subgames_created_++;
     auto subgame = create_subgame(graph, attractorSet);
 
     auto sub_solution = solve_internal(subgame, depth + 1);
@@ -145,9 +141,7 @@ RecursiveParitySolution RecursiveParitySolver::solve_internal(const graph::Graph
             }
         }
 
-        if (enable_statistics_) {
-            subgames_created_++;
-        }
+        subgames_created_++;
         auto final_subgame = create_subgame(graph, opponentAttractor);
         auto final_solution = solve_internal(final_subgame, depth + 1);
 

@@ -22,10 +22,13 @@ struct RoundGame {
  *
  * Time: O(m n^d) attractor steps for d priorities, n vertices and m moves
  * (see parity::zielonka()), each step polynomial in the sizes of the BDDs.
+ *
+ * @param game The game to solve.
+ * @param statistics If given, zielonka()'s counters are added to it.
  */
-inline int initial_winner(const RoundGame &game) {
+inline int initial_winner(const RoundGame &game, parity::ZielonkaStatistics *statistics = nullptr) {
     NoStrategy no_strategy;
-    const auto won = parity::zielonka(game.arena, game.priorities, game.arena.full_set(), no_strategy);
+    const auto won = parity::zielonka(game.arena, game.priorities, game.arena.full_set(), no_strategy, statistics);
     auto initial = game.initial;
     initial &= won[0];
     return initial.empty() ? 1 : 0;

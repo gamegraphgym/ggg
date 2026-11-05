@@ -96,5 +96,6 @@ Any external executable with this interface can be benchmarked alongside the bui
   - Use `assert` for debug-time precondition checks.
 - In any `CMakeLists.txt` that uses Boost, set `cmake_policy(SET CMP0167 NEW)` before `find_package(Boost ...)`.
 - Give public APIs Doxygen comments. For solvers, document the time and space complexity.
+- A solver's counters (iterations, lifts, rounds, pivots, ...) are statistics, not log output: its solution type is `solutions::WithStatistics<...>`, it records them with `set_statistic`, and the tools print them. Document them in the solver's comment and in `docs/tools.md`, and list them in its `ggg_add_statistics_check` (`tests/solver_checks/CMakeLists.txt`). Logs, `LGG_TRACE` included, are for debugging only.
 - The API is a work in progress. Never add backwards-compatibility shims or legacy wrappers; update the callers directly instead.
 - Code must comply with `.clang-format` and `.clang-tidy`. CI checks changed files with version 21 (`.github/workflows/code-review.yml`); older clang-format versions format differently, so check locally with the same version (`pip install clang-format==21.1.8`) before pushing.

@@ -57,6 +57,15 @@ function(ggg_add_generator_check generator)
                      $<TARGET_FILE:${generator}> ${CMAKE_BINARY_DIR}/generator_check/${generator} ${ARGN})
 endfunction()
 
+# ggg_add_statistics_check(<name> <solver> <game> <statistics...>): the solver reports exactly these statistics, in
+# JSON and plain output (see check_statistics.py).
+function(ggg_add_statistics_check name solver game)
+    add_test(NAME solver_check.statistics.${name}
+             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_statistics.py
+                     $<TARGET_FILE:${solver}> ${game} ${ARGN})
+    set_tests_properties(solver_check.statistics.${name} PROPERTIES LABELS solver_check)
+endfunction()
+
 # Every regression game must be where the checks below read it.
 add_test(NAME solver_check.regressions_layout
          COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_regressions_layout.py
@@ -79,8 +88,21 @@ if(TOOLS_PARITY)
     ggg_add_generator_check(ggg_parity_generate "-vx 0" "-c -3" "--max-priority -1" "-vx 1 -mo 2" "-mo 3 -mxo 2" "-vx 5 -mxo 6")
     ggg_add_random_games(parity ggg_parity_generate --seed 1 -vx 10 -mo 1 -mxo 3 -c 300)
     set(parity_solvers recursive recursive_arena priority_promotion progressive_small_progress_measures)
+    set(zielonka_statistics subgames_created max_depth_reached)
+    set(parity_game ${GGG_SUITES}/parity/test000.dot)
+    ggg_add_statistics_check(parity.recursive ggg_parity_solver_recursive ${parity_game} ${zielonka_statistics})
+    ggg_add_statistics_check(parity.recursive_arena ggg_parity_solver_recursive_arena ${parity_game} ${zielonka_statistics})
+    ggg_add_statistics_check(parity.priority_promotion ggg_parity_solver_priority_promotion ${parity_game}
+        queries promotions dominions max_queries_per_dominion max_promotions_per_dominion)
+    ggg_add_statistics_check(parity.progressive_small_progress_measures
+        ggg_parity_solver_progressive_small_progress_measures ${parity_game} lifts rounds)
     if(GGG_SYMBOLIC)
         list(APPEND parity_solvers recursive_bdd)
+        ggg_add_statistics_check(parity.recursive_bdd ggg_parity_solver_recursive_bdd ${parity_game} ${zielonka_statistics})
+        ggg_add_statistics_check(parity.recursive_bdd.aiger ggg_parity_solver_recursive_bdd
+            ${GGG_SUITES}/parity/aiger/halfadder_nomatch.aag ${zielonka_statistics})
+        ggg_add_statistics_check(parity.recursive_bdd.hoa ggg_parity_solver_recursive_bdd
+            ${GGG_SUITES}/parity/hoa/Button.tlsf.ehoa ${zielonka_statistics})
         ggg_add_star_game_check(ggg_parity_solver_recursive_bdd)
         # A full BDD table (--bdd-memory) stops the solver with exit code 4 and a message.
         add_test(NAME solver_check.bdd_memory
@@ -131,6 +153,8 @@ if(TOOLS_BUECHI)
         list(APPEND buechi_solvers attractor_bdd)
     endif()
     foreach(solver ${buechi_solvers})
+        ggg_add_statistics_check(buechi.${solver} ggg_buechi_solver_${solver}
+            ${GGG_SUITES}/buechi/buechi_test000.gv rounds)
         foreach(aspect regions strategies)
             ggg_add_solver_check(buechi.${solver}.${aspect}
                 parity --suite ${GGG_SUITES}/buechi --suite ${GGG_REGRESSIONS}/buechi --aspect ${aspect}
@@ -150,6 +174,11 @@ if(TOOLS_MEAN_PAYOFF)
         --solver $<TARGET_FILE:ggg_mean_payoff_solver_mse>)
     # Winning regions against brute force over positional strategies.
     ggg_add_random_games(mean_payoff ggg_mean_payoff_generate --seed 3 -vx 6 -mo 1 -mxo 3 -c 300)
+    ggg_add_statistics_check(mean_payoff.msca ggg_mean_payoff_solver_msca ${GGG_SUITES}/meanpayoff/test000.dot
+        preprocessing_ms solving_ms strategy_player0_ms preprocessing removed_vertices scaling_levels unit_updates
+        delta_lifts strategy_player0)
+    ggg_add_statistics_check(mean_payoff.mse ggg_mean_payoff_solver_mse ${GGG_SUITES}/meanpayoff/test000.dot
+        iterations lifts solving_ms strategy_player0_ms strategy_player0)
     foreach(solver msca mse)
         ggg_add_random_check(mean_payoff random.mean_payoff.${solver}.values
             mean-payoff --solver $<TARGET_FILE:ggg_mean_payoff_solver_${solver}>)
@@ -168,6 +197,13 @@ if(TOOLS_STOCHASTIC_DISCOUNTED)
         agree --suite ${GGG_SUITES}/stochastic_discounted/generated --suite ${GGG_REGRESSIONS}/stochastic_discounted
         ${sd_solver_args})
     ggg_add_random_check(stochastic_discounted random.stochastic_discounted.agree agree ${sd_solver_args})
+    set(sd_game ${GGG_SUITES}/stochastic_discounted/generated/test000.dot)
+    ggg_add_statistics_check(stochastic_discounted.value ggg_stochastic_discounted_solver_value ${sd_game}
+        iterations lifts)
+    ggg_add_statistics_check(stochastic_discounted.strategy ggg_stochastic_discounted_solver_strategy ${sd_game}
+        iterations switches lp_pivots)
+    ggg_add_statistics_check(stochastic_discounted.objective ggg_stochastic_discounted_solver_objective ${sd_game}
+        iterations switches stales lp_pivots)
     # Values against the optimal values, and strategies achieving them.
     foreach(solver ${sd_solvers})
         ggg_add_solver_check(stochastic_discounted.${solver}.values

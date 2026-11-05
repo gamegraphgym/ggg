@@ -8,8 +8,11 @@ RecursiveArenaParitySolver::Solution RecursiveArenaParitySolver::solve(const gra
     const auto game = arena::make_arena(graph);
     const auto priority = arena::vertex_labels(graph, [](const auto &p) { return p.priority; });
     auto strategy = game.empty_edges();
-    const auto won = zielonka(game, priority, game.full_set(), strategy);
-    return arena::make_rs_solution(graph, won, strategy);
+    ZielonkaStatistics statistics;
+    const auto won = zielonka(game, priority, game.full_set(), strategy, &statistics);
+    auto solution = arena::make_rs_solution<Solution>(graph, won, strategy);
+    set_statistics(statistics, solution);
+    return solution;
 }
 
 } // namespace parity

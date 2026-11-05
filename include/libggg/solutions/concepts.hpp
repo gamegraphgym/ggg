@@ -5,6 +5,8 @@
 #include "libggg/strategy/mixing.hpp"
 #include <boost/graph/graph_traits.hpp>
 #include <concepts>
+#include <map>
+#include <string>
 
 namespace ggg {
 namespace solutions {
@@ -69,6 +71,17 @@ concept HasValueMapping = requires(const SolutionType &solution,
 template <typename SolutionType>
 concept HasInitialStateStatus = requires(const SolutionType &solution) {
     { solution.winner } -> std::convertible_to<int>;
+};
+
+/**
+ * @brief C++20 concept for solution types that carry solver statistics
+ *
+ * Statistics are named counters and notes of a run (StatisticsCapability, WithStatistics); the solver tools print
+ * them next to the solution.
+ */
+template <typename SolutionType>
+concept HasStatistics = requires(const SolutionType &solution) {
+    { solution.get_statistics() } -> std::convertible_to<std::map<std::string, std::string>>;
 };
 
 } // namespace solutions

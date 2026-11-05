@@ -1,5 +1,6 @@
 #pragma once
 
+#include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
 #include "libggg/stochastic_discounted/graph.hpp"
 #include "libggg/utils/simplex.hpp"
@@ -8,7 +9,7 @@
 namespace ggg {
 namespace stochastic_discounted {
 
-using ObjectiveSolutionType = ggg::solutions::RSQSolution<graph::Graph>;
+using ObjectiveSolutionType = ggg::solutions::WithStatistics<ggg::solutions::RSQSolution<graph::Graph>>;
 
 /**
  * @brief Objective Improvement solver for stochastic discounted games
@@ -17,6 +18,9 @@ using ObjectiveSolutionType = ggg::solutions::RSQSolution<graph::Graph>;
  * @cite DBLP:journals/corr/DellErbaDS24. This algorithm builds constraint systems using
  * every edge to define inequations and updates the objective function by
  * considering strategy edges for both players.
+ *
+ * Statistics: `iterations` (objective improvements), `switches` (moves changed), `stales` (objectives that did
+ * not change the strategy) and `lp_pivots` (simplex pivots, both phases).
  */
 class StochasticDiscountedObjectiveSolver : public ggg::solvers::Solver<graph::Graph, ObjectiveSolutionType> {
   public:
@@ -41,7 +45,6 @@ class StochasticDiscountedObjectiveSolver : public ggg::solvers::Solver<graph::G
 
     uint switches;
     uint iterations;
-    uint lpiter;
     uint stales;
     int num_real_vertices;
     std::map<graph::Vertex, size_t> matrixMap;

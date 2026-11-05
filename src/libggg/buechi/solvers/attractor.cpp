@@ -3,6 +3,7 @@
 #include "libggg/utils/logging.hpp"
 #include <boost/graph/adjacency_list.hpp>
 #include <boost/range/iterator_range.hpp>
+#include <cstddef>
 #include <set>
 
 namespace ggg {
@@ -38,8 +39,10 @@ AttractorSolver::Solution AttractorSolver::solve(const ggg::parity::graph::Graph
     Solution solution;
     const auto [vertices_begin, vertices_end] = boost::vertices(graph);
     std::set<Vertex> active(vertices_begin, vertices_end);
+    std::size_t rounds = 0;
 
     while (!active.empty()) {
+        ++rounds;
         std::set<Vertex> accepting;
         for (const auto vertex : active) {
             if (graph[vertex].priority == 1) {
@@ -84,6 +87,7 @@ AttractorSolver::Solution AttractorSolver::solve(const ggg::parity::graph::Graph
         move_within(graph, avoid, opponent, solution);
     }
 
+    solution.set_statistic("rounds", rounds);
     LGG_DEBUG("Buechi game solved");
     return solution;
 }

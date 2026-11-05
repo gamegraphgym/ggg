@@ -1,5 +1,6 @@
 #pragma once
 
+#include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
 #include "libggg/stochastic_discounted/graph.hpp"
 #include <map>
@@ -7,7 +8,7 @@
 namespace ggg {
 namespace stochastic_discounted {
 
-using StrategySolutionType = ggg::solutions::RSQSolution<graph::Graph>;
+using StrategySolutionType = ggg::solutions::WithStatistics<ggg::solutions::RSQSolution<graph::Graph>>;
 
 /**
  * @brief Strategy Improvement solver for stochastic discounted games
@@ -15,6 +16,9 @@ using StrategySolutionType = ggg::solutions::RSQSolution<graph::Graph>;
  * Implementation of the strategy iteration algorithm for solving stochastic
  * discounted games based on @cite DBLP:journals/or/Howard60 and @cite DBLP:journals/corr/DellErbaDS24.
  * Uses linear programming to solve the value equations at each iteration.
+ *
+ * Statistics: `iterations` (strategy improvements), `switches` (moves changed) and `lp_pivots` (simplex pivots,
+ * both phases, over all LPs solved).
  */
 class StochasticDiscountedStrategySolver : public ggg::solvers::Solver<graph::Graph, StrategySolutionType> {
   public:
@@ -46,7 +50,7 @@ class StochasticDiscountedStrategySolver : public ggg::solvers::Solver<graph::Gr
 
     uint switches;
     uint iterations;
-    uint lpiter;
+    uint lpiter; // simplex pivots over all LPs solved
     int num_real_vertices;
     std::map<graph::Vertex, size_t> matrixMap;
     std::map<int, graph::Vertex> reverseMap;

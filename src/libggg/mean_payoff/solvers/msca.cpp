@@ -106,7 +106,6 @@ MSCASolution MSCASolver::solve(const graph::Graph &graph) {
     solution.set_statistic("delta_lifts", std::to_string(ra.solver.delta_lifts));
     solution.set_statistic("strategy_player0", strategy_note);
 
-    LGG_TRACE("MSCA: ", ra.solver.unit_updates, " unit updates, ", ra.solver.delta_lifts, " delta lifts");
     return solution;
 }
 

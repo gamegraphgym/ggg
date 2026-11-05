@@ -5,6 +5,7 @@
 #include "libggg/parity/graph.hpp"
 #include "libggg/parity/hoa.hpp"
 #include "libggg/solutions/isolution.hpp"
+#include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
 #include <string>
 
@@ -26,12 +27,16 @@ namespace parity {
  *
  * It also solves a game given symbolically (an Input that is not a graph)
  * on an arena::RoundArena that never lists its vertices, and then gives
- * only the initial winner.
+ * only the initial winner. Statistics, for every input: those of zielonka()
+ * (ZielonkaStatistics).
  */
-class RecursiveBddParitySolver : public ggg::solvers::Solver<graph::Graph, ggg::solutions::RSSolution<graph::Graph>>,
-                                 public arena::SylvanOptions {
+class RecursiveBddParitySolver
+    : public ggg::solvers::Solver<graph::Graph, ggg::solutions::WithStatistics<ggg::solutions::RSSolution<graph::Graph>>>,
+      public arena::SylvanOptions {
   public:
-    using Solution = ggg::solutions::RSSolution<graph::Graph>;
+    using Solution = ggg::solutions::WithStatistics<ggg::solutions::RSSolution<graph::Graph>>;
+    /// Solution for a game given symbolically: the initial winner and statistics.
+    using InitialSolution = ggg::solutions::WithStatistics<ggg::solutions::ISolution>;
     Solution solve(const graph::Graph &graph) override;
 
     /**
@@ -49,7 +54,7 @@ class RecursiveBddParitySolver : public ggg::solvers::Solver<graph::Graph, ggg::
      *
      * @param circuit Must pass aiger::SafetyGameValidator.
      */
-    ggg::solutions::ISolution solve(const aiger::Circuit &circuit);
+    InitialSolution solve(const aiger::Circuit &circuit);
 
     /**
      * @brief The initial winner of an extended-HOA parity game (SYNTCOMP): 0 if and only if the controller wins, that
@@ -67,7 +72,7 @@ class RecursiveBddParitySolver : public ggg::solvers::Solver<graph::Graph, ggg::
      * @param automaton Must pass hoa::GameValidator.
      * @throws graphs::GraphValidationError if @p automaton is not deterministic or not complete.
      */
-    ggg::solutions::ISolution solve(const hoa::Automaton &automaton);
+    InitialSolution solve(const hoa::Automaton &automaton);
 
     std::string get_name() const override { return "Recursive Parity Game Solver (BDD arena)"; }
 };

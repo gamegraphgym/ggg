@@ -154,7 +154,6 @@ MSESolution MSESolver::solve(const graph::Graph &graph) {
     solution.set_statistic("solving_ms", fmt_ms(solving_ms));
     solution.set_statistic("strategy_player0_ms", fmt_ms(strategy_ms));
     solution.set_statistic("strategy_player0", strategy_note);
-    LGG_TRACE("Solved with ", iterations, " iterations, ", lifts, " lifts");
     return solution;
 }
 

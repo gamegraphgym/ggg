@@ -1,5 +1,6 @@
 #pragma once
 
+#include <regex>
 #include <string>
 
 namespace ggg {
@@ -22,6 +23,12 @@ inline std::string json_string(const std::string &text) {
         }
     }
     return out + '"';
+}
+
+/// @p text as a JSON value: unquoted if it is a JSON number (e.g. `12`, `-0.5`, `1e-3`), otherwise a JSON string.
+inline std::string json_value(const std::string &text) {
+    static const std::regex number(R"(-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?)"); // RFC 8259 number
+    return std::regex_match(text, number) ? text : json_string(text);
 }
 
 } // namespace utils

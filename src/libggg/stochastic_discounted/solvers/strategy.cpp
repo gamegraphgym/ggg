@@ -126,15 +126,15 @@ void StochasticDiscountedStrategySolver::solve_simplex(const std::vector<std::ve
                                                        double &obj) {
     Simplex solver(matrix_coeff, obj_coeff_low, obj_coeff_up, var_low, var_up, n_obj_coeff);
     while (solver.calculate_simplex()) {
-        lpiter++;
     }
+    lpiter += solver.get_pivot_count();
     solver.get_full_results(sol_vec, obj, true);
 }
 
-auto StochasticDiscountedStrategySolver::solve(const graphs_t &graph) -> ggg::solutions::RSQSolution<graphs_t> {
+auto StochasticDiscountedStrategySolver::solve(const graphs_t &graph) -> StrategySolutionType {
     LGG_INFO("Starting Strategy Improvement solver for stochastic discounted game");
 
-    ggg::solutions::RSQSolution<graphs_t> solution;
+    StrategySolutionType solution;
     if (boost::num_vertices(graph) == 0) {
         LGG_WARN("Empty graph provided");
         return solution;
@@ -227,9 +227,9 @@ auto StochasticDiscountedStrategySolver::solve(const graphs_t &graph) -> ggg::so
     }
     set_solution(graph, distributions, sol, strategy, solution);
 
-    LGG_TRACE("Solved with ", iterations, " iterations");
-    LGG_TRACE("Solved with ", lpiter, " LP pivotes");
-    LGG_TRACE("Solved with ", switches, " switches");
+    solution.set_statistic("iterations", iterations);
+    solution.set_statistic("switches", switches);
+    solution.set_statistic("lp_pivots", lpiter);
     return solution;
 }
 

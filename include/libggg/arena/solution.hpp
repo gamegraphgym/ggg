@@ -26,13 +26,13 @@ namespace arena {
  * O(n log n) time for the solution's maps, plus enumerating the regions and
  * the moves of @p strategy (SymbolicArena: O(b) per member, b bits per vertex id).
  *
+ * @tparam Solution An RSSolution on @p graph, or a type derived from one (e.g. WithStatistics).
  * @param won      Winning regions of players 0 and 1, a partition of the vertices.
  * @param strategy Moves of vertices owned by their winner (asserted).
  */
-template <typename GraphType, typename Set, typename EdgeSet>
-solutions::RSSolution<GraphType> make_rs_solution(const GraphType &graph, const std::array<Set, 2> &won,
-                                                  const EdgeSet &strategy) {
-    solutions::RSSolution<GraphType> solution;
+template <typename Solution, typename GraphType, typename Set, typename EdgeSet>
+Solution make_rs_solution(const GraphType &graph, const std::array<Set, 2> &won, const EdgeSet &strategy) {
+    Solution solution;
     std::vector<Vertex> move(boost::num_vertices(graph), NO_VERTEX);
     strategy.for_each([&](Vertex from, Vertex to) { move[from] = to; });
     for (const int player : {0, 1}) {

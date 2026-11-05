@@ -101,6 +101,8 @@ PriorityPromotionSolver::Solution PriorityPromotionSolver::solve(const Graph &gr
                     if (promos > maxpromos) {
                         maxpromos = promos;
                     }
+                    queries = 0;
+                    promos = 0;
                     i = 0;
                     break;
                 } else {
@@ -120,11 +122,13 @@ PriorityPromotionSolver::Solution PriorityPromotionSolver::solve(const Graph &gr
         }
     }
 
-    LGG_TRACE("Solved with ", iterations, " iterations");
-    LGG_TRACE("Solved with ", totpromos, " promotions");
-    LGG_TRACE("Solved with ", doms, " dominions");
-    LGG_TRACE("Solved with ", maxqueries, " max local iterations");
-    LGG_TRACE("Solved with ", maxpromos, " max local promotions");
+    iterations += queries; // after the last dominion
+    totpromos += promos;
+    solution.set_statistic("queries", iterations);
+    solution.set_statistic("promotions", totpromos);
+    solution.set_statistic("dominions", doms);
+    solution.set_statistic("max_queries_per_dominion", maxqueries);
+    solution.set_statistic("max_promotions_per_dominion", maxpromos);
 
     return solution;
 }

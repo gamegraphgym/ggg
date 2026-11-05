@@ -1,6 +1,7 @@
 #pragma once
 
 #include "libggg/parity/graph.hpp"
+#include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
 #include <queue>
 #include <string>
@@ -15,16 +16,20 @@ namespace parity {
  * Implementation of the Progressive Small Progress Measures algorithm
  * based on @cite DBLP:conf/stacs/Jurdzinski00. This algorithm uses
  * progress measures to efficiently solve parity games.
+ *
+ * Statistics: `lifts` (successful lifts) and `rounds` (of lifting followed by cycle analysis).
  */
-class ProgressiveSmallProgressMeasuresSolver : public ggg::solvers::Solver<graph::Graph, ggg::solutions::RSSolution<graph::Graph>> {
+class ProgressiveSmallProgressMeasuresSolver
+    : public ggg::solvers::Solver<graph::Graph, ggg::solutions::WithStatistics<ggg::solutions::RSSolution<graph::Graph>>> {
   public:
+    using Solution = ggg::solutions::WithStatistics<ggg::solutions::RSSolution<graph::Graph>>;
     ProgressiveSmallProgressMeasuresSolver() = default;
     /**
      * @brief Solve the parity game
      * @param graph Parity graph to solve; its priorities must be compressed
      *        (largest priority <= number of vertices, see priority_utilities::compress_priorities)
      */
-    ggg::solutions::RSSolution<graph::Graph> solve(const graph::Graph &graph) override;
+    Solution solve(const graph::Graph &graph) override;
     std::string get_name() const override { return "Progressive Small Progress Measures"; }
 
   private:

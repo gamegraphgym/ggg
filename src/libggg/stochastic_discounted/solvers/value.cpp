@@ -10,10 +10,10 @@ namespace stochastic_discounted {
 namespace g = ggg::stochastic_discounted::graph;
 using graphs_t = g::Graph;
 
-auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ggg::solutions::RSQSolution<graphs_t> {
+auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ValueSolutionType {
     LGG_INFO("Starting Value Iteration solver for stochastic discounted game");
 
-    ggg::solutions::RSQSolution<graphs_t> solution;
+    ValueSolutionType solution;
     if (boost::num_vertices(graph) == 0) {
         LGG_WARN("Empty graph provided");
         return solution;
@@ -127,8 +127,8 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ggg::solut
 
     set_solution(graph, distributions, sol, strategy, solution);
 
-    LGG_TRACE("Solved with ", iterations, " iterations");
-    LGG_TRACE("Solved with ", lifts, " lifts");
+    solution.set_statistic("iterations", iterations);
+    solution.set_statistic("lifts", lifts);
     return solution;
 }
 
