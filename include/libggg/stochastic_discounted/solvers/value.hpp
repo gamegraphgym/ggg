@@ -3,9 +3,10 @@
 #include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
 #include "libggg/stochastic_discounted/graph.hpp"
+#include "libggg/stochastic_discounted/solvers/flat_game.hpp"
 #include "libggg/utils/uintqueue.hpp"
 #include <boost/dynamic_bitset.hpp>
-#include <map>
+#include <vector>
 
 namespace ggg {
 namespace stochastic_discounted {
@@ -26,6 +27,8 @@ using ValueSolutionType = ggg::solutions::WithStatistics<ggg::solutions::RSQSolu
  * the out-edges of every vertex. Space: O(|V|).
  *
  * Statistics: `iterations` (passes over the vertices) and `lifts` (value updates).
+ *
+ * The game is copied once into a FlatGame (flat_game.hpp); the iterations never walk the graph.
  */
 class StochasticDiscountedValueSolver : public ggg::solvers::Solver<graph::Graph, ValueSolutionType> {
   public:
@@ -39,8 +42,8 @@ class StochasticDiscountedValueSolver : public ggg::solvers::Solver<graph::Graph
     Uintqueue TAtr;
     boost::dynamic_bitset<> BAtr;
     double oldcost;
-    std::map<graph::Vertex, int> strategy;
-    std::map<graph::Vertex, double> sol;
+    std::vector<int> strategy; // vertex -> successor, -1 if none yet
+    std::vector<double> sol;   // vertex -> value
 };
 
 } // namespace stochastic_discounted

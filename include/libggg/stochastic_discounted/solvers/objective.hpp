@@ -3,8 +3,10 @@
 #include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
 #include "libggg/stochastic_discounted/graph.hpp"
+#include "libggg/stochastic_discounted/solvers/flat_game.hpp"
 #include "libggg/utils/simplex.hpp"
-#include <map>
+#include <cstddef>
+#include <vector>
 
 namespace ggg {
 namespace stochastic_discounted {
@@ -21,6 +23,8 @@ using ObjectiveSolutionType = ggg::solutions::WithStatistics<ggg::solutions::RSQ
  *
  * Statistics: `iterations` (objective improvements), `switches` (moves changed), `stales` (objectives that did
  * not change the strategy) and `lp_pivots` (simplex pivots, both phases).
+ *
+ * The game is copied once into a FlatGame (flat_game.hpp); the iterations never walk the graph.
  */
 class StochasticDiscountedObjectiveSolver : public ggg::solvers::Solver<graph::Graph, ObjectiveSolutionType> {
   public:
@@ -28,15 +32,15 @@ class StochasticDiscountedObjectiveSolver : public ggg::solvers::Solver<graph::G
     std::string get_name() const override { return "Objective improvement Stochastic Discounted Game Solver"; }
 
   private:
-    bool switch_str(const graph::Graph &graph);
-    int setup_matrix_rows(const graph::Graph &graph,
+    bool switch_str(const FlatGame &game);
+    int setup_matrix_rows(const FlatGame &game,
                           std::vector<std::vector<double>> &matrix_coeff,
                           std::vector<double> &obj_coeff_up,
                           std::vector<double> &obj_coeff_low,
                           std::vector<double> &var_up,
                           std::vector<double> &var_low);
 
-    void calculate_obj_coefficients(const graph::Graph &graph,
+    void calculate_obj_coefficients(const FlatGame &game,
                                     std::vector<double> &obj_coeff);
 
     void solve_simplex(Simplex &solver,
@@ -47,11 +51,9 @@ class StochasticDiscountedObjectiveSolver : public ggg::solvers::Solver<graph::G
     uint iterations;
     uint stales;
     int num_real_vertices;
-    std::map<graph::Vertex, size_t> matrixMap;
-    std::map<int, graph::Vertex> reverseMap;
-    std::map<graph::Vertex, int> strategy;
-    std::map<graph::Vertex, double> sol;
-    std::vector<graph::Distribution> distributions;
+    std::vector<std::size_t> matrixMap; // vertex -> LP column (player vertices first)
+    std::vector<std::size_t> strategy;  // player vertex -> edge id of its move
+    std::vector<double> sol;            // vertex -> value
     std::vector<double> obj_coeff;
     double cff;
 };
