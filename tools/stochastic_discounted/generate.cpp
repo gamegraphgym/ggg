@@ -23,6 +23,10 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
         desc_.add_options()("stochastic-successor", po::value<double>()->default_value(0.0), "Probability that a stochastic vertex also gets an edge to a stochastic vertex, possibly itself (0 <= p <= 1)");
     }
 
+    /// write_dot() writes 7 decimals: its smallest nonzero probability, and below it the values written as 0.
+    static constexpr double MinProbability = 1e-7;
+    static constexpr double RoundsToZero = 0.5 * MinProbability;
+
     void write_dot(const ggg::stochastic_discounted::graph::Graph &g, std::ostream &os) {
         os << std::fixed << std::setprecision(7);
         os << "digraph G {\n";
@@ -358,13 +362,23 @@ class StochasticDiscountedGameGenerator : public ggg::utils::GameGraphGenerator 
                 const double share = 0.5 * prob_dist(gen);
                 std::uniform_int_distribution<int> stoch_dist(0, stochastic_vertices - 1);
                 const int next = stoch_dist(gen);
-                if (share > 0.0) {
+                if (share >= RoundsToZero) {
                     for (auto &pr : probs) {
                         pr *= 1.0 - share;
                     }
                     ggg::stochastic_discounted::graph::add_edge(
                         graph, vdesc[player_vertices + s], vdesc[player_vertices + next],
                         std::string(""), 0, 0.0, share);
+                }
+            }
+
+            // Raise the probabilities that would be written as 0 to MinProbability, taking the mass from the
+            // largest, which is at least about 1 / player_vertices.
+            const auto largest = std::max_element(probs.begin(), probs.end());
+            for (auto &pr : probs) {
+                if (pr < RoundsToZero) {
+                    *largest -= MinProbability - pr;
+                    pr = MinProbability;
                 }
             }
 
