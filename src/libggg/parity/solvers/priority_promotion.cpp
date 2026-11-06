@@ -1,9 +1,9 @@
 #include "libggg/parity/solvers/priority_promotion.hpp"
-#include "libggg/graphs/graph_utilities.hpp"
-#include "libggg/graphs/player_utilities.hpp"
 #include "libggg/graphs/priority_utilities.hpp"
 #include <algorithm>
 #include <cassert>
+#include <numeric>
+#include <utility>
 
 namespace ggg {
 namespace parity {
@@ -16,32 +16,23 @@ PriorityPromotionSolver::Solution PriorityPromotionSolver::solve(const Graph &gr
     Solution solution;
 
     // Check for empty graph
-    const auto [VERTICES_BEGIN, VERTICES_END] = boost::vertices(graph);
-    if (VERTICES_BEGIN == VERTICES_END) {
+    if (boost::num_vertices(graph) == 0) {
 
         return solution;
     }
 
-    // Initialize algorithm state
-    graph_ = &graph;
-    initialize(graph);
+    // Initialize algorithm state: copy the graph once
+    const arena::ExplicitArena game = arena::make_arena(graph);
+    initialize(graph, game);
 
-    // Get vertices sorted by priority (highest to lowest) using new priority utilities
-    sorted_vertices_ = graphs::priority_utilities::get_vertices_by_priority_descending(graph);
+    // Vertices sorted by priority (highest to lowest), as priority_utilities::get_vertices_by_priority_descending
+    sorted_vertices_.resize(game.num_vertices());
+    std::iota(sorted_vertices_.begin(), sorted_vertices_.end(), arena::Vertex{0});
+    std::sort(sorted_vertices_.begin(), sorted_vertices_.end(),
+              [this](arena::Vertex a, arena::Vertex b) { return priority_[a] > priority_[b]; });
 
-    // Initialize tracking data structures using maps for safety
-    region_.clear();
-    strategy_.clear();
-    disabled_.clear();
-    regions_.resize(max_priority_ + 1);
-    inverse_.resize(max_priority_ + 1);
-
-    // Initialize vertex states following Oink's approach
-    for (Vertex v : sorted_vertices_) {
-        region_[v] = disabled_[v] ? -2 : get_original_priority(v);
-        has_strategy_[v] = false;
-        disabled_[v] = false; // Initially no vertex is disabled
-    }
+    regions_.assign(max_priority_ + 1, {});
+    inverse_.assign(max_priority_ + 1, 0);
 
     // Start main algorithm loop from first vertex (highest priority)
     int i = 0;
@@ -133,7 +124,7 @@ PriorityPromotionSolver::Solution PriorityPromotionSolver::solve(const Graph &gr
     return solution;
 }
 
-void PriorityPromotionSolver::initialize(const Graph &graph) {
+void PriorityPromotionSolver::initialize(const Graph &graph, const arena::ExplicitArena &game) {
     // Reset counters
     promos = 0;
     doms = 0;
@@ -142,60 +133,104 @@ void PriorityPromotionSolver::initialize(const Graph &graph) {
     maxqueries = 0;
     totpromos = 0;
     iterations = 0;
-    // Initialize vertex data using maps
-    vertex_priority_.clear();
-    vertex_player_.clear();
-    max_priority_ = 0;
-    // Initialize vertex data
-    const auto [VERTICES_BEGIN, VERTICES_END] = boost::vertices(graph);
-    for (auto it = VERTICES_BEGIN; it != VERTICES_END; ++it) {
-        Vertex v = *it;
-        int priority = graph[v].priority;
-        int player = graph[v].player;
-        vertex_priority_[v] = priority;
-        vertex_player_[v] = player;
-        max_priority_ = std::max(max_priority_, priority);
-    }
+    // Initialize vertex data: every vertex starts in the region of its own priority, unsolved
+    game_ = &game;
+    priority_ = arena::vertex_labels(graph, [](const auto &props) { return props.priority; });
+    max_priority_ = std::max(0, *std::max_element(priority_.begin(), priority_.end()));
+    const std::size_t n = game.num_vertices();
+    region_ = priority_;
+    strategy_.assign(n, arena::NO_VERTEX);
+    disabled_.assign(n, 0);
+    escapes_.assign(n, -1);
+    met_.clear();
+    worklist_.clear();
+    fresh_.assign(n, 0);
+    dominion_.assign(n, 0);
 }
 
-void PriorityPromotionSolver::attract(int priority, const std::vector<Vertex> &seeds) {
+template <typename InSubgame, typename InAttractor, typename Unprocessed, typename Attract>
+void PriorityPromotionSolver::extend_attractor(int player, const std::vector<arena::Vertex> &seeds,
+                                               InSubgame in_subgame, InAttractor in_attractor,
+                                               Unprocessed unprocessed, Attract attract) {
+    // Read all seeds before the first callback: attract() may append to the seeds' vector.
+    worklist_.assign(seeds.begin(), seeds.end());
+    for (std::size_t head = 0; head < worklist_.size(); ++head) {
+        const arena::Vertex current = worklist_[head];
+        assert(in_subgame(current) && in_attractor(current));
+        for (const arena::Vertex predecessor : game_->predecessors(current)) {
+            if (!in_subgame(predecessor)) {
+                continue;
+            }
+            if (game_->owner(predecessor) != player) {
+                if (in_attractor(predecessor)) {
+                    continue;
+                }
+                int &escapes = escapes_[predecessor];
+                if (escapes == -1) {
+                    escapes = 0;
+                    met_.push_back(predecessor);
+                    for (const arena::Vertex successor : game_->successors(predecessor)) {
+                        escapes += unprocessed(successor) ? 1 : 0;
+                    }
+                }
+                assert(escapes > 0);
+                if (--escapes > 0) {
+                    continue;
+                }
+            }
+            if (attract(predecessor, current)) {
+                worklist_.push_back(predecessor);
+            }
+        }
+    }
+    for (const arena::Vertex v : met_) {
+        escapes_[v] = -1;
+    }
+    met_.clear();
+}
+
+void PriorityPromotionSolver::attract(int priority, const std::vector<arena::Vertex> &seeds) {
     const int player = priority & 1;
-    const auto in_subgame = [&](Vertex v) { return !is_disabled(v) && get_region(v) <= priority; };
+    const auto in_subgame = [&](arena::Vertex v) { return !is_disabled(v) && get_region(v) <= priority; };
     // After promote(), the region also holds vertices processed before this call. The escape
     // counters must leave those out, so track the region vertices processed in this call.
     const bool has_processed = seeds.size() < regions_[priority].size();
-    std::set<Vertex> fresh;
     if (has_processed) {
-        fresh.insert(seeds.begin(), seeds.end());
+        for (const arena::Vertex v : seeds) {
+            fresh_[v] = 1;
+        }
     }
 
     // The subgame is the region and the lower regions; the region is the attractor.
-    graphs::player_utilities::extend_attractor(
-        *graph_, player, seeds, in_subgame, [&](Vertex v) { return get_region(v) == priority; },
-        [&](Vertex v) {
-            return in_subgame(v) && (!has_processed || get_region(v) < priority || fresh.count(v) > 0);
+    extend_attractor(
+        player, seeds, in_subgame, [&](arena::Vertex v) { return get_region(v) == priority; },
+        [&](arena::Vertex v) {
+            return in_subgame(v) && (!has_processed || get_region(v) < priority || fresh_[v] != 0);
         },
-        [&](Vertex v, Vertex successor) {
+        [&](arena::Vertex v, arena::Vertex successor) {
             const bool is_player = get_player(v) == player;
             if (get_region(v) == priority) {
                 // Already in the region: give it a strategy if it has none yet
                 if (is_player && !has_strategy(v)) {
                     strategy_[v] = successor;
-                    has_strategy_[v] = true;
                 }
                 return false;
             }
             regions_[priority].push_back(v);
             region_[v] = priority;
             if (has_processed) {
-                fresh.insert(v);
+                fresh_[v] = 1;
             }
-            has_strategy_[v] = is_player; // No strategy for opponent
-            if (is_player) {
-                strategy_[v] = successor;
-            }
+            strategy_[v] = is_player ? successor : arena::NO_VERTEX; // No strategy for opponent
             return true;
         });
+
+    if (has_processed) {
+        // The worklist holds the seeds and the vertices attracted in this call.
+        for (const arena::Vertex v : worklist_) {
+            fresh_[v] = 0;
+        }
+    }
 }
 
 void PriorityPromotionSolver::promote(int from_priority, int to_priority) {
@@ -206,7 +241,7 @@ void PriorityPromotionSolver::promote(int from_priority, int to_priority) {
     auto &from_region = regions_[from_priority];
     auto &to_region = regions_[to_priority];
 
-    for (Vertex v : from_region) {
+    for (const arena::Vertex v : from_region) {
         region_[v] = to_priority;
     }
 
@@ -221,12 +256,12 @@ void PriorityPromotionSolver::promote(int from_priority, int to_priority) {
 void PriorityPromotionSolver::reset_region(int priority) {
     auto &region_vertices = regions_[priority];
 
-    for (Vertex v : region_vertices) {
+    for (const arena::Vertex v : region_vertices) {
         if (is_disabled(v)) {
             region_[v] = -2; // Mark as disabled region
         } else if (get_region(v) == priority) {
             region_[v] = get_original_priority(v); // Reset to original priority
-            has_strategy_[v] = false;              // Reset strategy
+            strategy_[v] = arena::NO_VERTEX;       // Reset strategy
         }
     }
 
@@ -243,7 +278,7 @@ bool PriorityPromotionSolver::setup_region(int vertex_index, int priority, bool 
     for (int j = vertex_index; j < static_cast<int>(sorted_vertices_.size()) &&
                                get_original_priority(sorted_vertices_[j]) == priority;
          j++) {
-        Vertex v = sorted_vertices_[j];
+        const arena::Vertex v = sorted_vertices_[j];
 
         if (is_disabled(v)) {
             region_[v] = -2; // set to disabled
@@ -251,7 +286,7 @@ bool PriorityPromotionSolver::setup_region(int vertex_index, int priority, bool 
             // Vertex is at its original priority level, should be in region
             regions_[priority].push_back(v);
             region_[v] = priority;
-            has_strategy_[v] = false; // Reset strategy
+            strategy_[v] = arena::NO_VERTEX; // Reset strategy
         }
     }
 
@@ -269,56 +304,56 @@ void PriorityPromotionSolver::set_dominion(int priority, Solution &solution) {
     const int player = priority & 1;
     auto &region_vertices = regions_[priority];
 
-    std::set<Vertex> dominion_core;
-    std::set<Vertex> full_attractor;
-    std::map<Vertex, Vertex> strategy_map;
+    // dominion_ marks the attractor below. It is never cleared: its vertices are solved
+    // (disabled) at the end, and later calls only ask about unsolved vertices.
+    std::vector<arena::Vertex> dominion_core;
+    std::vector<arena::Vertex> attracted;
+    std::vector<std::pair<arena::Vertex, arena::Vertex>> strategy_moves;
     doms++; // Increment dominions counter
 
-    // Step 1: Collect initial vertices in the dominion (current region)
-    for (Vertex v : region_vertices) {
-        if (get_region(v) == priority && !is_disabled(v)) {
-            dominion_core.insert(v);
-            full_attractor.insert(v);
+    // Step 1: Collect initial vertices in the dominion (current region), in increasing order
+    for (const arena::Vertex v : region_vertices) {
+        if (get_region(v) == priority && !is_disabled(v) && dominion_[v] == 0) {
+            dominion_[v] = 1;
+            dominion_core.push_back(v);
         }
     }
+    std::sort(dominion_core.begin(), dominion_core.end());
 
     // Step 2: Compute the attractor in the subgame of the vertices not yet solved
-    const auto not_disabled = [&](Vertex v) { return !is_disabled(v); };
-    const auto add = [&](Vertex v, Vertex successor) {
-        if (!full_attractor.insert(v).second) {
+    const auto not_disabled = [&](arena::Vertex v) { return !is_disabled(v); };
+    const auto add = [&](arena::Vertex v, arena::Vertex successor) {
+        if (dominion_[v] != 0) {
             return false;
         }
+        dominion_[v] = 1;
+        attracted.push_back(v);
         if (get_player(v) == player) {
-            strategy_map[v] = successor;
+            strategy_moves.emplace_back(v, successor);
         }
         return true;
     };
-    graphs::player_utilities::extend_attractor(
-        *graph_, player, dominion_core, not_disabled, [&](Vertex v) { return full_attractor.count(v) > 0; },
-        not_disabled, add);
+    extend_attractor(
+        player, dominion_core, not_disabled, [&](arena::Vertex v) { return dominion_[v] != 0; }, not_disabled, add);
 
     // Step 3: Mark all vertices in the full attractor as won by the player
-    for (Vertex v : full_attractor) {
-        solution.set_winning_player(v, player);
-        disabled_[v] = true;
+    for (const auto *part : {&dominion_core, &attracted}) {
+        for (const arena::Vertex v : *part) {
+            solution.set_winning_player(v, player);
+            disabled_[v] = 1;
+        }
     }
 
     // Step 4: Set strategies of the winning player: inside the dominion from the
     // region, outside it from the attractor computation. Read the region's strategies
     // now: entries of other vertices may be left over from earlier, reset regions.
-    for (Vertex v : dominion_core) {
+    for (const arena::Vertex v : dominion_core) {
         if (get_player(v) == player && has_strategy(v)) {
             solution.set_strategy(v, get_strategy(v));
         }
     }
-    for (const auto &[from, to] : strategy_map) {
-        int vertex_owner = get_player(from);
-        // PLAYER is the winning player for this dominion
-        if (vertex_owner == player) {
-            solution.set_strategy(from, to);
-        }
-        // If vertex_owner != PLAYER, then this vertex is owned by the opponent
-        // and should not have a strategy set
+    for (const auto &[from, to] : strategy_moves) {
+        solution.set_strategy(from, to);
     }
 }
 
@@ -329,7 +364,7 @@ int PriorityPromotionSolver::get_region_status(int vertex_index, int priority) {
     for (int j = vertex_index; j < static_cast<int>(sorted_vertices_.size()) &&
                                get_original_priority(sorted_vertices_[j]) == priority;
          j++) {
-        Vertex v = sorted_vertices_[j];
+        const arena::Vertex v = sorted_vertices_[j];
 
         if (is_disabled(v) || get_region(v) > priority) {
             continue; // Skip disabled or higher regions
@@ -342,8 +377,7 @@ int PriorityPromotionSolver::get_region_status(int vertex_index, int priority) {
             }
         } else {
             // Opponent owns this vertex - check for escapes to lower regions
-            for (auto out_edge : boost::make_iterator_range(boost::out_edges(v, *graph_))) {
-                Vertex succ = boost::target(out_edge, *graph_);
+            for (const arena::Vertex succ : game_->successors(v)) {
                 if (is_disabled(succ))
                     continue;
                 if (get_region(succ) < priority) {
@@ -357,11 +391,10 @@ int PriorityPromotionSolver::get_region_status(int vertex_index, int priority) {
     int lowest_promotion_target = -1;
 
     // Check for promotion opportunities (exits to higher regions)
-    for (Vertex v : regions_[priority]) {
+    for (const arena::Vertex v : regions_[priority]) {
         if (get_player(v) != player) {
             // Check successors for higher regions
-            for (auto out_edge : boost::make_iterator_range(boost::out_edges(v, *graph_))) {
-                Vertex succ = boost::target(out_edge, *graph_);
+            for (const arena::Vertex succ : game_->successors(v)) {
                 if (is_disabled(succ))
                     continue;
                 int succ_region = get_region(succ);
