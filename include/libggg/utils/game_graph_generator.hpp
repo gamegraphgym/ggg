@@ -4,13 +4,45 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <numeric>
 #include <random>
 #include <string>
+#include <unordered_set>
+#include <utility>
+#include <vector>
 
 namespace ggg {
 namespace utils {
 
 namespace po = boost::program_options;
+
+/**
+ * @brief @p k distinct integers drawn uniformly from [0, @p n), as the successors of a generated vertex.
+ *
+ * Every k-subset is equally likely. Floyd's algorithm, O(k) expected time, when k is small against n; otherwise a
+ * partial Fisher-Yates shuffle of [0, n), O(n), which a k of that size costs anyway. Requires 0 <= k <= n.
+ */
+inline std::vector<int> sample_distinct(int n, int k, std::mt19937 &gen) {
+    std::vector<int> chosen;
+    chosen.reserve(k);
+    if (4LL * k >= n) {
+        std::vector<int> all(n);
+        std::iota(all.begin(), all.end(), 0);
+        for (int i = 0; i < k; ++i) {
+            std::swap(all[i], all[std::uniform_int_distribution<int>(i, n - 1)(gen)]);
+            chosen.push_back(all[i]);
+        }
+        return chosen;
+    }
+    std::unordered_set<int> seen;
+    for (int j = n - k; j < n; ++j) {
+        const int t = std::uniform_int_distribution<int>(0, j)(gen);
+        const int pick = seen.count(t) ? j : t; // Floyd: t if unused, else j, which no earlier step can have picked
+        seen.insert(pick);
+        chosen.push_back(pick);
+    }
+    return chosen;
+}
 
 class GameGraphGenerator {
   public:

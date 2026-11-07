@@ -105,11 +105,7 @@ class MPVGameGenerator : public ggg::utils::GameGraphGenerator {
 
         for (int i = 0; i < vertices; ++i) {
             const auto out_degree = out_degree_dist(gen);
-            std::vector<int> targets(vertices);
-            std::iota(targets.begin(), targets.end(), 0);
-            std::shuffle(targets.begin(), targets.end(), gen);
-            for (int k = 0; k < out_degree; ++k) {
-                const auto target = targets[k];
+            for (const auto target : ggg::utils::sample_distinct(vertices, out_degree, gen)) {
                 ggg::mean_payoff::graph::add_edge(graph, vertices_desc[i], vertices_desc[target], std::string(""));
             }
         }
