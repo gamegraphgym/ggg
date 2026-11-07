@@ -15,7 +15,7 @@ namespace utils {
 /**
  * @brief Energy games solved with the Dorfman/Kaplan/Zwick algorithm (shared library code).
  *
- * Used by the mean-payoff solvers (MSCA for solving, MSE and MSCA for player-0 strategies) and meant
+ * Used by the mean-payoff solver MSCA (for solving and for player 0's strategy) and meant
  * for any solver that needs exact energy credits. Header-only building blocks working on a compact
  * copy of the game (independent of the Boost graph type):
  *  - EnergyArena: a compact (CSR) energy game with integer gains on edges;

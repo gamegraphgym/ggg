@@ -23,9 +23,9 @@ using SolutionType = MSESolution;
  * an energy game for player 1 (cost(v) >= cost(u) + w(v)); costs above the sum of positive weights mean
  * that player 0 wins.
  *
- * Strategies: player 1 plays a move that supports its credit; player 0's strategy on its region is
- * computed by a second run on that region (see dkz::player0_strategy), since the successor recorded at
- * the last lift can form a cycle that player 1 closes.
+ * Strategies: player 1 plays a move that supports its credit; player 0's strategy on its region comes
+ * from the same lifting on the dual game (players swapped, weights 1 - (n+1) w(v)), since the successor
+ * recorded at the last lift can form a cycle that player 1 closes.
  */
 class MSESolver : public ggg::solvers::Solver<graph::Graph, MSESolution> {
   public:
