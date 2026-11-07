@@ -25,10 +25,11 @@ jobs:
             libboost-filesystem-dev libboost-system-dev \
             libboost-test-dev cmake build-essential python3
 
-      # Compiler cache across runs, one per job: pull requests read main's cache but save only their own.
+      # Compiler cache across runs, one per job; pull requests read main's cache but save only their own.
+      # Keys must not be prefixes of each other: a restore takes the newest cache whose key starts with this one.
       - uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2.24
         with:
-          key: ${{ github.job }}
+          key: gcc-latest
 
       # Optimised, but without -DNDEBUG: assertions stay on in tests and solver checks.
       - name: Configure
@@ -55,10 +56,11 @@ jobs:
             libboost-filesystem-dev libboost-system-dev \
             libboost-test-dev g++-10 python3
 
-      # Compiler cache across runs, one per job: pull requests read main's cache but save only their own.
+      # Compiler cache across runs, one per job; pull requests read main's cache but save only their own.
+      # Keys must not be prefixes of each other: a restore takes the newest cache whose key starts with this one.
       - uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2.24
         with:
-          key: ${{ github.job }}
+          key: gcc-10
 
       - name: Configure
         run: cmake -S . -B build -DCMAKE_C_COMPILER=gcc-10 -DCMAKE_CXX_COMPILER=g++-10 -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE=-O2 -DBUILD_TESTING=ON -DTOOLS_ALL=ON -DGGG_SYMBOLIC=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
