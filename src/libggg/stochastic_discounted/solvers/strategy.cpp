@@ -2,8 +2,7 @@
 #include "libggg/stochastic_discounted/solvers/solution.hpp"
 #include "libggg/utils/logging.hpp"
 #include "libggg/utils/simplex.hpp"
-#include <boost/graph/graph_utility.hpp>
-#include <map>
+#include <limits>
 
 namespace ggg {
 namespace stochastic_discounted {
@@ -11,27 +10,25 @@ namespace stochastic_discounted {
 namespace g = ggg::stochastic_discounted::graph;
 using graphs_t = g::Graph;
 
-void StochasticDiscountedStrategySolver::switch_str(const graphs_t &graph) {
-    const auto [vertices_begin, vertices_end] = boost::vertices(graph);
-    for (const auto &vertex : boost::make_iterator_range(vertices_begin, vertices_end)) {
-        if (graph[vertex].player == 0) {
-            const auto olde = edge(vertex, strategy[vertex], graph);
-            double oldval = graph[olde.first].weight;
-            const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, vertex, strategy[vertex]);
+void StochasticDiscountedStrategySolver::switch_str(const FlatGame &game) {
+    for (const auto vertex : game.player_vertices) {
+        if (game.arena.owner(vertex) == 0) {
+            const std::size_t olde = strategy[vertex];
+            double oldval = game.weight[olde];
+            const auto &reach = game.reach_through(vertex, game.target(vertex, olde));
             for (const auto &[TARGET, PROB] : reach) {
-                oldval += PROB * graph[olde.first].discount * sol[TARGET];
+                oldval += PROB * game.discount[olde] * sol[TARGET];
             }
-            const auto [out_edges_begin, out_edges_end] = boost::out_edges(vertex, graph);
-            for (const auto &gedge : boost::make_iterator_range(out_edges_begin, out_edges_end)) {
-                const auto successor = boost::target(gedge, graph);
-                const auto newe = edge(vertex, successor, graph);
-                double newval = graph[newe.first].weight;
-                const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, vertex, successor);
+            const auto successors = game.arena.successors(vertex);
+            for (std::size_t k = 0; k < successors.size(); ++k) {
+                const std::size_t newe = game.arena.first_out_edge(vertex) + k;
+                double newval = game.weight[newe];
+                const auto &reach = game.reach_through(vertex, successors[k]);
                 for (const auto &[TARGET, PROB] : reach) {
-                    newval += PROB * graph[newe.first].discount * sol[TARGET];
+                    newval += PROB * game.discount[newe] * sol[TARGET];
                 }
                 if (oldval + 1e-6 < newval) {
-                    strategy[vertex] = successor;
+                    strategy[vertex] = newe;
                     switches++;
                 }
             }
@@ -39,25 +36,19 @@ void StochasticDiscountedStrategySolver::switch_str(const graphs_t &graph) {
     }
 }
 
-int StochasticDiscountedStrategySolver::count_player_edges(const graphs_t &graph) {
+int StochasticDiscountedStrategySolver::count_player_edges(const FlatGame &game) {
     int edges = 0;
-    const auto [vertices_begin, vertices_end] = boost::vertices(graph);
-    for (const auto &vertex : boost::make_iterator_range(vertices_begin, vertices_end)) {
-        if (graph[vertex].player == 0) {
+    for (const auto vertex : game.player_vertices) {
+        if (game.arena.owner(vertex) == 0) {
             edges++;
         } else {
-            if (graph[vertex].player == 1) {
-                const auto [out_edges_begin, out_edges_end] = boost::out_edges(vertex, graph);
-                for (const auto &edge : boost::make_iterator_range(out_edges_begin, out_edges_end)) {
-                    edges++;
-                }
-            }
+            edges += static_cast<int>(game.arena.successors(vertex).size());
         }
     }
     return edges;
 }
 
-void StochasticDiscountedStrategySolver::calculate_obj_coefficients(const graphs_t &graph,
+void StochasticDiscountedStrategySolver::calculate_obj_coefficients(const FlatGame &game,
                                                                     std::vector<double> &obj_coeff,
                                                                     std::vector<double> &var_up,
                                                                     std::vector<double> &var_low) {
@@ -65,48 +56,47 @@ void StochasticDiscountedStrategySolver::calculate_obj_coefficients(const graphs
     var_up.resize(num_real_vertices);
     var_low.resize(num_real_vertices);
 
-    for (const auto &vertex : g::get_non_probabilistic_vertices(graph)) {
+    for (const auto vertex : game.player_vertices) {
         obj_coeff[matrixMap[vertex]] = -1;
         var_up[matrixMap[vertex]] = std::numeric_limits<double>::infinity();
         var_low[matrixMap[vertex]] = -std::numeric_limits<double>::infinity();
     }
 }
 
-int StochasticDiscountedStrategySolver::setup_matrix_rows(const graphs_t &graph,
+int StochasticDiscountedStrategySolver::setup_matrix_rows(const FlatGame &game,
                                                           std::vector<std::vector<double>> &matrix_coeff,
                                                           std::vector<double> &obj_coeff_up,
                                                           std::vector<double> &obj_coeff_low) {
     int row = 0;
-    for (const auto &vertex : g::get_non_probabilistic_vertices(graph)) {
+    for (const auto vertex : game.player_vertices) {
         std::fill(matrix_coeff[row].begin(), matrix_coeff[row].end(), 0.0);
-        if (graph[vertex].player == 0) {
-            const auto curre = edge(vertex, strategy[vertex], graph);
-            obj_coeff_up[row] = graph[curre.first].weight;
-            obj_coeff_low[row] = graph[curre.first].weight;
-            const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, vertex, strategy[vertex]);
+        if (game.arena.owner(vertex) == 0) {
+            const std::size_t curre = strategy[vertex];
+            obj_coeff_up[row] = game.weight[curre];
+            obj_coeff_low[row] = game.weight[curre];
+            const auto &reach = game.reach_through(vertex, game.target(vertex, curre));
             matrix_coeff[row][matrixMap[vertex]] = 1.0;
             for (const auto &[TARGET, PROB] : reach) {
                 if (TARGET == vertex) {
-                    matrix_coeff[row][matrixMap[TARGET]] = 1.0 - PROB * graph[curre.first].discount;
+                    matrix_coeff[row][matrixMap[TARGET]] = 1.0 - PROB * game.discount[curre];
                 } else {
-                    matrix_coeff[row][matrixMap[TARGET]] = -1.0 * PROB * graph[curre.first].discount;
+                    matrix_coeff[row][matrixMap[TARGET]] = -1.0 * PROB * game.discount[curre];
                 }
             }
             row++;
         } else {
-            const auto [out_edges_begin, out_edges_end] = boost::out_edges(vertex, graph);
-            for (const auto &gedge : boost::make_iterator_range(out_edges_begin, out_edges_end)) {
-                const auto successor = boost::target(gedge, graph);
-                const auto curre = edge(vertex, successor, graph);
-                obj_coeff_up[row] = graph[curre.first].weight;
+            const auto successors = game.arena.successors(vertex);
+            for (std::size_t k = 0; k < successors.size(); ++k) {
+                const std::size_t curre = game.arena.first_out_edge(vertex) + k;
+                obj_coeff_up[row] = game.weight[curre];
                 obj_coeff_low[row] = -std::numeric_limits<double>::infinity();
-                const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, vertex, successor);
+                const auto &reach = game.reach_through(vertex, successors[k]);
                 matrix_coeff[row][matrixMap[vertex]] = 1.0;
                 for (const auto &[TARGET, PROB] : reach) {
                     if (TARGET == vertex) {
-                        matrix_coeff[row][matrixMap[TARGET]] = 1.0 - PROB * graph[curre.first].discount;
+                        matrix_coeff[row][matrixMap[TARGET]] = 1.0 - PROB * game.discount[curre];
                     } else {
-                        matrix_coeff[row][matrixMap[TARGET]] = -1.0 * PROB * graph[curre.first].discount;
+                        matrix_coeff[row][matrixMap[TARGET]] = -1.0 * PROB * game.discount[curre];
                     }
                 }
                 row++;
@@ -143,41 +133,25 @@ auto StochasticDiscountedStrategySolver::solve(const graphs_t &graph) -> Strateg
     switches = 0;
     iterations = 0;
     lpiter = 0;
-    distributions = g::get_probabilistic_distributions(graph);
+    const FlatGame game(graph); // copies the graph once
 
-    const auto [vertices_begin, vertices_end] = boost::vertices(graph);
-    matrixMap.clear();
-    int reindex = 0;
-    for (const auto &vertex : g::get_non_probabilistic_vertices(graph)) {
-        matrixMap[vertex] = reindex;
-        reverseMap[reindex] = vertex;
-        ++reindex;
+    // LP columns: the player vertices in increasing order; the rest are never used.
+    const std::size_t num_vertices = game.arena.num_vertices();
+    matrixMap.assign(num_vertices, 0);
+    for (std::size_t i = 0; i < game.player_vertices.size(); ++i) {
+        matrixMap[game.player_vertices[i]] = i;
     }
-    for (const auto &vertex : boost::make_iterator_range(vertices_begin, vertices_end)) {
-        if (matrixMap.count(vertex) == 0) {
-            matrixMap[vertex] = reindex;
-            reverseMap[reindex] = vertex;
-            ++reindex;
+    // Player 0 starts with its first move; other entries are never read.
+    strategy.assign(num_vertices, 0);
+    sol.assign(num_vertices, 0.0);
+    for (const auto vertex : game.player_vertices) {
+        if (game.arena.owner(vertex) == 0) {
+            strategy[vertex] = game.arena.first_out_edge(vertex);
         }
     }
-    strategy.clear();
-    sol.clear();
 
-    for (const auto &vertex : boost::make_iterator_range(vertices_begin, vertices_end)) {
-        if (graph[vertex].player == 0) {
-            const auto [out_begin, out_end] = boost::out_edges(vertex, graph);
-            if (out_begin != out_end) {
-                strategy[vertex] = boost::target(*out_begin, graph);
-            }
-        } else {
-            strategy[vertex] = 0;
-        }
-        sol[vertex] = 0.0;
-    }
-
-    int edges = count_player_edges(graph);
-    int num_vertices = boost::num_vertices(graph);
-    num_real_vertices = boost::distance(g::get_non_probabilistic_vertices(graph));
+    int edges = count_player_edges(game);
+    num_real_vertices = static_cast<int>(game.player_vertices.size());
 
     std::vector<std::vector<double>> matrix_coeff(edges, std::vector<double>(num_real_vertices));
     std::vector<double> obj_coeff_up(edges);
@@ -186,9 +160,9 @@ auto StochasticDiscountedStrategySolver::solve(const graphs_t &graph) -> Strateg
     std::vector<double> var_up;
     std::vector<double> var_low;
 
-    calculate_obj_coefficients(graph, obj_coeff, var_up, var_low);
+    calculate_obj_coefficients(game, obj_coeff, var_up, var_low);
 
-    setup_matrix_rows(graph, matrix_coeff, obj_coeff_up, obj_coeff_low);
+    setup_matrix_rows(game, matrix_coeff, obj_coeff_up, obj_coeff_low);
 
     std::vector<double> n_obj_coeff(num_real_vertices);
     for (std::size_t i = 0; i < n_obj_coeff.size(); ++i) {
@@ -200,7 +174,7 @@ auto StochasticDiscountedStrategySolver::solve(const graphs_t &graph) -> Strateg
     solve_simplex(matrix_coeff, obj_coeff_low, obj_coeff_up, var_low, var_up, n_obj_coeff, sol_vec, obj);
 
     for (size_t i = 0; i < sol_vec.size(); ++i) {
-        sol[reverseMap[i]] = sol_vec[i];
+        sol[game.player_vertices[i]] = sol_vec[i];
     }
 
     double old_obj = obj - 1;
@@ -208,24 +182,25 @@ auto StochasticDiscountedStrategySolver::solve(const graphs_t &graph) -> Strateg
     while (old_obj < obj) {
         iterations++;
         old_obj = obj;
-        switch_str(graph);
+        switch_str(game);
 
-        setup_matrix_rows(graph, matrix_coeff, obj_coeff_up, obj_coeff_low);
+        setup_matrix_rows(game, matrix_coeff, obj_coeff_up, obj_coeff_low);
 
         solve_simplex(matrix_coeff, obj_coeff_low, obj_coeff_up, var_low, var_up, n_obj_coeff, sol_vec, obj);
 
         for (size_t i = 0; i < sol_vec.size(); ++i) {
-            sol[reverseMap[i]] = sol_vec[i];
+            sol[game.player_vertices[i]] = sol_vec[i];
         }
     }
 
-    // Player 1's entries are placeholders (see above); report only player 0's moves.
-    for (const auto &vertex : g::get_non_probabilistic_vertices(graph)) {
-        if (graph[vertex].player != 0) {
-            strategy[vertex] = -1;
+    // Report only player 0's moves: the LP gives player 1 no strategy.
+    std::vector<int> moves(num_vertices, -1);
+    for (const auto vertex : game.player_vertices) {
+        if (game.arena.owner(vertex) == 0) {
+            moves[vertex] = static_cast<int>(game.target(vertex, strategy[vertex]));
         }
     }
-    set_solution(graph, distributions, sol, strategy, solution);
+    set_solution(game, sol, moves, solution);
 
     solution.set_statistic("iterations", iterations);
     solution.set_statistic("switches", switches);

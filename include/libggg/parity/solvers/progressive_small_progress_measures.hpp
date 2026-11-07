@@ -1,5 +1,6 @@
 #pragma once
 
+#include "libggg/arena/arena.hpp"
 #include "libggg/parity/graph.hpp"
 #include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
@@ -18,6 +19,10 @@ namespace parity {
  * progress measures to efficiently solve parity games.
  *
  * Statistics: `lifts` (successful lifts) and `rounds` (of lifting followed by cycle analysis).
+ *
+ * The game is copied once into an arena::ExplicitArena and a priority array; the algorithm never walks the graph.
+ * The arena lists successors and predecessors in the order of Boost's out- and in-edges, which the graph types keep
+ * sorted (setS edge lists), so ties are broken as on the graph.
  */
 class ProgressiveSmallProgressMeasuresSolver
     : public ggg::solvers::Solver<graph::Graph, ggg::solutions::WithStatistics<ggg::solutions::RSSolution<graph::Graph>>> {
@@ -33,7 +38,9 @@ class ProgressiveSmallProgressMeasuresSolver
     std::string get_name() const override { return "Progressive Small Progress Measures"; }
 
   private:
-    const graph::Graph *pv;
+    const arena::ExplicitArena *pv; // set at the start of solve(), valid for its duration
+    std::vector<int> priority;      // vertex -> priority
+    int n_vertices;
     int k;
     std::vector<int> pms;
     std::vector<int> strategy;
@@ -45,7 +52,7 @@ class ProgressiveSmallProgressMeasuresSolver
     std::queue<int> todo;
     int64_t lift_count;
 
-    void init(const graph::Graph &game);
+    void init(const graph::Graph &graph, const arena::ExplicitArena &game);
     bool pm_less(int *a, int *b, int d, int pl);
     void pm_copy(int *dst, int *src, int pl);
     void prog(int *dst, int *src, int d, int pl);
@@ -56,8 +63,6 @@ class ProgressiveSmallProgressMeasuresSolver
     void update(int pl);
     void todo_push(int node);
     int todo_pop();
-    int vertex_to_node(const graph::Graph &game, graph::Vertex vertex);
-    graph::Vertex node_to_vertex(const graph::Graph &game, int node);
 };
 
 } // namespace parity

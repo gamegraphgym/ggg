@@ -1,8 +1,7 @@
 ﻿#include "libggg/stochastic_discounted/solvers/value.hpp"
 #include "libggg/stochastic_discounted/solvers/solution.hpp"
 #include "libggg/utils/logging.hpp"
-#include <boost/graph/graph_utility.hpp>
-#include <map>
+#include <cmath>
 
 namespace ggg {
 namespace stochastic_discounted {
@@ -21,25 +20,22 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ValueSolut
 
     lifts = 0;
     iterations = 0;
-    const auto distributions = g::get_probabilistic_distributions(graph);
+    const FlatGame game(graph); // copies the graph once
 
     int num_vertices = boost::num_vertices(graph);
-    strategy.clear();
-    sol.clear();
+    // A probabilistic vertex starts at 0: as a std::map's default, it lifts once (see the test below).
+    strategy.assign(num_vertices, 0);
+    sol.assign(num_vertices, 0.0);
     TAtr.resize(num_vertices);
     BAtr.resize(num_vertices);
 
-    const auto [vertices_begin, vertices_end] = boost::vertices(graph);
-
     // Initialize all vertices
-    for (const auto &vertex :
-         boost::make_iterator_range(vertices_begin, vertices_end)) {
-        sol[vertex] = 0.0;
+    for (int vertex = 0; vertex < num_vertices; ++vertex) {
         BAtr[vertex] = false;
     }
 
     // Add non-probabilistic vertices to the work queue
-    for (const auto &vertex : g::get_non_probabilistic_vertices(graph)) {
+    for (const auto vertex : game.player_vertices) {
         strategy[vertex] = -1;
         TAtr.push(vertex);
         BAtr[vertex] = true;
@@ -66,30 +62,28 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ValueSolut
             BAtr[pos] = false;
             oldcost = sol[pos];
             best_succ = -1;
-            const auto [out_edges_begin, out_edges_end] = boost::out_edges(pos,
-                                                                           graph);
-            for (const auto &gedge :
-                 boost::make_iterator_range(out_edges_begin, out_edges_end)) {
-                const auto successor = boost::target(gedge, graph);
-                const auto curre = edge(pos, successor, graph);
-                const auto &reach = g::get_reachable_through_probabilistic(graph, distributions, pos, successor);
+            const auto successors = game.arena.successors(pos);
+            for (std::size_t k = 0; k < successors.size(); ++k) {
+                const auto successor = static_cast<int>(successors[k]);
+                const std::size_t e = game.arena.first_out_edge(pos) + k;
+                const auto &reach = game.reach_through(pos, successor);
                 if (best_succ == -1) {
                     best_succ = successor;
                     best = 0;
                     for (const auto &[TARGET, PROB] : reach) {
-                        best += (PROB * graph[curre.first].discount *
+                        best += (PROB * game.discount[e] *
                                  sol[TARGET]);
                     }
-                    best += graph[curre.first].weight;
+                    best += game.weight[e];
                 } else {
                     sum = 0;
                     for (const auto &[TARGET, PROB] : reach) {
-                        sum += (PROB * graph[curre.first].discount *
+                        sum += (PROB * game.discount[e] *
                                 sol[TARGET]);
                     }
-                    sum += graph[curre.first].weight;
-                    if ((graph[pos].player == 0 && sum > best) ||
-                        (graph[pos].player == 1 && sum < best)) {
+                    sum += game.weight[e];
+                    if ((game.arena.owner(pos) == 0 && sum > best) ||
+                        (game.arena.owner(pos) == 1 && sum < best)) {
                         best_succ = successor;
                         best = sum;
                     }
@@ -102,9 +96,7 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ValueSolut
                 sol[pos] = best;
                 strategy[pos] = best_succ;
 
-                for (auto in_edge :
-                     boost::make_iterator_range(boost::in_edges(pos, graph))) {
-                    auto pred = boost::source(in_edge, graph);
+                for (const auto pred : game.arena.predecessors(pos)) {
                     if (!BAtr[pred]) {
                         TAtr.push(pred);
                         BAtr[pred] = true;
@@ -115,8 +107,7 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ValueSolut
 
         // Re-add all non-probabilistic vertices if not converged
         if (max_change > 0.0) {
-            for (const auto &vertex :
-                 g::get_non_probabilistic_vertices(graph)) {
+            for (const auto vertex : game.player_vertices) {
                 if (!BAtr[vertex]) {
                     TAtr.push(vertex);
                     BAtr[vertex] = true;
@@ -125,7 +116,7 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ValueSolut
         }
     } while (max_change > 0.0);
 
-    set_solution(graph, distributions, sol, strategy, solution);
+    set_solution(game, sol, strategy, solution);
 
     solution.set_statistic("iterations", iterations);
     solution.set_statistic("lifts", lifts);

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "libggg/graphs/priority_utilities.hpp"
+#include "libggg/arena/arena.hpp"
 #include "libggg/parity/graph.hpp"
 #include "libggg/solutions/statistics.hpp"
 #include "libggg/solvers/solver.hpp"
@@ -24,7 +24,11 @@ namespace parity {
  * Statistics: `queries` (regions set up), `promotions`, `dominions`, and the most queries and promotions spent
  * finding one dominion (`max_queries_per_dominion`, `max_promotions_per_dominion`).
  *
- * Time complexity: O(2^n), Space: O(n)
+ * The game is copied once into an arena::ExplicitArena and flat per-vertex arrays; the algorithm never walks the
+ * graph. The arena lists successors and predecessors in the order of Boost's out- and in-edges, which the graph
+ * types keep sorted (setS edge lists), so ties are broken as on the graph.
+ *
+ * Time complexity: O(2^n), Space: O(n + m)
  */
 
 class PriorityPromotionSolver
@@ -51,44 +55,53 @@ class PriorityPromotionSolver
     }
 
   private:
-    // Algorithm state
+    // Algorithm state, indexed by vertex id (the game is copied once into game_ and flat arrays)
     int max_priority_;
-
-    // Vertex mappings - using maps for safe vertex ID handling
-    std::map<Vertex, int> region_;        // vertex -> current priority/region
-    std::map<Vertex, Vertex> strategy_;   // vertex -> strategy choice (target vertex)
-    std::map<Vertex, bool> has_strategy_; // vertex -> whether strategy is valid
-    std::map<Vertex, bool> disabled_;     // vertex -> is disabled (solved)
+    const arena::ExplicitArena *game_;           // set at the start of solve(), valid for its duration
+    std::vector<int> priority_;                  // vertex -> original priority
+    std::vector<int> region_;                    // vertex -> current region (priority)
+    std::vector<arena::Vertex> strategy_;        // vertex -> successor in its region, or NO_VERTEX
+    std::vector<char> disabled_;                 // vertex -> solved
+    std::vector<arena::Vertex> sorted_vertices_; // by priority, highest first
 
     // Priority/region data structures
-    std::vector<std::vector<Vertex>> regions_; // priority -> list of vertices in region
-    std::vector<int> inverse_;                 // priority -> representative vertex index in sorted_vertices_
-
-    // Stored graph pointer (set at the start of solve(), valid for its duration)
-    const Graph *graph_;
-
-    // Graph information - stored as maps for safe vertex ID handling
-    std::map<Vertex, int> vertex_priority_;
-    std::map<Vertex, int> vertex_player_;
-
-    // Priority-sorted vertex list (highest to lowest)
-    std::vector<Vertex> sorted_vertices_;
+    std::vector<std::vector<arena::Vertex>> regions_; // priority -> list of vertices in region
+    std::vector<int> inverse_;                        // priority -> representative index in sorted_vertices_
 
     /**
-     * @brief Initialize algorithm state from graph
+     * @brief Copy the game into game_ and the per-vertex arrays, and reset the counters
      * @param graph Input parity graph
+     * @param game Its arena (arena::make_arena(graph))
      */
-    void initialize(const Graph &graph);
+    void initialize(const Graph &graph, const arena::ExplicitArena &game);
+
+    // Scratch space of extend_attractor(), restored after each call
+    std::vector<int> escapes_;            // opponent vertex -> successors not yet processed, -1 if not met
+    std::vector<arena::Vertex> met_;      // the vertices whose escapes_ entry is set
+    std::vector<arena::Vertex> worklist_; // FIFO, read from the front
+    std::vector<char> fresh_;             // vertex -> processed in the current attract() call
+    std::vector<char> dominion_;          // vertex -> in the dominion's attractor (set_dominion(); then solved)
+
+    /**
+     * @brief Extend an attractor in place by backward search with escape counters, on game_
+     *
+     * graphs::player_utilities::extend_attractor on the arena, with the same visiting order:
+     * the in-edges of each worklist vertex in order of source, the worklist first in first out.
+     * O(k + E') time for k seeds and attracted vertices and E' the edges incident to them.
+     */
+    template <typename InSubgame, typename InAttractor, typename Unprocessed, typename Attract>
+    void extend_attractor(int player, const std::vector<arena::Vertex> &seeds, InSubgame in_subgame,
+                          InAttractor in_attractor, Unprocessed unprocessed, Attract attract);
 
     /**
      * @brief Attract vertices to a given priority region
      *
-     * O((k + E') log V), where k counts @p seeds and attracted vertices and E'
-     * the edges incident to them (see graphs::player_utilities::extend_attractor).
+     * O(k + E'), where k counts @p seeds and attracted vertices and E'
+     * the edges incident to them (see extend_attractor()).
      * @param priority Target priority to attract to
      * @param seeds Region vertices whose predecessors have not been attracted yet
      */
-    void attract(int priority, const std::vector<Vertex> &seeds);
+    void attract(int priority, const std::vector<arena::Vertex> &seeds);
 
     /**
      * @brief Promote all vertices from one priority to another
@@ -127,60 +140,23 @@ class PriorityPromotionSolver
      */
     int get_region_status(int vertex_index, int priority);
 
-    /**
-     * @brief Get original priority of a vertex
-     * @param vertex Vertex to query
-     * @return Original priority
-     */
-    int get_original_priority(Vertex curr_vertex) const {
-        return vertex_priority_.at(curr_vertex);
-    }
+    /// Original priority of a vertex.
+    int get_original_priority(arena::Vertex v) const { return priority_[v]; }
 
-    /**
-     * @brief Get player of a vertex
-     * @param vertex Vertex to query
-     * @return Player (0 or 1)
-     */
-    int get_player(Vertex curr_vertex) const {
-        return vertex_player_.at(curr_vertex);
-    }
+    /// Player (0 or 1) of a vertex.
+    int get_player(arena::Vertex v) const { return game_->owner(v); }
 
-    /**
-     * @brief Check if vertex is disabled (already solved)
-     * @param vertex Vertex to check
-     * @return True if disabled
-     */
-    bool is_disabled(Vertex curr_vertex) const {
-        auto it = disabled_.find(curr_vertex);
-        return it != disabled_.end() && it->second;
-    }
+    /// Whether a vertex is disabled (already solved).
+    bool is_disabled(arena::Vertex v) const { return disabled_[v] != 0; }
 
-    /**
-     * @brief Get current region of a vertex
-     * @param vertex Vertex to query
-     * @return Current region/priority (-2 if disabled)
-     */
-    int get_region(Vertex curr_vertex) const {
-        return region_.at(curr_vertex);
-    }
+    /// Current region/priority of a vertex (-2 if disabled).
+    int get_region(arena::Vertex v) const { return region_[v]; }
 
-    /**
-     * @brief Check if a vertex has a valid strategy
-     * @param vertex Vertex to check
-     * @return True if vertex has a strategy set
-     */
-    bool has_strategy(Vertex curr_vertex) const {
-        return has_strategy_.count(curr_vertex) && has_strategy_.at(curr_vertex);
-    }
+    /// Whether a vertex has a strategy set.
+    bool has_strategy(arena::Vertex v) const { return strategy_[v] != arena::NO_VERTEX; }
 
-    /**
-     * @brief Get strategy for a vertex (only call if has_strategy returns true)
-     * @param vertex Vertex to query
-     * @return Strategy vertex
-     */
-    Vertex get_strategy(Vertex curr_vertex) const {
-        return strategy_.at(curr_vertex);
-    }
+    /// Strategy of a vertex (only call if has_strategy() returns true).
+    arena::Vertex get_strategy(arena::Vertex v) const { return strategy_[v]; }
 
     // Statistic fields
     uint iterations; // Total number of queries needed for the game solution

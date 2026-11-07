@@ -187,6 +187,11 @@ endif()
 
 if(TOOLS_STOCHASTIC_DISCOUNTED)
     ggg_add_generator_check(ggg_stochastic_discounted_generate "-c -3" "-mw 5 -mxw -5" "-d 1")
+    # The probabilities written must pass validation: game 15 had one below 1e-7, written as 0 (libstdc++ draws).
+    add_test(NAME generator_check.ggg_stochastic_discounted_generate.probabilities
+             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_probabilities.py
+                     $<TARGET_FILE:ggg_stochastic_discounted_generate> ${CMAKE_BINARY_DIR}/generator_check/probabilities
+                     --seed 1 -c 20 --player-vertices 40)
     set(sd_solvers value strategy objective)
     set(sd_solver_args "")
     foreach(solver ${sd_solvers})
