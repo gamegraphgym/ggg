@@ -120,21 +120,8 @@ class ParityGameGenerator : public ggg::utils::GameGraphGenerator {
             // Determine out-degree for this vertex
             const auto out_degree = out_degree_dist(gen);
 
-            // Select unique target vertices (including self-loops)
-            std::vector<int> available_targets;
-            for (int j = 0; j < vertices; ++j) {
-                available_targets.push_back(j);
-            }
-
-            // Shuffle and select first out_degree targets
-            std::shuffle(available_targets.begin(), available_targets.end(), gen);
-
-            // Take the first out_degree targets (or all if not enough available)
-            int actual_degree = std::min(out_degree, static_cast<int>(available_targets.size()));
-
-            for (int k = 0; k < actual_degree; ++k) {
-                const auto target = available_targets[k];
-
+            // Distinct targets, self-loops included
+            for (const auto target : ggg::utils::sample_distinct(vertices, out_degree, gen)) {
                 ggg::parity::graph::add_edge(graph, vertex_descriptors[i], vertex_descriptors[target], std::string(""));
             }
         }
