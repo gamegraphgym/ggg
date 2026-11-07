@@ -5,12 +5,10 @@
 #include "libggg/utils/logging.hpp"
 #include <boost/graph/adjacency_list.hpp>
 #include <boost/graph/graph_traits.hpp>
-#include <boost/graph/graphviz.hpp>
 #include <boost/lexical_cast.hpp>
-#include <boost/property_map/dynamic_property_map.hpp>
-#include <boost/property_map/transform_value_property_map.hpp>
 #include <algorithm>
 #include <array>
+#include <fstream>
 #include <iomanip>
 #include <limits>
 #include <memory>
@@ -19,6 +17,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 
@@ -58,6 +57,95 @@ struct DotValueFormatter {
         return oss.str();
     }
 };
+
+/// @p value as Boost's write_graphviz() wrote it: as it is if it is an identifier [A-Za-z_][A-Za-z0-9_]* or a
+/// numeral -?(\.[0-9]*|[0-9]+(\.[0-9]*)?), otherwise in quotes with each `"` escaped (and nothing else).
+inline std::string dot_escape(const std::string &value) {
+    const auto is_digit = [](char c) { return c >= '0' && c <= '9'; };
+    const auto is_word = [&is_digit](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || is_digit(c);
+    };
+    const auto digits_from = [&](std::size_t i) { return std::all_of(value.begin() + static_cast<std::ptrdiff_t>(i), value.end(), is_digit); };
+    bool plain = false;
+    if (!value.empty() && !is_digit(value[0]) && is_word(value[0])) {
+        plain = std::all_of(value.begin(), value.end(), is_word);
+    } else {
+        const std::size_t sign = !value.empty() && value[0] == '-' ? 1 : 0;
+        std::size_t i = sign;
+        while (i < value.size() && is_digit(value[i])) {
+            ++i;
+        }
+        plain = i < value.size() ? value[i] == '.' && digits_from(i + 1) : i > sign;
+    }
+    if (plain) {
+        return value;
+    }
+    std::string quoted = "\"";
+    for (const char c : value) {
+        quoted += c == '"' ? "\\\"" : std::string(1, c);
+    }
+    return quoted + "\"";
+}
+
+/// A field of a vertex, edge or graph bundle @p Props, written as a DOT attribute.
+template <typename Props>
+struct DotField {
+    std::string_view name;
+    std::string (*value)(const Props &); ///< The field's value, formatted with DotValueFormatter.
+};
+
+/// " [k=v, ...]" for the @p fields of @p props other than @p skip, or nothing if there are none.
+template <typename Props>
+void write_dot_attributes(std::ostream &os, const std::vector<DotField<Props>> &fields, const Props &props,
+                          std::string_view skip = {}) {
+    bool first = true;
+    for (const auto &field : fields) {
+        if (field.name != skip) {
+            os << (first ? " [" : ", ") << field.name << '=' << dot_escape(field.value(props));
+            first = false;
+        }
+    }
+    if (!first) {
+        os << ']';
+    }
+}
+
+/**
+ * @brief Write @p g in DOT as Boost's write_graphviz_dp() did, with each vertex identified by its name
+ *
+ * Fields are written in the order of their names. Graph fields, which Boost could not write, are written as
+ * `k=v;` statements after the header.
+ * Time O(n + m) for n vertices and m edges, plus the formatting of each value.
+ */
+template <typename Graph, typename VertexProps, typename EdgeProps, typename GraphProps>
+void write_dot_graph(std::ostream &os, const Graph &g, const std::vector<DotField<VertexProps>> &vertex_fields,
+                     const std::vector<DotField<EdgeProps>> &edge_fields,
+                     const std::vector<DotField<GraphProps>> &graph_fields) {
+    os << "digraph G {\n";
+    for (const auto &field : graph_fields) {
+        os << field.name << '=' << dot_escape(field.value(g[boost::graph_bundle])) << ";\n";
+    }
+    const auto [vertices_begin, vertices_end] = boost::vertices(g);
+    for (const auto v : boost::make_iterator_range(vertices_begin, vertices_end)) {
+        os << dot_escape(g[v].name);
+        write_dot_attributes(os, vertex_fields, g[v], "name");
+        os << ";\n";
+    }
+    const auto [edges_begin, edges_end] = boost::edges(g);
+    for (const auto e : boost::make_iterator_range(edges_begin, edges_end)) {
+        os << dot_escape(g[boost::source(e, g)].name) << "->" << dot_escape(g[boost::target(e, g)].name) << ' ';
+        write_dot_attributes(os, edge_fields, g[e]);
+        os << ";\n";
+    }
+    os << "}\n";
+}
+
+/// @p fields sorted by name, the order in which Boost's write_graphviz_dp() wrote attributes.
+template <typename Props>
+std::vector<DotField<Props>> sorted_dot_fields(std::vector<DotField<Props>> fields) {
+    std::sort(fields.begin(), fields.end(), [](const auto &a, const auto &b) { return a.name < b.name; });
+    return fields;
+}
 
 /// A DOT attribute value as a field of type T, converted as Boost's read_graphviz() did: boost::lexical_cast, and
 /// an empty value as T{}.
@@ -238,11 +326,9 @@ inline std::string read_all(std::istream &in) {
         return;                                                   \
     }
 
-// Write-time registration maps all fields through string conversion with
-// high-precision formatting for floating-point values.
-#define REGISTER_VERTEX_FIELD_WRITE_IMPL(type, name, ...) dp.property(#name, boost::make_transform_value_property_map(ggg::graphs::detail::DotValueFormatter{}, boost::get(&Props::name, g)));
-#define REGISTER_EDGE_FIELD_WRITE_IMPL(type, name, ...) dp.property(#name, boost::make_transform_value_property_map(ggg::graphs::detail::DotValueFormatter{}, boost::get(&Props::name, g)));
-#define REGISTER_GRAPH_FIELD_WRITE_IMPL(type, name, ...) dp.property(#name, boost::make_transform_value_property_map(ggg::graphs::detail::DotValueFormatter{}, boost::get(&Props::name, g)));
+// Within a braced list of ggg::graphs::detail::DotField<Props> (Props in scope): the field, formatted for writing.
+#define DOT_FIELD_IMPL(type, name, ...) \
+    {#name, [](const Props &props) { return ggg::graphs::detail::DotValueFormatter{}(props.name); }},
 
 // Helper macros for generating add_vertex and add_edge parameters
 #define ADD_VERTEX_PARAM(type, name, ...) , const type &name
@@ -331,28 +417,6 @@ inline std::string read_all(std::istream &in) {
         GRAPH_FIELDS(SET_DOT_FIELD_IMPL)                                                               \
     }                                                                                                  \
     /**                                                                                                \
-     * @brief Register dynamic properties for DOT writing with explicit value formatting               \
-     *                                                                                                 \
-     * Floating-point values are rendered with max_digits10 precision to preserve                      \
-     * round-trip stability for parse+validate workflows. */                                           \
-    inline void register_dynamic_properties_for_write(boost::dynamic_properties &dp, const Graph &g) { \
-        /* Register vertex properties */                                                               \
-        {                                                                                              \
-            using Props [[maybe_unused]] = detail_graphxx::VertexProps;                                \
-            VERTEX_FIELDS(REGISTER_VERTEX_FIELD_WRITE_IMPL)                                            \
-        }                                                                                              \
-        /* Register edge properties */                                                                 \
-        {                                                                                              \
-            using Props [[maybe_unused]] = detail_graphxx::EdgeProps;                                  \
-            EDGE_FIELDS(REGISTER_EDGE_FIELD_WRITE_IMPL)                                                \
-        }                                                                                              \
-        /* Register graph properties */                                                                \
-        {                                                                                              \
-            using Props [[maybe_unused]] = detail_graphxx::GraphProps;                                 \
-            GRAPH_FIELDS(REGISTER_GRAPH_FIELD_WRITE_IMPL)                                              \
-        }                                                                                              \
-    }                                                                                                  \
-    /**                                                                                                \
      * @brief Add a vertex with the provided property values                                           \
      * @param graph The graph to which the vertex is added                                             \
      * @param ...   Values for each vertex property as declared by VERTEX_FIELDS                       \
@@ -435,12 +499,25 @@ inline std::string read_all(std::istream &in) {
      * @param os Output stream to receive DOT-formatted data                                           \
      * @throws std::ios_base::failure if the stream enters a bad state after writing                   \
      *                                                                                                 \
-     * The function registers the same dynamic properties used for parsing so                          \
-     * that bundled properties are emitted as DOT attributes. */                                       \
+     * Writes each field as an attribute, in the order of the field names, as Boost's write_graphviz() \
+     * did (ggg::graphs::detail::write_dot_graph()). Time O(n + m) for n vertices and m edges. */      \
     inline void write_dot(const Graph &g, std::ostream &os) {                                          \
-        boost::dynamic_properties dp(boost::ignore_other_properties);                                  \
-        register_dynamic_properties_for_write(dp, g);                                                  \
-        boost::write_graphviz_dp(os, g, dp, "name");                                                   \
+        using ggg::graphs::detail::DotField;                                                           \
+        using ggg::graphs::detail::sorted_dot_fields;                                                  \
+        const auto vertex_fields = [] {                                                                \
+            using Props = detail_graphxx::VertexProps;                                                 \
+            return sorted_dot_fields(std::vector<DotField<Props>>{VERTEX_FIELDS(DOT_FIELD_IMPL)});     \
+        }();                                                                                           \
+        const auto edge_fields = [] {                                                                  \
+            using Props = detail_graphxx::EdgeProps;                                                   \
+            return sorted_dot_fields(std::vector<DotField<Props>>{EDGE_FIELDS(DOT_FIELD_IMPL)});       \
+        }();                                                                                           \
+        const auto graph_fields = [] {                                                                 \
+            using Props = detail_graphxx::GraphProps;                                                  \
+            return sorted_dot_fields(std::vector<DotField<Props>>{GRAPH_FIELDS(DOT_FIELD_IMPL)});      \
+        }();                                                                                           \
+        ggg::graphs::detail::write_dot_graph(os, g, vertex_fields, edge_fields, graph_fields);         \
+        os.flush(); /* so that the check sees errors of the device too, as Boost's std::endl did */    \
         if (!os.good()) {                                                                              \
             throw std::ios_base::failure("Failed to write graph to output stream");                    \
         }                                                                                              \

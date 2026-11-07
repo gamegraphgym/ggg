@@ -23,6 +23,29 @@ DEFINE_GAME_GRAPH(TEST_VERTEX_FIELDS, TEST_EDGE_FIELDS, TEST_GRAPH_FIELDS)
 
 } // namespace test_graph
 
+// A graph type with fields of each kind, declared out of alphabetical order, and graph fields.
+namespace titled_graph {
+
+#define TITLED_VERTEX_FIELDS(X) \
+    X(std::string, name, "")    \
+    X(int, zeta, 0)             \
+    X(double, alpha, 0.0)
+
+#define TITLED_EDGE_FIELDS(X) \
+    X(std::string, label, "")
+
+#define TITLED_GRAPH_FIELDS(X) \
+    X(std::string, title, "")  \
+    X(int, seed, 0)
+
+DEFINE_GAME_GRAPH(TITLED_VERTEX_FIELDS, TITLED_EDGE_FIELDS, TITLED_GRAPH_FIELDS)
+
+#undef TITLED_VERTEX_FIELDS
+#undef TITLED_EDGE_FIELDS
+#undef TITLED_GRAPH_FIELDS
+
+} // namespace titled_graph
+
 namespace {
 
 // Each vertex in order as [name player priority], followed by its out-edges as ->target(label).
@@ -91,6 +114,36 @@ BOOST_AUTO_TEST_CASE(DotReadErrorIsReported) {
     } buffer;
     std::istream in(&buffer);
     BOOST_CHECK_THROW(test_graph::parse_dot(in), std::ios_base::failure);
+}
+
+// As Boost's write_graphviz() wrote it: fields by name, values quoted only when needed, two spaces before an edge's
+// attributes; graph fields, which Boost could not write, as k=v;.
+BOOST_AUTO_TEST_CASE(DotWriteFormat) {
+    titled_graph::Graph g;
+    const auto a = titled_graph::add_vertex(g, "a", 3, 0.5);
+    const auto b = titled_graph::add_vertex(g, "b c", 0, -1.0);
+    titled_graph::add_edge(g, a, b, "");
+    g[boost::graph_bundle].title = "x y";
+    g[boost::graph_bundle].seed = 7;
+    std::stringstream out;
+    titled_graph::write_dot(g, out);
+    BOOST_CHECK_EQUAL(out.str(), "digraph G {\nseed=7;\ntitle=\"x y\";\na [alpha=0.5, zeta=3];\n\"b c\" [alpha=-1, zeta=0];\n"
+                                 "a->\"b c\"  [label=\"\"];\n}\n");
+    const auto parsed = titled_graph::parse_dot(out);
+    BOOST_CHECK_EQUAL((*parsed)[boost::graph_bundle].title, "x y");
+    BOOST_CHECK_EQUAL((*parsed)[boost::graph_bundle].seed, 7);
+    BOOST_CHECK_EQUAL(boost::num_edges(*parsed), 1);
+}
+
+// A device error must be reported even for a graph small enough to stay in the stream's buffer.
+BOOST_AUTO_TEST_CASE(DotWriteErrorIsReported) {
+    struct FailingBuffer : std::stringbuf {
+        int sync() override { return -1; }
+    } buffer;
+    std::ostream out(&buffer);
+    titled_graph::Graph g;
+    titled_graph::add_vertex(g, "a", 0, 0.0);
+    BOOST_CHECK_THROW(titled_graph::write_dot(g, out), std::ios_base::failure);
 }
 
 BOOST_AUTO_TEST_CASE(TestParseValidGraph) {
