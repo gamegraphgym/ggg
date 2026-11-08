@@ -89,7 +89,7 @@ class RoundArena {
     RoundArena(const Layout &layout, const sylvan::Bdd &states, sylvan::BddMap next, sylvan::BddSet controllable)
         : bits_(1 + layout.u_bits + layout.x_bits), next_(std::move(next)), controllable_(std::move(controllable)),
           kind_(sylvan::Bdd::bddVar(0)), u_(detail::variable_cube(layout.u_variable(0), layout.u_bits, 2)),
-          ku_(kind_ * detail::variable_cube(layout.u_variable(0), layout.u_bits, 2)) {
+          ku_(kind_ * detail::variable_cube(layout.u_variable(0), layout.u_bits, 2)), layout_(layout) {
         environment_ = !kind_;
         for (std::uint32_t j = 0; j < layout.u_bits; ++j) {
             environment_ *= !sylvan::Bdd::bddVar(layout.u_variable(j));
@@ -104,6 +104,12 @@ class RoundArena {
     }
     Set empty_set() const { return {sylvan::Bdd::bddZero(), bits_}; }
     Set full_set() const { return {full_, bits_}; }
+    /// The layout of the vertex ids, as given to the constructor.
+    const Layout &layout() const { return layout_; }
+    /// σ, as given to the constructor.
+    const sylvan::BddMap &next() const { return next_; }
+    /// The controllable inputs' variables, as given to the constructor.
+    const sylvan::BddSet &controllable() const { return controllable_; }
     /// Both positions of the valid states among @p states (over the state variables), e.g. for a label.
     Set positions(const sylvan::Bdd &states) const { return {full_ * states, bits_}; }
     /// The environment positions of the valid states among @p states, where their rounds start.
@@ -203,6 +209,7 @@ class RoundArena {
     sylvan::Bdd kind_;        // k: the controller positions
     sylvan::Bdd environment_; // ¬k ∧ u = 0: the environment positions
     sylvan::BddSet u_, ku_;   // the variables of u, and of k and u
+    Layout layout_;
 };
 
 static_assert(Arena<RoundArena>);
