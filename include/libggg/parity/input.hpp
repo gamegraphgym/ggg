@@ -18,8 +18,9 @@ namespace parity {
  *        vertices it does not list
  *
  * A solver takes the latter two as an arena::RoundGame: its vertices are the states of the circuit, exponentially
- * many in its latches, or the states of the automaton and the letters of its uncontrollable APs. Only the BDD parity
- * solver reads these formats; every other parity tool includes parser.hpp (DOT and PGSolver) only.
+ * many in its latches, or the states of the automaton and the letters of its uncontrollable APs. The BDD parity
+ * solver reads these formats and, with GGG_SYMBOLIC, so do the explicit parity solvers, which expand them
+ * (solvers/expanding.hpp); every other parity tool includes parser.hpp (DOT and PGSolver) only.
  */
 using Input = std::variant<graph::Graph, aiger::Circuit, hoa::Automaton>;
 

@@ -36,6 +36,11 @@ function(ggg_add_parity_solver_cli solver_short main_src impl_src)
     target_link_libraries(${exe_name} PUBLIC ggg)
     target_include_directories(${exe_name} PRIVATE ${CMAKE_SOURCE_DIR}/include)
     set_target_properties(${exe_name} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+    # With GGG_SYMBOLIC, the explicit solvers also read AIGER and HOA games and expand them (solver_main.hpp)
+    if(GGG_SYMBOLIC)
+        target_compile_definitions(${exe_name} PRIVATE GGG_EXPAND_SYMBOLIC_INPUT)
+        target_link_libraries(${exe_name} PRIVATE ggg_symbolic)
+    endif()
 
     # Install shared lib and CLI into standard locations with components
     install(TARGETS ${lib_name}
