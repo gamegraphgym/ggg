@@ -40,7 +40,14 @@ class RSolution : public virtual ISolution {
         const auto it = winning_regions_.find(vertex);
         return it != winning_regions_.end() ? it->second : -1;
     }
-    void set_winning_player(Vertex vertex, int player) { winning_regions_[vertex] = player; }
+    /// Amortised O(1) for increasing vertices, which solvers usually set; O(log n) otherwise.
+    void set_winning_player(Vertex vertex, int player) {
+        if (winning_regions_.empty() || winning_regions_.key_comp()(winning_regions_.rbegin()->first, vertex)) {
+            winning_regions_.emplace_hint(winning_regions_.end(), vertex, player);
+        } else {
+            winning_regions_[vertex] = player;
+        }
+    }
     const std::map<Vertex, int> &get_winning_regions() const { return winning_regions_; }
 };
 
