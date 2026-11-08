@@ -61,7 +61,7 @@ They combine as `RSolution`, `RSSolution`, `RSQSolution` and so on. The concepts
 **Arena (#30).** `include/libggg/arena/` (`ggg::arena`): solvers written once as templates over the set-level `concept Arena`, so that explicit and symbolic (BDD) backends can run them; see "Solvers on the Arena" in `docs/api_overview.md`. The symbolic backend (`symbolic_arena.hpp`, `*_bdd` solvers) uses Sylvan: every Sylvan call, even creating or destroying a `sylvan::Bdd`, must run inside `SylvanSession::run`.
 
 **Command-line front end.** `GGG_GAME_SOLVER_MAIN(Graph, parse_dot, Validator, Solver)` (`include/libggg/utils/solver_wrapper.hpp`) gives every solver binary the same interface:
-- Arguments: a positional `<input>` (`-` reads stdin), `-f plain|json`, `--time-only`, `--no-validate`, `--solver-name` and `-v`.
+- Arguments: a positional `<input>` (`-` reads stdin), `-f plain|json`, `--time-only`, `--statistics-only` (times and statistics, no solution), `--no-validate`, `--solver-name` and `-v`.
 - Behaviour: parse, then validate, then solve, then print whatever the solution type supports (winning regions, strategies, values), identifying vertices by their `name` property (`include/libggg/solutions/serialize.hpp`).
 - Exit codes: 2 for a parse error or missing input, 3 for a validation error, 1 for other exceptions.
 
