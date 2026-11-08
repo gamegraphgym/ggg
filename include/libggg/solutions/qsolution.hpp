@@ -34,7 +34,14 @@ class QSolution : public virtual ISolution {
         return it != values_.end() ? it->second : ValueType{};
     }
     bool has_value(Vertex vertex) const { return values_.find(vertex) != values_.end(); }
-    void set_value(Vertex vertex, const ValueType &value) { values_[vertex] = value; }
+    /// Amortised O(1) for increasing vertices, which solvers usually set; O(log n) otherwise.
+    void set_value(Vertex vertex, const ValueType &value) {
+        if (values_.empty() || values_.key_comp()(values_.rbegin()->first, vertex)) {
+            values_.emplace_hint(values_.end(), vertex, value);
+        } else {
+            values_[vertex] = value;
+        }
+    }
     const std::map<Vertex, ValueType> &get_values() const { return values_; }
 };
 

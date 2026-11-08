@@ -43,7 +43,14 @@ class SSolution : public virtual ISolution {
         }
     }
     bool has_strategy(Vertex vertex) const { return strategy_.find(vertex) != strategy_.end(); }
-    void set_strategy(Vertex vertex, const StrategyType &strategy) { strategy_[vertex] = strategy; }
+    /// Amortised O(1) for increasing vertices, which solvers usually set; O(log n) otherwise.
+    void set_strategy(Vertex vertex, const StrategyType &strategy) {
+        if (strategy_.empty() || strategy_.key_comp()(strategy_.rbegin()->first, vertex)) {
+            strategy_.emplace_hint(strategy_.end(), vertex, strategy);
+        } else {
+            strategy_[vertex] = strategy;
+        }
+    }
     const std::map<Vertex, StrategyType> &get_strategies() const { return strategy_; }
 };
 
