@@ -130,6 +130,18 @@ if(TOOLS_PARITY)
                          $<TARGET_FILE:ggg_parity_solver_recursive_bdd> ${GGG_SUITES}/parity/hoa/Button.tlsf.ehoa)
         set_tests_properties(solver_check.parity.recursive_bdd.hoa solver_check.random.parity.recursive_bdd.hoa
                              solver_check.cli.hoa PROPERTIES LABELS solver_check)
+        # The same AIGER and HOA checks on the games expanded by ggg_parity_expand and solved explicitly.
+        set(expanded_solver ${CMAKE_CURRENT_SOURCE_DIR}/expanded_solver.py)
+        add_test(NAME solver_check.parity.expand.aiger
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_aiger.py ${expanded_solver} ${GGG_SUITES}/parity/aiger)
+        add_test(NAME solver_check.parity.expand.hoa
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_hoa.py ${expanded_solver} --suite ${GGG_SUITES}/parity/hoa)
+        add_test(NAME solver_check.random.parity.expand.hoa
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_hoa.py ${expanded_solver}
+                         --random 200 --seed 1 --dir ${CMAKE_BINARY_DIR}/random_games/hoa_expand)
+        set_tests_properties(solver_check.parity.expand.aiger solver_check.parity.expand.hoa
+                             solver_check.random.parity.expand.hoa PROPERTIES LABELS solver_check
+                             ENVIRONMENT "GGG_EXPAND=$<TARGET_FILE:ggg_parity_expand>;GGG_EXPLICIT_SOLVER=$<TARGET_FILE:ggg_parity_solver_recursive>")
     endif()
     foreach(solver ${parity_solvers})
         foreach(aspect regions strategies)

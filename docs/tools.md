@@ -87,6 +87,10 @@ parity 2;
 
 `ggg_parity_solver_recursive_bdd` also reads a game of the [SYNTCOMP](https://www.syntcomp.org/) parity track: a deterministic, complete parity automaton in the [extended HOA format](https://arxiv.org/abs/1912.05793) (`.ehoa`, also on standard input), detected by its first token `HOA:`, whose `controllable-AP:` header names the controller's atomic propositions. As for AIGER games, its vertices (the automaton's states, and the letters of the environment's APs) are not listed: the solver builds the game as BDDs (see [the games](@ref games)), solves it with Zielonka's algorithm, and outputs only the initial winner (`0`: realizable). The acceptance condition must be a parity condition in HOA's canonical form (whatever `acc-name` says; so `Buchi`, `co-Buchi` and `Rabin 1` are accepted too). Malformed input fails parsing (exit code 2); universal branching, other than one start state, other acceptance conditions, implicit labels, or an automaton that is not deterministic or not complete fail validation (exit code 3).
 
+### Solving AIGER and HOA games explicitly {#expand}
+
+`ggg_parity_expand <input> [-o <file>] [--bdd-memory <MiB>]` (built with `GGG_SYMBOLIC`) writes the explicit parity game of an AIGER or extended-HOA game in DOT, for the explicit solvers (and any other tool that reads DOT). It builds the game as the BDD solver does and lists the rounds reachable from the start: a vertex `s<x>` of the environment (player 1) per state, a vertex `c<n>` of the controller (player 0) per distinct set of next states an environment choice leaves, and a vertex `init` of player 0 that moves to the start state. Player 0 wins `init` if and only if the game is realizable, so `ggg_parity_expand game.ehoa -o game.dot && ggg_parity_solver_priority_promotion game.dot` decides realizability. The game can be exponentially larger than its input; a full BDD table stops the tool with exit code 4.
+
 ## Random Game Graph Generators
 
 The executables for random game graph generators are called `ggg_X_generate`, where `X` identifies the game graph type. For instance, a generator for Parity game graphs is compiled into a binary named `ggg_parity_generate`.

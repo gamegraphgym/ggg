@@ -54,6 +54,12 @@ ggg_add_parity_solver_cli(recursive_arena solvers/recursive_arena.cpp ${CMAKE_SO
 if(GGG_SYMBOLIC)
     ggg_add_parity_solver_cli(recursive_bdd solvers/recursive_bdd.cpp ${CMAKE_SOURCE_DIR}/src/libggg/parity/solvers/recursive_bdd.cpp)
     target_link_libraries(ggg_parity_recursive_bdd_solver PUBLIC ggg_symbolic)
+
+    # Expands an AIGER or HOA game into an explicit parity game (DOT) for the explicit solvers
+    add_executable(ggg_parity_expand ${CMAKE_CURRENT_SOURCE_DIR}/expand.cpp)
+    target_link_libraries(ggg_parity_expand PRIVATE ggg ggg_symbolic Boost::program_options)
+    set_target_properties(ggg_parity_expand PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+    install(TARGETS ggg_parity_expand RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT bin)
 endif()
 
 # Parity generator CLI (generate.cpp)
