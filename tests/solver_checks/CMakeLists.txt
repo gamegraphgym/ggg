@@ -130,6 +130,24 @@ if(TOOLS_PARITY)
                          $<TARGET_FILE:ggg_parity_solver_recursive_bdd> ${GGG_SUITES}/parity/hoa/Button.tlsf.ehoa)
         set_tests_properties(solver_check.parity.recursive_bdd.hoa solver_check.random.parity.recursive_bdd.hoa
                              solver_check.cli.hoa PROPERTIES LABELS solver_check)
+        # The explicit solvers read AIGER and HOA games too, expanding them in memory: the same checks, directly (the
+        # expand.* checks below cover the route through ggg_parity_expand and DOT). The four share ExpandingSolver, so
+        # one runs the random games.
+        foreach(solver recursive recursive_arena priority_promotion progressive_small_progress_measures)
+            add_test(NAME solver_check.parity.${solver}.aiger
+                     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_aiger.py
+                             $<TARGET_FILE:ggg_parity_solver_${solver}> ${GGG_SUITES}/parity/aiger)
+            add_test(NAME solver_check.parity.${solver}.hoa
+                     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_hoa.py
+                             $<TARGET_FILE:ggg_parity_solver_${solver}> --suite ${GGG_SUITES}/parity/hoa)
+            set_tests_properties(solver_check.parity.${solver}.aiger solver_check.parity.${solver}.hoa
+                                 PROPERTIES LABELS solver_check TIMEOUT 1800)
+        endforeach()
+        add_test(NAME solver_check.random.parity.priority_promotion.hoa
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_hoa.py
+                         $<TARGET_FILE:ggg_parity_solver_priority_promotion>
+                         --random 200 --seed 2 --dir ${CMAKE_BINARY_DIR}/random_games/hoa_priority_promotion)
+        set_tests_properties(solver_check.random.parity.priority_promotion.hoa PROPERTIES LABELS solver_check TIMEOUT 1800)
         # The same AIGER and HOA checks on the games expanded by ggg_parity_expand and solved explicitly.
         set(expanded_solver ${CMAKE_CURRENT_SOURCE_DIR}/expanded_solver.py)
         add_test(NAME solver_check.parity.expand.aiger
