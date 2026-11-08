@@ -18,6 +18,7 @@ ggg_X_solver_Y [options] <input>
 - `-f`, `--format plain|json`: output format (default `plain`).
 - `-t`, `--time-only`: print only the solve time and, on a second line, the parse time (including validation), in ms.
 - `--solver-name`: print the solver's name and exit.
+- `--no-validate`: skip the validation of the input, for inputs known to be valid (e.g. generated benchmarks); a solver given an invalid game may then fail or give a wrong answer.
 - `-v`, `-vv`, `-vvv`: show more log output on standard error, up to the compiled `LOG_LEVEL` (see [build options](@ref install)).
 - `-h`, `--help`: show the options and exit.
 - `--bdd-memory <MiB>` (solvers on BDDs, `*_bdd`): memory for the BDDs, 16 to 1048576 MiB (default 1024).

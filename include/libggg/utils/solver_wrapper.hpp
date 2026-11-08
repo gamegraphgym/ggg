@@ -70,6 +70,7 @@ class GameSolverWrapper {
         desc.add_options()("format,f", boost::program_options::value<std::string>()->default_value("plain"), "Output format: plain | json (default: plain)");
         desc.add_options()("time-only,t", "Only output the times to solve, parse and prepare (validate and compress priorities), and the total (in milliseconds)");
         desc.add_options()("solver-name", "Output solver name");
+        desc.add_options()("no-validate", "Skip the validation of the input: only for inputs known to be valid, such as generated benchmarks");
         if constexpr (HasSolverOptions<SolverType>) {
             SolverType::add_options(desc);
         }
@@ -192,9 +193,11 @@ class GameSolverWrapper {
 
                 // Validate, then normalise: solvers assume compressed priorities (largest priority <= |V|)
                 const auto prep_start = std::chrono::steady_clock::now();
-                LGG_DEBUG("Validating graph");
-                validator_func(game);
-                LGG_DEBUG("Graph validation passed");
+                if (!vm.count("no-validate")) {
+                    LGG_DEBUG("Validating graph");
+                    validator_func(game);
+                    LGG_DEBUG("Graph validation passed");
+                }
                 if constexpr (IsGraph<Game>) { // nested: HasPriorityOnVertices<non-graph> is a hard error, even after &&
                     if constexpr (graphs::HasPriorityOnVertices<Game>) {
                         graphs::priority_utilities::compress_priorities(game);
