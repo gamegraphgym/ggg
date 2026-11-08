@@ -69,7 +69,9 @@ class GameSolverWrapper {
         // Output format flag: plain (default) or json
         desc.add_options()("format,f", boost::program_options::value<std::string>()->default_value("plain"), "Output format: plain | json (default: plain)");
         desc.add_options()("time-only,t", "Only output the times to solve, parse and prepare (validate and compress priorities), and the total (in milliseconds)");
+        desc.add_options()("statistics-only,s", "Output the times (as --time-only) and the solver's statistics, without the solution (with -f json as one JSON object)");
         desc.add_options()("solver-name", "Output solver name");
+        desc.add_options()("no-validate", "Skip the validation of the input: only for inputs known to be valid, such as generated benchmarks");
         if constexpr (HasSolverOptions<SolverType>) {
             SolverType::add_options(desc);
         }
@@ -192,9 +194,11 @@ class GameSolverWrapper {
 
                 // Validate, then normalise: solvers assume compressed priorities (largest priority <= |V|)
                 const auto prep_start = std::chrono::steady_clock::now();
-                LGG_DEBUG("Validating graph");
-                validator_func(game);
-                LGG_DEBUG("Graph validation passed");
+                if (!vm.count("no-validate")) {
+                    LGG_DEBUG("Validating graph");
+                    validator_func(game);
+                    LGG_DEBUG("Graph validation passed");
+                }
                 if constexpr (IsGraph<Game>) { // nested: HasPriorityOnVertices<non-graph> is a hard error, even after &&
                     if constexpr (graphs::HasPriorityOnVertices<Game>) {
                         graphs::priority_utilities::compress_priorities(game);
@@ -222,29 +226,36 @@ class GameSolverWrapper {
                 LGG_INFO("Solver completed; emitting results");
 
                 // Output results
-                if (vm.count("time-only")) {
+                const bool statistics_only = vm.count("statistics-only") > 0;
+                if (output_format == "json" && (statistics_only || !vm.count("time-only"))) {
+                    // One struct with times, the solver's statistics if it has them, and the solution unless statistics only
+                    std::cout << "{\"time_parse\": " << parse_time << ", \"time_prep\": " << prep_time << ", \"time_solve\": " << solve_time
+                              << ", \"time_total\": " << total_time;
+                    if constexpr (solutions::HasStatistics<decltype(solution)>) {
+                        std::cout << ", \"statistics\": ";
+                        solutions::write_statistics(std::cout, solution, true);
+                    }
+                    if (!statistics_only) {
+                        std::cout << ", \"solution\": " << solutions::to_json(game, solution);
+                    }
+                    std::cout << "}" << std::endl;
+                } else if (statistics_only || vm.count("time-only")) {
                     std::cout << "Time to solve: " << solve_time << " ms" << std::endl;
                     std::cout << "Time to parse: " << parse_time << " ms" << std::endl;
                     std::cout << "Time to prepare: " << prep_time << " ms" << std::endl;
                     std::cout << "Total time: " << total_time << " ms" << std::endl;
-                } else {
-                    if (output_format == "json") {
-                        // One struct with times, the solver's statistics if it has them, and solution JSON
-                        std::cout << "{\"time_parse\": " << parse_time << ", \"time_prep\": " << prep_time << ", \"time_solve\": " << solve_time
-                                  << ", \"time_total\": " << total_time;
-                        if constexpr (solutions::HasStatistics<decltype(solution)>) {
-                            std::cout << ", \"statistics\": ";
-                            solutions::write_statistics(std::cout, solution, true);
-                        }
-                        std::cout << ", \"solution\": " << solutions::to_json(game, solution) << "}" << std::endl;
-                    } else {
-                        // plain: human-readable, vertices identified by name
-                        std::cout << "Game parsed in " << parse_time << " ms, prepared in " << prep_time << " ms, solved in " << solve_time << " ms." << std::endl;
-                        solutions::write_plain(std::cout, game, solution);
-                        std::cout << std::endl;
-                        if constexpr (solutions::HasStatistics<decltype(solution)>) {
+                    if constexpr (solutions::HasStatistics<decltype(solution)>) {
+                        if (statistics_only) {
                             solutions::write_statistics(std::cout, solution, false);
                         }
+                    }
+                } else {
+                    // plain: human-readable, vertices identified by name
+                    std::cout << "Game parsed in " << parse_time << " ms, prepared in " << prep_time << " ms, solved in " << solve_time << " ms." << std::endl;
+                    solutions::write_plain(std::cout, game, solution);
+                    std::cout << std::endl;
+                    if constexpr (solutions::HasStatistics<decltype(solution)>) {
+                        solutions::write_statistics(std::cout, solution, false);
                     }
                 }
 

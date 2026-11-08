@@ -56,7 +56,9 @@ All solver binaries provide a standardized command-line interface:
 - `-h, --help`: Show help message and usage synopsis
 - `-f, --format`: Output format; one of `plain` (default) or `json`
 - `--time-only`: Only output timing information in ms: solve, parse, prepare (validate and compress priorities) and total time (JSON output has them as `time_solve`, `time_parse`, `time_prep` and `time_total`)
+- `-s, --statistics-only`: Output the times and the solver's statistics, without the solution (with `-f json` as one JSON object: `time_*` fields and `statistics`)
 - `--solver-name`: Display solver name and exit
+- `--no-validate`: Skip the validation of the input, for inputs known to be valid (e.g. generated benchmarks)
 - `-v`: Increase verbosity (can be used multiple times: `-v`, `-vv`, `-vvv`), up to the log level compiled in (`-DLOG_LEVEL`; Release builds default to warnings only, so build with `-DLOG_LEVEL=5` for debug output)
 
 The first non-option positional argument is the input path (use `-` for stdin); it is required. See [docs/tools.md](docs/tools.md) for output formats and exit codes.
