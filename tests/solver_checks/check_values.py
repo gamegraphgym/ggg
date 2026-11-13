@@ -107,7 +107,9 @@ def check_discounted(args, games):
             problems.append(f"value iteration did not converge in {MAX_SWEEPS} sweeps")
             continue
         for label, target in (("wrong values", optimal), ("values not achieved by the strategies", x)):
-            wrong = [v for v in range(n) if abs(float(values[v]) - target[v]) > args.tolerance]
+            # plus a relative part for large values, whose rounding grows with them
+            wrong = [v for v in range(n)
+                     if abs(float(values[v]) - target[v]) > args.tolerance + 1e-9 * abs(target[v])]
             if wrong:
                 v = wrong[0]
                 problems.append(f"{len(wrong)} {label} (e.g. {names[v]}: reported {float(values[v]):.6f}, "
@@ -195,7 +197,8 @@ def main():
     parser.add_argument("--solver", required=True, help="solver executable")
     # Values are printed with 6 decimals, so they are off by up to 5e-7 even when correct.
     parser.add_argument("--tolerance", type=float, default=1e-5,
-                        help="discounted mode: max absolute difference between a reported and the true value")
+                        help="discounted mode: max difference between a reported and the true value, "
+                             "plus 1e-9 relative")
     parser.add_argument("--max-strategies", type=int, default=20_000,
                         help="mean-payoff mode: most positional strategy pairs to enumerate per game")
     args = parser.parse_args()
