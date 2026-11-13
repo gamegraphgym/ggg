@@ -1,4 +1,4 @@
-# Game Graph Gym <img src="https://github.com/gamegraphgym/ggg/raw/main/.github/logo.png" align="right" height="100" alt="logo"/>
+# Game Graph Gym <picture><source media="(prefers-color-scheme: dark)" srcset=".github/logo/ggg-dark.svg"><img src=".github/logo/ggg-light.svg" align="right" height="100" alt="Game Graph Gym logo"/></picture>
 
 [![Build and Test](https://github.com/gamegraphgym/ggg/actions/workflows/ci.yml/badge.svg)](https://github.com/gamegraphgym/ggg/actions/workflows/ci.yml)
 [![Documentation](https://github.com/gamegraphgym/ggg/actions/workflows/docs.yml/badge.svg)](https://github.com/gamegraphgym/ggg/actions/workflows/docs.yml)
