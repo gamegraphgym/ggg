@@ -94,7 +94,6 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ValueSolut
                 double change = std::abs(sol[pos] - best);
                 max_change = std::max(max_change, change);
                 sol[pos] = best;
-                strategy[pos] = best_succ;
 
                 for (const auto pred : game.arena.predecessors(pos)) {
                     if (!BAtr[pred]) {
@@ -103,6 +102,9 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ValueSolut
                     }
                 }
             }
+            // On every visit, not only when the value moves: a successor's value can change the best move
+            // of a vertex whose own value stays as it is.
+            strategy[pos] = best_succ;
         }
 
         // Re-add all non-probabilistic vertices if not converged
