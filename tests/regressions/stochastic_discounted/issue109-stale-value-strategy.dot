@@ -1,8 +1,4 @@
 digraph G {
-    // Expected: v1 value 0, won by player 0 by playing its self-loop; v0 value -2, won by player 1.
-    // Was: the value solver recorded v1 -> v0, the move that tied at 0 while every value was still 0
-    // and was never revised once v0 fell to -2, so the reported value and winner of v1 are both
-    // unachievable (following that move is worth -1).
     v0 [name="v0", player=0];
     v1 [name="v1", player=0];
     v0 -> v0 [weight=-1, discount=0.5];
