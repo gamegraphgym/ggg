@@ -1,0 +1,7 @@
+digraph G {
+    v0 [name="v0", player=0];
+    v1 [name="v1", player=0];
+    v0 -> v0 [weight=-1, discount=0.5];
+    v1 -> v0 [weight=0, discount=0.5];
+    v1 -> v1 [weight=0, discount=0.5];
+}
