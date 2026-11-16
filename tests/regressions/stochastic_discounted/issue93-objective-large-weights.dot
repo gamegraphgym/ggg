@@ -1,0 +1,35 @@
+digraph G {
+    // Expected: player 1 wins every vertex, v0 value -7.82684e+08 (as the value and strategy solvers).
+    // Was: the objective solver reports v0 = 658792731.55, won by player 0 (its absolute tolerances are below rounding).
+v0 [name="v0", player=1];
+v1 [name="v1", player=0];
+v2 [name="v2", player=0];
+v3 [name="v3", player=1];
+v4 [name="v4", player=-1];
+v5 [name="v5", player=-1];
+v6 [name="v6", player=-1];
+v7 [name="v7", player=-1];
+v8 [name="v8", player=-1];
+v9 [name="v9", player=-1];
+v0->v5  [discount=0.9900000, label="v0->v5", weight=3957413.0000000];
+v0->v9  [discount=0.9900000, label="v0->v9", weight=7038832.0000000];
+v1->v8  [discount=0.9900000, label="v1->v8", weight=2291477.0000000];
+v2->v6  [discount=0.9900000, label="v2->v6", weight=-9979626.0000000];
+v3->v4  [discount=0.9900000, label="v3->v4", weight=9525776.0000000];
+v3->v7  [discount=0.9900000, label="v3->v7", weight=8885398.0000000];
+v4->v0  [label="v4->v0", probability=0.9800000];
+v4->v1  [label="v4->v1", probability=0.0200000];
+v5->v2  [label="v5->v2", probability=0.0259490];
+v5->v3  [label="v5->v3", probability=0.9740510];
+v6->v2  [label="v6->v2", probability=0.9800000];
+v6->v3  [label="v6->v3", probability=0.0200000];
+v7->v3  [label="v7->v3", probability=0.9800000];
+v7->v0  [label="v7->v0", probability=0.0200000];
+v8->v0  [label="v8->v0", probability=0.4386826];
+v8->v1  [label="v8->v1", probability=0.2730248];
+v8->v2  [label="v8->v2", probability=0.0939839];
+v8->v3  [label="v8->v3", probability=0.1943087];
+v9->v0  [label="v9->v0", probability=0.4104010];
+v9->v2  [label="v9->v2", probability=0.3247253];
+v9->v3  [label="v9->v3", probability=0.2648737];
+}

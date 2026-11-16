@@ -1,0 +1,58 @@
+digraph G {
+    // Expected: player 0 wins every vertex, v0 value 0 (as the value and strategy solvers).
+    // Was: the objective solver computes values like -1e-17 there and gives those vertices to player 1.
+v0 [name="v0", player=1];
+v1 [name="v1", player=1];
+v2 [name="v2", player=0];
+v3 [name="v3", player=0];
+v4 [name="v4", player=-1];
+v5 [name="v5", player=-1];
+v6 [name="v6", player=-1];
+v7 [name="v7", player=-1];
+v8 [name="v8", player=-1];
+v9 [name="v9", player=-1];
+v10 [name="v10", player=-1];
+v11 [name="v11", player=-1];
+v12 [name="v12", player=-1];
+v13 [name="v13", player=-1];
+v0->v6  [discount=0.5000000, label="v0->v6", weight=0.0000000];
+v0->v7  [discount=0.5000000, label="v0->v7", weight=0.0000000];
+v0->v11  [discount=0.5000000, label="v0->v11", weight=1.0000000];
+v1->v8  [discount=0.5000000, label="v1->v8", weight=0.0000000];
+v1->v9  [discount=0.5000000, label="v1->v9", weight=1.0000000];
+v1->v13  [discount=0.5000000, label="v1->v13", weight=1.0000000];
+v2->v5  [discount=0.5000000, label="v2->v5", weight=1.0000000];
+v3->v4  [discount=0.5000000, label="v3->v4", weight=0.0000000];
+v3->v10  [discount=0.5000000, label="v3->v10", weight=0.0000000];
+v3->v12  [discount=0.5000000, label="v3->v12", weight=1.0000000];
+v4->v0  [label="v4->v0", probability=0.3440291];
+v4->v1  [label="v4->v1", probability=0.0885387];
+v4->v2  [label="v4->v2", probability=0.2751480];
+v4->v3  [label="v4->v3", probability=0.2922842];
+v5->v0  [label="v5->v0", probability=0.3521313];
+v5->v1  [label="v5->v1", probability=0.1999456];
+v5->v3  [label="v5->v3", probability=0.4479232];
+v6->v0  [label="v6->v0", probability=0.9800000];
+v6->v1  [label="v6->v1", probability=0.0200000];
+v7->v0  [label="v7->v0", probability=0.3734646];
+v7->v1  [label="v7->v1", probability=0.2861053];
+v7->v2  [label="v7->v2", probability=0.2698408];
+v7->v3  [label="v7->v3", probability=0.0705893];
+v8->v0  [label="v8->v0", probability=0.9800000];
+v8->v1  [label="v8->v1", probability=0.0200000];
+v9->v0  [label="v9->v0", probability=0.1588209];
+v9->v1  [label="v9->v1", probability=0.4539983];
+v9->v2  [label="v9->v2", probability=0.0535427];
+v9->v3  [label="v9->v3", probability=0.3336381];
+v10->v0  [label="v10->v0", probability=0.0676672];
+v10->v1  [label="v10->v1", probability=0.3170115];
+v10->v2  [label="v10->v2", probability=0.6153213];
+v11->v0  [label="v11->v0", probability=0.0191480];
+v11->v2  [label="v11->v2", probability=0.7357346];
+v11->v3  [label="v11->v3", probability=0.2451174];
+v12->v0  [label="v12->v0", probability=0.7474371];
+v12->v1  [label="v12->v1", probability=0.0695669];
+v12->v3  [label="v12->v3", probability=0.1829960];
+v13->v0  [label="v13->v0", probability=0.6466581];
+v13->v3  [label="v13->v3", probability=0.3533419];
+}

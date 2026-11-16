@@ -5,6 +5,7 @@
 #include <cmath>
 #include <limits>
 #include <random>
+#include <stdexcept>
 
 namespace ggg {
 namespace stochastic_discounted {
@@ -12,41 +13,64 @@ namespace stochastic_discounted {
 namespace g = ggg::stochastic_discounted::graph;
 using graphs_t = g::Graph;
 
-bool StochasticDiscountedObjectiveSolver::switch_str(const FlatGame &game) {
+namespace {
+
+constexpr double COMPARE_RELATIVE = 1e-9;   // move values closer than this, relative to their terms, are equal
+constexpr double RESIDUAL_RELATIVE = 1e-6;  // the result must solve the optimality equations to this (relative)
+constexpr double NOISE_RELATIVE = 1e-12;    // the LP's rounding, relative to the largest value (it mixes all rows)
+constexpr std::size_t MAX_SWEEPS = 1000000; // bound on evaluating the final strategies
+
+/// The value of @p edge at @p vertex under @p values, and the size of its terms, which bounds its rounding: tests
+/// on it are relative to that, not to the game's largest value, which may lie in another part of the game.
+struct MoveValue {
+    double value = 0.0;
+    double magnitude = 0.0;
+};
+
+MoveValue move_value(const FlatGame &game, const std::vector<double> &values, arena::Vertex vertex, std::size_t edge) {
+    MoveValue move{game.weight[edge], std::abs(game.weight[edge])};
+    for (const auto &[target, prob] : game.reach_through(vertex, game.target(vertex, edge))) {
+        const double term = prob * game.discount[edge] * values[target];
+        move.value += term;
+        move.magnitude += std::abs(term);
+    }
+    return move;
+}
+
+/// How much @p a and @p b must differ to count as different: relative to their terms, but at least @p floor, the
+/// LP's rounding, which is absolute (about 1e-16 where a value is 0).
+double tolerance(const MoveValue &a, const MoveValue &b, double floor) {
+    return std::max(COMPARE_RELATIVE * std::max(a.magnitude, b.magnitude), floor);
+}
+
+/// The LP's rounding for @p values: NOISE_RELATIVE times the largest value at a player vertex.
+double noise_floor(const FlatGame &game, const std::vector<double> &values) {
+    double scale = 0.0;
+    for (const auto vertex : game.player_vertices) {
+        scale = std::max(scale, std::abs(values[vertex]));
+    }
+    return NOISE_RELATIVE * scale;
+}
+
+} // namespace
+
+bool StochasticDiscountedObjectiveSolver::switch_str(const FlatGame &game, double floor) {
     bool no_switch = true;
     for (const auto vertex : game.player_vertices) {
-        const std::size_t old_edge = strategy[vertex];
-        double oldval = game.weight[old_edge];
-        const auto &reach = game.reach_through(vertex, game.target(vertex, old_edge));
-        for (const auto &[target, prob] : reach) {
-            oldval += prob * game.discount[old_edge] * sol[target];
-        }
-
-        const auto successors = game.arena.successors(vertex);
-        for (std::size_t k = 0; k < successors.size(); ++k) {
-            const std::size_t new_edge = game.arena.first_out_edge(vertex) + k;
+        const auto old_move = move_value(game, sol, vertex, strategy[vertex]);
+        const auto first = game.arena.first_out_edge(vertex);
+        for (std::size_t k = 0; k < game.arena.successors(vertex).size(); ++k) {
+            const std::size_t new_edge = first + k;
             if (new_edge == strategy[vertex]) {
                 continue;
             }
-
-            double newval = game.weight[new_edge];
-            const auto &reach2 = game.reach_through(vertex, successors[k]);
-            for (const auto &[target, prob] : reach2) {
-                newval += prob * game.discount[new_edge] * sol[target];
-            }
-
-            if (game.arena.owner(vertex) == 0) {
-                if (oldval + 1e-6 < newval) {
-                    strategy[vertex] = new_edge;
-                    switches++;
-                    no_switch = false;
-                }
-            } else {
-                if (oldval > newval + 1e-6) {
-                    strategy[vertex] = new_edge;
-                    switches++;
-                    no_switch = false;
-                }
+            const auto new_move = move_value(game, sol, vertex, new_edge);
+            const double gain = game.arena.owner(vertex) == 0 ? new_move.value - old_move.value
+                                                              : old_move.value - new_move.value;
+            if (gain > tolerance(old_move, new_move, floor)) {
+                strategy[vertex] = new_edge;
+                switches++;
+                no_switch = false;
             }
         }
     }
@@ -207,8 +231,18 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
     std::vector<std::vector<std::size_t>> stale_str(num_vertices);
     std::mt19937 gen(1); // fixed seed: stale switches stay random, but a game takes the same path on every run
 
-    while (!stale && (obj + cff > 1e-8)) {
-        stale = switch_str(game);
+    // Optimal once every strategy move is tight: the objective, the sum of their slacks, is 0. Tested per vertex,
+    // relative to the move's terms (an absolute bound on the sum drowns in rounding at large values).
+    double floor = noise_floor(game, sol);
+    const auto tight = [&] {
+        return std::all_of(game.player_vertices.begin(), game.player_vertices.end(), [&](auto vertex) {
+            const auto move = move_value(game, sol, vertex, strategy[vertex]);
+            return std::abs(move.value - sol[vertex]) <=
+                   std::max(COMPARE_RELATIVE * std::max(move.magnitude, std::abs(sol[vertex])), floor);
+        });
+    };
+    while (!stale && !tight()) {
+        stale = switch_str(game, floor);
 
         if (stale) {
             stales++;
@@ -217,26 +251,16 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
             int nr_stale_vertices = 0;
             for (const auto vertex : game.player_vertices) {
                 stale_str[vertex].clear();
-                const std::size_t old_edge = strategy[vertex];
-                double oldval = game.weight[old_edge];
-                const auto &reach = game.reach_through(vertex, game.target(vertex, old_edge));
-                for (const auto &[target, prob] : reach) {
-                    oldval += prob * game.discount[old_edge] * sol[target];
-                }
-                const auto successors = game.arena.successors(vertex);
-                for (std::size_t k = 0; k < successors.size(); ++k) {
-                    const std::size_t new_edge = game.arena.first_out_edge(vertex) + k;
+                const auto old_move = move_value(game, sol, vertex, strategy[vertex]);
+                const auto first = game.arena.first_out_edge(vertex);
+                for (std::size_t k = 0; k < game.arena.successors(vertex).size(); ++k) {
+                    const std::size_t new_edge = first + k;
                     if (new_edge == strategy[vertex]) {
                         continue;
                     }
-                    double newval = game.weight[new_edge];
-                    const auto &reach2 = game.reach_through(vertex, successors[k]);
-                    for (const auto &[target, prob] : reach2) {
-                        newval += prob * game.discount[new_edge] * sol[target];
-                    }
-                    double stalevalue = oldval - newval;
-                    if (std::abs(stalevalue) < 1e-8) {
-                        stale_str[vertex].push_back(new_edge);
+                    const auto new_move = move_value(game, sol, vertex, new_edge);
+                    if (std::abs(old_move.value - new_move.value) <= tolerance(old_move, new_move, floor)) {
+                        stale_str[vertex].push_back(new_edge); // neither better nor worse, by switch_str's test
                     }
                 }
                 if (!stale_str[vertex].empty()) {
@@ -299,10 +323,46 @@ auto StochasticDiscountedObjectiveSolver::solve(const graphs_t &graph)
         for (size_t i = 0; i < sol_vec.size(); ++i) {
             obj += obj_coeff[i] * sol_vec[i];
         }
+        floor = noise_floor(game, sol);
     }
 
-    if (obj + cff > 1e-8) {
-        LGG_WARN("Stopped with no local improvements, solution may not be optimal");
+    // The values of the final strategies, by iterating their equations from 0 to a fixed point, as the value
+    // solver does: the LP's values carry its global rounding (e.g. -1e-16 where the value is 0, which would give the
+    // vertex to player 1); these carry only each equation's own.
+    std::fill(sol.begin(), sol.end(), 0.0);
+    for (std::size_t sweep = 0;; ++sweep) {
+        double change = 0.0;
+        for (const auto vertex : game.player_vertices) {
+            const double value = move_value(game, sol, vertex, strategy[vertex]).value;
+            change = std::max(change, std::abs(value - sol[vertex]));
+            sol[vertex] = value;
+        }
+        if (change == 0.0) {
+            break;
+        }
+        if (sweep == MAX_SWEEPS) {
+            throw std::runtime_error("Objective improvement: evaluating the final strategies did not converge");
+        }
+    }
+
+    // The loop's tests read the LP's values, which the simplex only approximates: check that these values solve the
+    // optimality equations, so that a strategy the LP misjudged is an error rather than a wrong answer.
+    floor = noise_floor(game, sol);
+    for (const auto vertex : game.player_vertices) {
+        const bool maximise = game.arena.owner(vertex) == 0;
+        MoveValue best{maximise ? -std::numeric_limits<double>::infinity() : std::numeric_limits<double>::infinity()};
+        const auto first = game.arena.first_out_edge(vertex);
+        for (std::size_t k = 0; k < game.arena.successors(vertex).size(); ++k) {
+            const auto move = move_value(game, sol, vertex, first + k);
+            if (maximise ? move.value > best.value : move.value < best.value) {
+                best = move;
+            }
+        }
+        if (std::abs(best.value - sol[vertex]) >
+            std::max(RESIDUAL_RELATIVE * std::max(best.magnitude, std::abs(sol[vertex])), floor)) {
+            throw std::runtime_error("Objective improvement: the values do not solve the optimality equations "
+                                     "(numerical failure of the LP); use the value or strategy solver");
+        }
     }
 
     std::vector<int> moves(num_vertices, -1);

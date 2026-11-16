@@ -229,7 +229,7 @@ class Simplex {
         int total_cols = tableau[0].size();
         int pivot_col = -1;
         for (int col = 0; col < total_cols - 1 && !(bland && pivot_col != -1); ++col) {
-            if (tableau[numConstraints][col] < -1e-8 &&
+            if (tableau[numConstraints][col] < -1e-7 &&
                 (pivot_col == -1 || tableau[numConstraints][col] < tableau[numConstraints][pivot_col])) {
                 pivot_col = col;
             }

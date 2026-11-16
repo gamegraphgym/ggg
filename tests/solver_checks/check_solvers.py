@@ -249,7 +249,10 @@ def check_agree(args, games):
                 bad = [
                     k
                     for k in ref_values
-                    if k not in values or abs(float(values[k]) - float(ref_values[k])) > args.tolerance
+                    # plus a relative part for large values, whose rounding grows with them
+                    if k not in values
+                    or abs(float(values[k]) - float(ref_values[k]))
+                    > args.tolerance + 1e-9 * abs(float(ref_values[k]))
                 ]
                 if bad:
                     problems.append(f"values of {name} differ from {ref_name} (e.g. vertex {bad[0]})")
@@ -263,7 +266,8 @@ def main():
     parser.add_argument("--solver", required=True, action="append", help="solver executable (repeat for 'agree')")
     parser.add_argument("--aspect", choices=["regions", "strategies"], default="regions", help="parity mode only")
     # Solvers print values with 6 decimals, so allow a difference of a few units in the last place.
-    parser.add_argument("--tolerance", type=float, default=1e-5, help="agree mode: max difference between values")
+    parser.add_argument("--tolerance", type=float, default=1e-5,
+                        help="agree mode: max difference between values, plus 1e-9 relative")
     args = parser.parse_args()
 
     games = collect_games(args)
