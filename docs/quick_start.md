@@ -49,20 +49,25 @@ After building, try running the basic usage example. All binaries are placed in 
 Here's a minimal example of using Game Graph Gym in your own project:
 
 ```cpp
+#include <iostream>
 #include <libggg/libggg.hpp>
 #include "libggg/parity/solvers/recursive.hpp"  // get hold of some solver
 
 int main() {
-    // Load a Parity Graph from DOT file
-    auto game = ggg::graphs::parse_parity_graph_from_file("game.dot");
-    
-    // Solve using a solver that provides regions and strategies (RS solution)
-    auto solver = std::make_unique<ggg::parity::RecursiveParitySolver>();
-    auto solution = solver->solve(game);
+    // Load a parity game from a DOT file (throws std::ios_base::failure if it cannot be opened, ParseError if it is malformed)
+    auto game = ggg::parity::graph::parse_dot("game.dot");
 
-    // Inspect results (solved-state flag removed)
-    std::cout << "Vertex v0 won by player: "
-              << solution.get_winning_player(v0) << std::endl;
+    // Solvers assume compressed priorities (the command-line tools do this too)
+    ggg::graphs::priority_utilities::compress_priorities(*game);
+
+    // Solve with a solver that provides winning regions and strategies
+    ggg::parity::RecursiveParitySolver solver;
+    auto solution = solver.solve(*game);
+
+    // Inspect the result for the first vertex
+    const auto [first, last] = boost::vertices(*game);
+    const auto v = *first;
+    std::cout << "Vertex " << (*game)[v].name << " won by player: " << solution.get_winning_player(v) << std::endl;
 }
 ```
 

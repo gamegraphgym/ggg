@@ -240,7 +240,7 @@ public:
         for (auto it = vertices_begin; it != vertices_end; ++it) {
             const auto vertex = *it;
             const auto winner = computeWinner(game, vertex);
-            solution.setWinningPlayer(vertex, winner);
+            solution.set_winning_player(vertex, winner);
         }
 
         return solution;
@@ -271,8 +271,8 @@ GGG_GAME_SOLVER_MAIN(
 
 The macro generates a complete `main()` function that:
 
-1. Parses command-line arguments (supports `-f plain|json`, `--time-only`, `--solver-name`)
-2. Reads the graph from stdin using the provided parser
+1. Parses command-line arguments (among others `-f plain|json`, `--time-only`, `--solver-name`, and `-v` when logging is compiled in)
+2. Reads the graph from the input path given as the first positional argument (`-` for stdin) using the provided parser
 3. Validates the graph using the specified validator
 4. Runs the solver
 5. Outputs the solution
