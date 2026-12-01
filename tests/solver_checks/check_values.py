@@ -10,7 +10,9 @@ Complements check_solvers.py, whose 'agree' mode only compares solvers with each
               reports, or plays optimally if the solver reports none for that player (a strategy for only some
               vertices of a player is an error). This is the fixed point of a contraction, found by iteration.
               The reported values must equal X, which also shows that reported strategies achieve the values, and
-              the winning regions must be the signs of X, at probabilistic vertices too. Probabilistic vertices
+              the winning regions must be the signs of X, at probabilistic vertices too: player 1 wins where X is below
+              -SIGN_TOLERANCE, player 0 where it is at least -ZERO_TOLERANCE (so at ties), and neither is required
+              in between, where the value solver's accuracy (1e-7) can tip the sign. Probabilistic vertices
               must have no strategy entry.
   mean-payoff Mean-payoff games with weights on vertices. The mean-payoff value of every vertex is computed by
               enumerating all positional strategy pairs (max over player 0 of min over player 1; the game is
@@ -33,6 +35,10 @@ from check_common import add_common_arguments, by_index, collect_games, parse_ga
 
 MAX_SWEEPS = 100_000  # iterations before a fixed-point computation counts as not converged
 CONVERGED = 1e-12  # largest change in a sweep at which it counts as converged
+# Winners are checked for games whose values stay below 1e6 and are not within 1e-10 of 0 on the negative side
+# (the solvers count -1e-12 times the largest value as 0, the value solver -1e-7 more).
+ZERO_TOLERANCE = 1e-10  # a value above minus this is 0 or more, up to the checker's own rounding
+SIGN_TOLERANCE = 1e-6  # a value below minus this is negative, also for the least accurate solver (1e-7)
 
 
 def discounted_values(player, out, moves):
@@ -114,7 +120,8 @@ def check_discounted(args, games):
                 v = wrong[0]
                 problems.append(f"{len(wrong)} {label} (e.g. {names[v]}: reported {float(values[v]):.6f}, "
                                 f"expected {target[v]:.6f})")
-        wrong = [v for v in range(n) if abs(x[v]) > args.tolerance and regions.get(v) != (0 if x[v] > 0 else 1)]
+        wrong = [v for v in range(n) if (x[v] >= -ZERO_TOLERANCE and regions.get(v) != 0)
+                 or (x[v] < -SIGN_TOLERANCE and regions.get(v) != 1)]
         if wrong:
             problems.append(f"winning region disagrees with the sign of the value at {names[wrong[0]]}")
     return {game: problems for game, problems in failures.items() if problems}
