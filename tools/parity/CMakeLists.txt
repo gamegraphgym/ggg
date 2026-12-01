@@ -29,7 +29,7 @@ function(ggg_add_parity_solver_cli solver_short main_src impl_src)
     target_link_libraries(${lib_name} PUBLIC ggg)
     target_include_directories(${lib_name} PUBLIC ${CMAKE_SOURCE_DIR}/include)
     # Provide SONAME and VERSION for packaging
-    set_target_properties(${lib_name} PROPERTIES VERSION 1.0.0 SOVERSION 1)
+    set_target_properties(${lib_name} PROPERTIES VERSION 2.0.0 SOVERSION 2)
 
     add_executable(${exe_name} ${main_src})
     target_link_libraries(${exe_name} PRIVATE ${lib_name} Boost::program_options)

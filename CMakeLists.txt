@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(libggg VERSION 1.0.0 LANGUAGES CXX)
+project(libggg VERSION 2.0.0 LANGUAGES CXX)
 
 # Set CMake policy for Boost finding (if supported)
 if(POLICY CMP0167)
@@ -105,7 +105,7 @@ if(GGG_SYMBOLIC)
 
     add_library(ggg_symbolic SHARED src/libggg/arena/sylvan_session.cpp)
     target_link_libraries(ggg_symbolic PUBLIC ggg sylvan::sylvan)
-    set_target_properties(ggg_symbolic PROPERTIES VERSION 1.0.0 SOVERSION 1)
+    set_target_properties(ggg_symbolic PROPERTIES VERSION 2.0.0 SOVERSION 2)
     install(TARGETS ggg_symbolic LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT libs)
 endif()
 
