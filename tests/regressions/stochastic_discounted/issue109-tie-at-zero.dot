@@ -1,0 +1,23 @@
+digraph G {
+    // v0 and v2 are worth exactly 0 (their only edges have weight 0 and lead back to them), so player 0 wins them.
+    // The strategy solver computed -1.1e-16 at v0 and gave it to player 1.
+    v0 [name="v0", player=1];
+    v1 [name="v1", player=1];
+    v2 [name="v2", player=1];
+    v3 [name="v3", player=-1];
+    v4 [name="v4", player=-1];
+    v5 [name="v5", player=-1];
+    v6 [name="v6", player=-1];
+    v0->v6 [discount=0.5000000, label="v0->v6", weight=0.0000000];
+    v1->v3 [discount=0.5000000, label="v1->v3", weight=-1.0000000];
+    v1->v5 [discount=0.5000000, label="v1->v5", weight=-1.0000000];
+    v2->v4 [discount=0.5000000, label="v2->v4", weight=0.0000000];
+    v3->v0 [label="v3->v0", probability=0.3313931];
+    v3->v2 [label="v3->v2", probability=0.6686069];
+    v4->v0 [label="v4->v0", probability=0.4177814];
+    v4->v2 [label="v4->v2", probability=0.5822186];
+    v5->v1 [label="v5->v1", probability=0.6682618];
+    v5->v2 [label="v5->v2", probability=0.3317382];
+    v6->v2 [label="v6->v2", probability=0.9800000];
+    v6->v0 [label="v6->v0", probability=0.0200000];
+}

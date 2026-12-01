@@ -118,7 +118,7 @@ auto StochasticDiscountedValueSolver::solve(const graphs_t &graph) -> ValueSolut
         }
     } while (max_change > 0.0);
 
-    set_solution(game, sol, strategy, solution);
+    set_solution(game, sol, strategy, solution, epsilon);
 
     solution.set_statistic("iterations", iterations);
     solution.set_statistic("lifts", lifts);
