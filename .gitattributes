@@ -3,6 +3,7 @@
 CLAUDE.md export-ignore
 .github/workflows/ export-ignore
 .github/copilot-instructions.md export-ignore
+.github/logo/ export-ignore
 # Games for benchmarking only; the solver checks do not read them.
 tests/test-suites/buechi/large/ export-ignore
 tests/test-suites/parity/large/ export-ignore

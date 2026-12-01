@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Game Index Performance Visualization Script
-Visualizes individual game performance from benchmark.py JSON output
+Visualizes individual game performance from benchmark.sh JSON output
 
 Usage:
     python3 plot_time_by_game_index.py <json_file> [--output-dir <dir>] [--title <title>]
@@ -141,7 +141,7 @@ def create_performance_plot(data, output_dir, title=None):
 
 def main():
     parser = argparse.ArgumentParser(description='Visualize individual game performance from benchmark JSON')
-    parser.add_argument('json_file', help='JSON file with benchmark results (from benchmark.py)')
+    parser.add_argument('json_file', help='JSON file with benchmark results (from benchmark.sh)')
     parser.add_argument('--output-dir', '-o', default='.', 
                        help='Directory to save plots (default: current directory)')
     parser.add_argument('--title', '-t', 
