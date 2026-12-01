@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 Subdirectory Structure Game Type Visualization Script
-Visualizes mean game performance from benchmark.py JSON output with subdirectory structure
+Visualizes mean game performance from benchmark.sh JSON output with subdirectory structure
 
 Usage:
-    python3 plot_time_by_game_index.py <json_file>
+    python3 plot_performance_by_game_type.py <json_file>
 """
 
 import os
@@ -102,7 +102,7 @@ def create_performance_by_game_type(json_path):
     ax.set_ylabel('Mean time (seconds)', fontsize=14)
     ax.set_title('Solver performance by game type with timeout counts', fontsize=16)
     ax.set_yscale('log')
-    ax.set_ylim(bottom=1e-2)
+    ax.set_ylim(bottom=epsilon)
     ax.tick_params(axis='x', rotation=45, labelsize=11)
     ax.tick_params(axis='y', labelsize=11)
     ax.grid(True, axis='y', alpha=0.3)
