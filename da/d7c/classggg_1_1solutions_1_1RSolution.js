@@ -7,7 +7,5 @@ var classggg_1_1solutions_1_1RSolution =
     [ "is_won_by_player0", "da/d7c/classggg_1_1solutions_1_1RSolution.html#abf1ceef37b260697ae1cc924a31bfdbd", null ],
     [ "is_won_by_player1", "da/d7c/classggg_1_1solutions_1_1RSolution.html#a2df4afb6ea94fa5711d4947c476b9f53", null ],
     [ "set_winning_player", "da/d7c/classggg_1_1solutions_1_1RSolution.html#a943eb3be93ad133238885109012bcca3", null ],
-    [ "to_json", "da/d7c/classggg_1_1solutions_1_1RSolution.html#ab03ad7493fc3d42ac0cbb436c4f6e6a5", null ],
-    [ "operator<<", "da/d7c/classggg_1_1solutions_1_1RSolution.html#aa7df69a2ade59192646be3b09afe5d1f", null ],
     [ "winning_regions_", "da/d7c/classggg_1_1solutions_1_1RSolution.html#a2177e0eab47d047991f1909bffae1fb0", null ]
 ];

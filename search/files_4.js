@@ -1,7 +1,6 @@
 var searchData=
 [
-  ['game_5fgraph_5fgenerator_2ehpp_0',['game_graph_generator.hpp',['../dd/d2f/game__graph__generator_8hpp.html',1,'']]],
-  ['games_2emd_1',['games.md',['../d8/da8/games_8md.html',1,'']]],
-  ['graph_5fconcepts_2ehpp_2',['graph_concepts.hpp',['../d4/d1f/graph__concepts_8hpp.html',1,'']]],
-  ['graph_5futilities_2ehpp_3',['graph_utilities.hpp',['../d8/d48/graph__utilities_8hpp.html',1,'']]]
+  ['edge_5fset_2ehpp_0',['edge_set.hpp',['../d6/d33/edge__set_8hpp.html',1,'']]],
+  ['expand_2ecpp_1',['expand.cpp',['../d8/d97/expand_8cpp.html',1,'']]],
+  ['expanding_2ehpp_2',['expanding.hpp',['../d9/d71/expanding_8hpp.html',1,'']]]
 ];

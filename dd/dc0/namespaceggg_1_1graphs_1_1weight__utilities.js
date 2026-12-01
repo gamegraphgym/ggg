@@ -1,5 +1,6 @@
 var namespaceggg_1_1graphs_1_1weight__utilities =
 [
+    [ "Unbounded", "d8/d66/structggg_1_1graphs_1_1weight__utilities_1_1Unbounded.html", "d8/d66/structggg_1_1graphs_1_1weight__utilities_1_1Unbounded" ],
     [ "EdgeWeightValidator", "d3/dc7/structggg_1_1graphs_1_1weight__utilities_1_1EdgeWeightValidator.html", "d3/dc7/structggg_1_1graphs_1_1weight__utilities_1_1EdgeWeightValidator" ],
     [ "VertexWeightValidator", "dd/df6/structggg_1_1graphs_1_1weight__utilities_1_1VertexWeightValidator.html", "dd/df6/structggg_1_1graphs_1_1weight__utilities_1_1VertexWeightValidator" ],
     [ "HasWeightOnEdges", "d9/da9/conceptggg_1_1graphs_1_1weight__utilities_1_1HasWeightOnEdges.html", null ],

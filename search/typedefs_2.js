@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['finitememorystrategy_0',['FiniteMemoryStrategy',['../d9/db5/namespaceggg_1_1strategy.html#a0eac85adf6d9b533a310fe3dc86daed5',1,'ggg::strategy']]]
+  ['edgeset_0',['EdgeSet',['../d4/d00/classggg_1_1arena_1_1ExplicitArena.html#ada524021001ae3a2c7d2582884e649a5',1,'ggg::arena::ExplicitArena']]]
 ];

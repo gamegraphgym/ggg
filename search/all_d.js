@@ -1,4 +1,31 @@
 var searchData=
 [
-  ['json_20like_20strings_20and_20streaming_20maps_0',['* Small helpers (internal) for creating compact JSON-like strings and streaming maps.',['../d7/d06/namespaceggg.html#autotoc_md-small-helpers-internal-for-creating-compact-json-like-strings-and-streaming-maps',1,'']]]
+  ['n_0',['n',['../dc/ddd/structggg_1_1utils_1_1dkz_1_1EnergyArena.html#a912ea20a414e2373e76afbf4f1c12abc',1,'ggg::utils::dkz::EnergyArena']]],
+  ['name_1',['name',['../dc/d5f/structggg_1_1graphs_1_1detail_1_1DotField.html#a8a863cf64d519b865321f7cb623fad13',1,'ggg::graphs::detail::DotField::name'],['../dc/d36/structggg_1_1parity_1_1aiger_1_1Circuit_1_1Input.html#a0e8caad0a3bfe11c6bc2b119b44978ed',1,'ggg::parity::aiger::Circuit::Input::name'],['../df/d57/structggg_1_1parity_1_1graph_1_1detail_1_1PGScanner.html#a9a163764ed03aea651a9bfe0447ff50c',1,'ggg::parity::graph::detail::PGScanner::name()']]],
+  ['negation_2',['negation',['../d1/d85/structggg_1_1parity_1_1hoa_1_1detail_1_1LabelParser.html#a731aa852846d0a5bdf031108867d8a02',1,'ggg::parity::hoa::detail::LabelParser']]],
+  ['negative_5fopponent_5fedges_3',['negative_opponent_edges',['../d8/d57/structggg_1_1utils_1_1dkz_1_1ReductionStats.html#a861b8baafb63ad5fdd6229bf80594cd1',1,'ggg::utils::dkz::ReductionStats']]],
+  ['new_20game_20types_4',['New Game Types',['../d0/ddd/api_graphs.html#adding-new-game-types',1,'Adding New Game Types'],['../dc/df9/api_overview.html#adding-new-game-types-1',1,'Adding New Game Types']]],
+  ['new_20solvers_5',['New Solvers',['../dc/df9/api_overview.html#adding-new-solvers',1,'Adding New Solvers'],['../dc/d22/api_solvers.html#adding-new-solvers-1',1,'Adding New Solvers']]],
+  ['next_6',['next',['../dc/d43/structggg_1_1parity_1_1aiger_1_1Circuit_1_1Latch.html#a36a43f30501411dcccc0c366ab070395',1,'ggg::parity::aiger::Circuit::Latch::next'],['../d3/dd6/classggg_1_1arena_1_1RoundArena.html#a5146997f330c592369d13237a4ff0e64',1,'ggg::arena::RoundArena::next()'],['../d1/d16/structggg_1_1parity_1_1hoa_1_1detail_1_1HoaReader.html#ad6b4e0c14c4103e016b9da9a0cb86e1a',1,'ggg::parity::hoa::detail::HoaReader::next()']]],
+  ['next_20steps_7',['Next Steps',['../da/d0d/quick_start.html#next-steps',1,'']]],
+  ['next_5fline_8',['next_line',['../d6/d56/structggg_1_1parity_1_1aiger_1_1detail_1_1AigerReader.html#af4d03bf8d5d22cd30c5ac834dac65a8f',1,'ggg::parity::aiger::detail::AigerReader']]],
+  ['no_5freach_9',['NO_REACH',['../dd/d91/namespaceggg_1_1stochastic__discounted.html#a6eb074977b284e1b2fe61db8e8f87a0d',1,'ggg::stochastic_discounted']]],
+  ['no_5fvertex_10',['NO_VERTEX',['../de/da2/namespaceggg_1_1arena.html#a29237ecb37e66a61bd06c8b4cadd8625',1,'ggg::arena']]],
+  ['node_11',['Node',['../d8/d07/structggg_1_1parity_1_1hoa_1_1Automaton_1_1Node.html',1,'ggg::parity::hoa::Automaton']]],
+  ['node_5fattributes_12',['node_attributes',['../d6/d8e/structggg_1_1graphs_1_1detail_1_1DotGraph.html#ab59f6c62a360037e4f7895483d786586',1,'ggg::graphs::detail::DotGraph']]],
+  ['node_5fids_13',['node_ids',['../d6/d8e/structggg_1_1graphs_1_1detail_1_1DotGraph.html#a4c7315d74025f0ea9c60098ded23eb82',1,'ggg::graphs::detail::DotGraph']]],
+  ['nodes_14',['nodes',['../db/d34/structggg_1_1parity_1_1hoa_1_1Automaton.html#a6e7f3f1f8b1ee0d46de08be78d39b461',1,'ggg::parity::hoa::Automaton']]],
+  ['nolabel_15',['NoLabel',['../db/d34/structggg_1_1parity_1_1hoa_1_1Automaton.html#a51718bdc2118136dbc2dc1a9f6da469e',1,'ggg::parity::hoa::Automaton']]],
+  ['none_16',['NONE',['../dd/de8/namespaceggg_1_1utils.html#a39f8b709ba73ab516698bae2f3892d53ab50339a10e1de285ac99d4c3990b8693',1,'ggg::utils']]],
+  ['nonempty_17',['nonempty',['../d5/d5a/classUintqueue.html#a3fa730fd192b79d1228605af07f5de81',1,'Uintqueue']]],
+  ['noopvalidator_18',['NoOpValidator',['../d0/d60/structggg_1_1graphs_1_1NoOpValidator.html',1,'ggg::graphs']]],
+  ['normalize_5fobjective_5frow_19',['normalize_objective_row',['../d8/dff/classSimplex.html#a3dbffc53daa29aad2b6555e8c426687f',1,'Simplex']]],
+  ['nostrategy_20',['NoStrategy',['../d1/d35/structggg_1_1arena_1_1NoStrategy.html',1,'ggg::arena']]],
+  ['not_21',['Not',['../d8/d07/structggg_1_1parity_1_1hoa_1_1Automaton_1_1Node.html#a19481bc0c375a0d0e763997627f2b718aa74c05d080620f087c4e523977230666',1,'ggg::parity::hoa::Automaton::Node']]],
+  ['num_5faps_22',['num_aps',['../db/d34/structggg_1_1parity_1_1hoa_1_1Automaton.html#a1f2084e0443611a9c1881d0d5d6784d1',1,'ggg::parity::hoa::Automaton']]],
+  ['num_5fedges_23',['num_edges',['../d4/d00/classggg_1_1arena_1_1ExplicitArena.html#ada3f9132a66006e14d8d13dc82243409',1,'ggg::arena::ExplicitArena']]],
+  ['num_5fsets_24',['num_sets',['../db/d34/structggg_1_1parity_1_1hoa_1_1Automaton.html#ad953d9f5e4c62e3117fb49cb7ca7ad69',1,'ggg::parity::hoa::Automaton']]],
+  ['num_5fvertices_25',['num_vertices',['../d4/d00/classggg_1_1arena_1_1ExplicitArena.html#a0eb791410ac3675a2f40899aadabca67',1,'ggg::arena::ExplicitArena::num_vertices()'],['../d3/dd6/classggg_1_1arena_1_1RoundArena.html#ad3f20bbdfb94a65b0132d053b796411a',1,'ggg::arena::RoundArena::num_vertices()'],['../d4/d24/classggg_1_1arena_1_1SymbolicArena.html#a22aa3fb245cd91215961828e7dd66942',1,'ggg::arena::SymbolicArena::num_vertices()']]],
+  ['number_26',['number',['../df/d57/structggg_1_1parity_1_1graph_1_1detail_1_1PGScanner.html#a1e915095323b1aaa1c288dd17875eec6',1,'ggg::parity::graph::detail::PGScanner']]],
+  ['numbers_27',['numbers',['../d6/d56/structggg_1_1parity_1_1aiger_1_1detail_1_1AigerReader.html#a7b860d583e5f5dd11f18bd49c2e1ef7a',1,'ggg::parity::aiger::detail::AigerReader']]]
 ];

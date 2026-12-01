@@ -1,9 +1,16 @@
 var searchData=
 [
-  ['nonempty_0',['nonempty',['../d5/d5a/classUintqueue.html#a3fa730fd192b79d1228605af07f5de81',1,'Uintqueue']]],
-  ['normalize_5faliases_1',['normalize_aliases',['../db/d7c/classggg_1_1utils_1_1GameGraphGenerator.html#aa80c5db7ec53cfdcfbef7e271c767e0b',1,'ggg::utils::GameGraphGenerator']]],
-  ['normalize_5fmpv_5faliases_2',['normalize_mpv_aliases',['../d3/dfe/classMPVGameGenerator.html#a94d85b4055891404fa82c070116c267a',1,'MPVGameGenerator']]],
-  ['normalize_5fobjective_5frow_3',['normalize_objective_row',['../d8/dff/classSimplex.html#a3dbffc53daa29aad2b6555e8c426687f',1,'Simplex']]],
-  ['normalize_5fparity_5faliases_4',['normalize_parity_aliases',['../dd/d7c/classParityGameGenerator.html#ab58e1349435b2a26bafce0e168058eaf',1,'ParityGameGenerator']]],
-  ['normalize_5fstochastic_5faliases_5',['normalize_stochastic_aliases',['../d3/df5/classStochasticDiscountedGameGenerator.html#a683544d0039588e3f288bc00f6cc1775',1,'StochasticDiscountedGameGenerator']]]
+  ['in_5fedges_0',['in_edges',['../d4/d00/classggg_1_1arena_1_1ExplicitArena.html#a9e46ba510989a9268a09c83296f8ce0c',1,'ggg::arena::ExplicitArena']]],
+  ['initial_5fwinner_1',['initial_winner',['../de/da2/namespaceggg_1_1arena.html#a97a19a05ab67f975b4186db942a79dff',1,'ggg::arena']]],
+  ['insert_2',['insert',['../da/d6f/classggg_1_1arena_1_1BddSet.html#a5d5351ea341e86db62ad09f08735ec84',1,'ggg::arena::BddSet::insert()'],['../d5/d8c/classggg_1_1arena_1_1VertexSet.html#a7ae5b518fb972922fdb122c028252a7b',1,'ggg::arena::VertexSet::insert()']]],
+  ['integer_3',['integer',['../d1/d16/structggg_1_1parity_1_1hoa_1_1detail_1_1HoaReader.html#a4db6c4a3e72d853b1537a0eb59e5f4c1',1,'ggg::parity::hoa::detail::HoaReader']]],
+  ['is_4',['is',['../d1/d16/structggg_1_1parity_1_1hoa_1_1detail_1_1HoaReader.html#ae11bcd66e9d6d4476ba914ba7913d75b',1,'ggg::parity::hoa::detail::HoaReader']]],
+  ['is_5falpha_5',['is_alpha',['../d1/d16/structggg_1_1parity_1_1hoa_1_1detail_1_1HoaReader.html#ad9a0cd1cde52232fc4222ef88a858989',1,'ggg::parity::hoa::detail::HoaReader']]],
+  ['is_5fdigit_6',['is_digit',['../d1/d16/structggg_1_1parity_1_1hoa_1_1detail_1_1HoaReader.html#a2a45f0ad2e5a510f1907f895fe86805c',1,'ggg::parity::hoa::detail::HoaReader']]],
+  ['is_5fpunct_7',['is_punct',['../d1/d16/structggg_1_1parity_1_1hoa_1_1detail_1_1HoaReader.html#a05cb545d3540499903ac9475acb83aea',1,'ggg::parity::hoa::detail::HoaReader']]],
+  ['is_5fspace_8',['is_space',['../d1/d16/structggg_1_1parity_1_1hoa_1_1detail_1_1HoaReader.html#a5022c65650df910f718f6e89bc1ab337',1,'ggg::parity::hoa::detail::HoaReader']]],
+  ['is_5fwon_5fby_5fplayer0_9',['is_won_by_player0',['../da/d7c/classggg_1_1solutions_1_1RSolution.html#abf1ceef37b260697ae1cc924a31bfdbd',1,'ggg::solutions::RSolution']]],
+  ['is_5fwon_5fby_5fplayer1_10',['is_won_by_player1',['../da/d7c/classggg_1_1solutions_1_1RSolution.html#a2df4afb6ea94fa5711d4947c476b9f53',1,'ggg::solutions::RSolution']]],
+  ['is_5fword_11',['is_word',['../d1/d16/structggg_1_1parity_1_1hoa_1_1detail_1_1HoaReader.html#a21d51befb239fdf58c8e9bd4eeed5921',1,'ggg::parity::hoa::detail::HoaReader']]],
+  ['isolution_12',['ISolution',['../d9/d72/classggg_1_1solutions_1_1ISolution.html#a1b0590c276c082831034052d0b8073a7',1,'ggg::solutions::ISolution']]]
 ];

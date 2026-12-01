@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['winner_0',['winner',['../d9/d72/classggg_1_1solutions_1_1ISolution.html#acdbf7612c9463ebeccd2f614462d900a',1,'ggg::solutions::ISolution']]],
-  ['winning_5fregions_5f_1',['winning_regions_',['../da/d7c/classggg_1_1solutions_1_1RSolution.html#a2177e0eab47d047991f1909bffae1fb0',1,'ggg::solutions::RSolution']]]
+  ['gain_0',['gain',['../dc/ddd/structggg_1_1utils_1_1dkz_1_1EnergyArena.html#adddfc21f62362d252228bc99e857b27b',1,'ggg::utils::dkz::EnergyArena']]],
+  ['graph_5fattributes_1',['graph_attributes',['../d6/d8e/structggg_1_1graphs_1_1detail_1_1DotGraph.html#a44c77349fd02c9ab3973eab466a68df8',1,'ggg::graphs::detail::DotGraph']]]
 ];

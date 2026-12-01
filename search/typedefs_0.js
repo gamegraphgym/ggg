@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['buechigraphvalidator_0',['BuechiGraphValidator',['../dd/db6/tools_2buchi_2solvers_2attractor_8cpp.html#a509e5c0771fdbf0d7f1f316da88c4289',1,'attractor.cpp']]]
+  ['attributes_0',['Attributes',['../d6/d8e/structggg_1_1graphs_1_1detail_1_1DotGraph.html#aca2d319b51588b7c3902a3b76ca283db',1,'ggg::graphs::detail::DotGraph']]]
 ];

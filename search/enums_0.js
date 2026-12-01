@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['loglevel_0',['LogLevel',['../dd/de8/namespaceggg_1_1utils.html#a39f8b709ba73ab516698bae2f3892d53',1,'ggg::utils']]]
+  ['kind_0',['Kind',['../d1/d16/structggg_1_1parity_1_1hoa_1_1detail_1_1HoaReader.html#af018cd76596ccd2aa60259f1dab21806',1,'ggg::parity::hoa::detail::HoaReader']]]
 ];

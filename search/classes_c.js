@@ -1,10 +1,4 @@
 var searchData=
 [
-  ['recursiveparitysolution_0',['RecursiveParitySolution',['../d6/db5/classggg_1_1parity_1_1RecursiveParitySolution.html',1,'ggg::parity']]],
-  ['recursiveparitysolver_1',['RecursiveParitySolver',['../dd/d84/classggg_1_1parity_1_1RecursiveParitySolver.html',1,'ggg::parity']]],
-  ['rsolution_2',['RSolution',['../da/d7c/classggg_1_1solutions_1_1RSolution.html',1,'ggg::solutions']]],
-  ['rsolution_3c_20graph_3a_3agraph_20_3e_3',['RSolution&lt; graph::Graph &gt;',['../da/d7c/classggg_1_1solutions_1_1RSolution.html',1,'ggg::solutions']]],
-  ['rsqsolution_4',['RSQSolution',['../d3/da4/classggg_1_1solutions_1_1RSQSolution.html',1,'ggg::solutions']]],
-  ['rssolution_5',['RSSolution',['../dd/d77/classggg_1_1solutions_1_1RSSolution.html',1,'ggg::solutions']]],
-  ['rssolution_3c_20graph_3a_3agraph_20_3e_6',['RSSolution&lt; graph::Graph &gt;',['../dd/d77/classggg_1_1solutions_1_1RSSolution.html',1,'ggg::solutions']]]
+  ['outdegreevalidator_0',['OutDegreeValidator',['../d4/d90/structggg_1_1graphs_1_1OutDegreeValidator.html',1,'ggg::graphs::OutDegreeValidator&lt; MinOutDegree, MaxOutDegree &gt;'],['../d7/dc2/structggg_1_1mean__payoff_1_1graph_1_1OutDegreeValidator.html',1,'ggg::mean_payoff::graph::OutDegreeValidator&lt; MinOutDegree, MaxOutDegree &gt;'],['../d1/d45/structggg_1_1parity_1_1graph_1_1OutDegreeValidator.html',1,'ggg::parity::graph::OutDegreeValidator&lt; MinOutDegree, MaxOutDegree &gt;'],['../d6/d36/structggg_1_1stochastic__discounted_1_1graph_1_1OutDegreeValidator.html',1,'ggg::stochastic_discounted::graph::OutDegreeValidator&lt; MinOutDegree, MaxOutDegree &gt;']]]
 ];

@@ -1,6 +1,5 @@
 var searchData=
 [
-  ['index_2emd_0',['index.md',['../df/dcf/index_8md.html',1,'']]],
-  ['install_2emd_1',['install.md',['../de/da9/install_8md.html',1,'']]],
-  ['isolution_2ehpp_2',['isolution.hpp',['../df/d5c/isolution_8hpp.html',1,'']]]
+  ['finite_5fmemory_2ehpp_0',['finite_memory.hpp',['../d6/da7/finite__memory_8hpp.html',1,'']]],
+  ['flat_5fgame_2ehpp_1',['flat_game.hpp',['../da/d05/flat__game_8hpp.html',1,'']]]
 ];

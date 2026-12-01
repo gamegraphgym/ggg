@@ -1,5 +1,8 @@
 var searchData=
 [
-  ['finite_5fmemory_2ehpp_0',['finite_memory.hpp',['../d6/da7/finite__memory_8hpp.html',1,'']]],
-  ['formatting_5futils_2ehpp_1',['formatting_utils.hpp',['../df/de8/formatting__utils_8hpp.html',1,'']]]
+  ['deterministic_2ehpp_0',['deterministic.hpp',['../da/d22/deterministic_8hpp.html',1,'']]],
+  ['developing_2emd_1',['developing.md',['../da/d91/developing_8md.html',1,'']]],
+  ['discount_5futilities_2ehpp_2',['discount_utilities.hpp',['../d8/d52/discount__utilities_8hpp.html',1,'']]],
+  ['dkz_5fenergy_2ehpp_3',['dkz_energy.hpp',['../d4/d23/dkz__energy_8hpp.html',1,'']]],
+  ['dot_5freader_2ehpp_4',['dot_reader.hpp',['../d6/db8/dot__reader_8hpp.html',1,'']]]
 ];

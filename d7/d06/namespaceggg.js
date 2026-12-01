@@ -1,5 +1,6 @@
 var namespaceggg =
 [
+    [ "arena", "de/da2/namespaceggg_1_1arena.html", "de/da2/namespaceggg_1_1arena" ],
     [ "buechi", "d0/da9/namespaceggg_1_1buechi.html", "d0/da9/namespaceggg_1_1buechi" ],
     [ "graphs", "d6/da5/namespaceggg_1_1graphs.html", "d6/da5/namespaceggg_1_1graphs" ],
     [ "mean_payoff", "d3/d6e/namespaceggg_1_1mean__payoff.html", "d3/d6e/namespaceggg_1_1mean__payoff" ],
@@ -8,15 +9,15 @@ var namespaceggg =
     [ "solvers", "d0/dc2/namespaceggg_1_1solvers.html", "d0/dc2/namespaceggg_1_1solvers" ],
     [ "stochastic_discounted", "dd/d91/namespaceggg_1_1stochastic__discounted.html", "dd/d91/namespaceggg_1_1stochastic__discounted" ],
     [ "strategy", "d9/db5/namespaceggg_1_1strategy.html", [
-      [ "DeterministicStrategy", "d9/db5/namespaceggg_1_1strategy.html#a6673bbd227ba56b46f873e4ecd5f8f72", null ],
-      [ "FiniteMemoryStrategy", "d9/db5/namespaceggg_1_1strategy.html#a0eac85adf6d9b533a310fe3dc86daed5", null ],
-      [ "MixingStrategy", "d9/db5/namespaceggg_1_1strategy.html#a354fc163d64d5f74d0039297b782920a", null ],
-      [ "to_json", "d9/db5/namespaceggg_1_1strategy.html#acf25fd0deb92662090492b79271302bf", null ],
-      [ "to_json", "d9/db5/namespaceggg_1_1strategy.html#aafd6f82ff8857254561c61378ae9f317", null ],
-      [ "to_json", "d9/db5/namespaceggg_1_1strategy.html#a7fb5eca0a25ce1dc614cd245ab0b12d8", null ],
-      [ "to_stream", "d9/db5/namespaceggg_1_1strategy.html#ac52ed794c5ce70725acabd6eb7d3a916", null ],
-      [ "to_stream", "d9/db5/namespaceggg_1_1strategy.html#a462dc8d797736f9fab5d5821abcbe41f", null ],
-      [ "to_stream", "d9/db5/namespaceggg_1_1strategy.html#aa5919882eccf7066cbdc1b0329ebeec2", null ]
+      [ "DeterministicStrategy", "d9/db5/namespaceggg_1_1strategy.html#a6533202fd702b1c6dcb543371d62efd8", null ],
+      [ "FiniteMemoryStrategy", "d9/db5/namespaceggg_1_1strategy.html#ae6c7d5e950beb82a7f23e981f883587b", null ],
+      [ "MixingStrategy", "d9/db5/namespaceggg_1_1strategy.html#a7fc839e732cd8aec1763d8d108d31de9", null ],
+      [ "write_json", "d9/db5/namespaceggg_1_1strategy.html#aa9a9d0829cd52e1b6e527163126e5d02", null ],
+      [ "write_json", "d9/db5/namespaceggg_1_1strategy.html#a86cd772751a48c194b54cf421301ebe0", null ],
+      [ "write_json", "d9/db5/namespaceggg_1_1strategy.html#ae2a39400c049618701c3f858808b2550", null ],
+      [ "write_plain", "d9/db5/namespaceggg_1_1strategy.html#a0db425ab7ac8e1b60a0fd810511cd991", null ],
+      [ "write_plain", "d9/db5/namespaceggg_1_1strategy.html#a05a0f67cd438490f6e9f914252c47d9d", null ],
+      [ "write_plain", "d9/db5/namespaceggg_1_1strategy.html#aa4851a52d21f41f1737d22a07efddd08", null ]
     ] ],
     [ "utils", "dd/de8/namespaceggg_1_1utils.html", "dd/de8/namespaceggg_1_1utils" ],
     [ "get_version", "d7/d06/namespaceggg.html#ac93d12fb061648fd5749d6a9c46b0f68", null ],

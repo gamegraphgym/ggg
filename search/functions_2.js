@@ -1,4 +1,12 @@
 var searchData=
 [
-  ['empty_0',['empty',['../d5/d5a/classUintqueue.html#a39d4feec0bb0da8243788d8b3e03af42',1,'Uintqueue']]]
+  ['calculate_5fsimplex_0',['calculate_simplex',['../d8/dff/classSimplex.html#a3f2948ec8f9c08f0244bdfe35c27afe1',1,'Simplex']]],
+  ['clear_1',['clear',['../d5/d5a/classUintqueue.html#a60077d926bebfadfe10e29cc349070ed',1,'Uintqueue']]],
+  ['compress_5fpriorities_2',['compress_priorities',['../dc/dc0/namespaceggg_1_1graphs_1_1priority__utilities.html#ad39cb88cdcb7682826197054ce747ae0',1,'ggg::graphs::priority_utilities']]],
+  ['compute_5fattractor_3',['compute_attractor',['../d3/dd6/classggg_1_1arena_1_1RoundArena.html#ac6d8f069d77c23ee5dbdb4c5be53c0a8',1,'ggg::arena::RoundArena::compute_attractor()'],['../de/da2/namespaceggg_1_1arena.html#ab8bf82c70ece32822f04e38528401356',1,'ggg::arena::compute_attractor(const A &amp;arena, const typename A::Set &amp;target, int player, const typename A::Set &amp;within, Strategy *strategy=nullptr)'],['../de/da2/namespaceggg_1_1arena.html#a50ef2d785b91de084a494f9002341e0e',1,'ggg::arena::compute_attractor(const A &amp;arena, const typename A::Set &amp;target, int player)'],['../de/da2/namespaceggg_1_1arena.html#a6786cbc77dd7b06aed2cad684d9055c7',1,'ggg::arena::compute_attractor(const ExplicitArena &amp;arena, const VertexSet &amp;target, int player, const VertexSet &amp;within, MoveList *strategy=nullptr)'],['../d3/d98/namespaceggg_1_1graphs_1_1player__utilities.html#a4e745b50288f0fb312e1e0449f5ddf17',1,'ggg::graphs::player_utilities::compute_attractor()']]],
+  ['conjunction_4',['conjunction',['../d1/d85/structggg_1_1parity_1_1hoa_1_1detail_1_1LabelParser.html#a52916f20b0dc4212eae4a5eae4e0602e',1,'ggg::parity::hoa::detail::LabelParser']]],
+  ['contains_5',['contains',['../d5/d8c/classggg_1_1arena_1_1VertexSet.html#a6df87be2d76aa61498edf97d007fb21a',1,'ggg::arena::VertexSet']]],
+  ['controllable_6',['controllable',['../d3/dd6/classggg_1_1arena_1_1RoundArena.html#a51f8597e0844ea28644a0901930ef32f',1,'ggg::arena::RoundArena::controllable()'],['../dc/d36/structggg_1_1parity_1_1aiger_1_1Circuit_1_1Input.html#a1a55b1bdf74a72600d6c7fd812218ece',1,'ggg::parity::aiger::Circuit::Input::controllable()']]],
+  ['cpre_7',['cpre',['../d4/d00/classggg_1_1arena_1_1ExplicitArena.html#a469f8e2c4b933185f2f73d25ec153261',1,'ggg::arena::ExplicitArena::cpre()'],['../d3/dd6/classggg_1_1arena_1_1RoundArena.html#a139bda37614a54495f7eab84c36d64a5',1,'ggg::arena::RoundArena::cpre()'],['../d4/d24/classggg_1_1arena_1_1SymbolicArena.html#adece54d9c1574682b2d42c78b0bdde06',1,'ggg::arena::SymbolicArena::cpre()']]],
+  ['cube_8',['cube',['../de/da2/namespaceggg_1_1arena.html#abf8241af1f9c26b55492bc24c598c053',1,'ggg::arena']]]
 ];

@@ -1,6 +1,5 @@
 var searchData=
 [
-  ['gamegraphgenerator_0',['GameGraphGenerator',['../db/d7c/classggg_1_1utils_1_1GameGraphGenerator.html',1,'ggg::utils']]],
-  ['gamesolverwrapper_1',['GameSolverWrapper',['../d7/dbd/classggg_1_1utils_1_1GameSolverWrapper.html',1,'ggg::utils']]],
-  ['graphvalidationerror_2',['GraphValidationError',['../d7/dab/classggg_1_1graphs_1_1GraphValidationError.html',1,'ggg::graphs']]]
+  ['filteredvalidator_0',['FilteredValidator',['../d8/d0d/structggg_1_1stochastic__discounted_1_1graph_1_1FilteredValidator.html',1,'ggg::stochastic_discounted::graph']]],
+  ['flatgame_1',['FlatGame',['../d9/d19/structggg_1_1stochastic__discounted_1_1FlatGame.html',1,'ggg::stochastic_discounted']]]
 ];

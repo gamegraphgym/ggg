@@ -1,5 +1,6 @@
 var searchData=
 [
-  ['qsolution_0',['QSolution',['../dd/d5b/classggg_1_1solutions_1_1QSolution.html',1,'ggg::solutions']]],
-  ['qsolution_3c_20graphtype_2c_20double_20_3e_1',['QSolution&lt; GraphType, double &gt;',['../dd/d5b/classggg_1_1solutions_1_1QSolution.html',1,'ggg::solutions']]]
+  ['node_0',['Node',['../d8/d07/structggg_1_1parity_1_1hoa_1_1Automaton_1_1Node.html',1,'ggg::parity::hoa::Automaton']]],
+  ['noopvalidator_1',['NoOpValidator',['../d0/d60/structggg_1_1graphs_1_1NoOpValidator.html',1,'ggg::graphs']]],
+  ['nostrategy_2',['NoStrategy',['../d1/d35/structggg_1_1arena_1_1NoStrategy.html',1,'ggg::arena']]]
 ];

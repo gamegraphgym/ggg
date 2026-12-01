@@ -1,7 +1,10 @@
 var searchData=
 [
-  ['calculate_5fsimplex_0',['calculate_simplex',['../d8/dff/classSimplex.html#a3f2948ec8f9c08f0244bdfe35c27afe1',1,'Simplex']]],
-  ['clear_1',['clear',['../d5/d5a/classUintqueue.html#a60077d926bebfadfe10e29cc349070ed',1,'Uintqueue']]],
-  ['compress_5fpriorities_2',['compress_priorities',['../dc/dc0/namespaceggg_1_1graphs_1_1priority__utilities.html#ad39cb88cdcb7682826197054ce747ae0',1,'ggg::graphs::priority_utilities']]],
-  ['compute_5fattractor_3',['compute_attractor',['../d3/d98/namespaceggg_1_1graphs_1_1player__utilities.html#a24299b03f037490c861e32530d1eff76',1,'ggg::graphs::player_utilities']]]
+  ['back_0',['back',['../d5/d5a/classUintqueue.html#ae7886f7d6b050382db416a98e1e6d082',1,'Uintqueue']]],
+  ['back2_1',['back2',['../d5/d5a/classUintqueue.html#a3b586ab49ad39aac424724416f82e40b',1,'Uintqueue']]],
+  ['bdd_2',['bdd',['../da/d6f/classggg_1_1arena_1_1BddSet.html#af06a30218de1eba48634b2b904ac4c53',1,'ggg::arena::BddSet']]],
+  ['bdd_5fmemory_5fmib_3',['bdd_memory_mib',['../da/d78/classggg_1_1arena_1_1SylvanOptions.html#a60a9a716653896736f21f40a7d64a599',1,'ggg::arena::SylvanOptions']]],
+  ['bdd_5fvariable_4',['bdd_variable',['../de/d9a/namespaceggg_1_1arena_1_1detail.html#a6386c8693a60716f70883c021fee2874',1,'ggg::arena::detail']]],
+  ['bddset_5',['BddSet',['../da/d6f/classggg_1_1arena_1_1BddSet.html#a70b31a89a30fca0b4469935d82929c27',1,'ggg::arena::BddSet']]],
+  ['build_5fdot_5fgraph_6',['build_dot_graph',['../d5/df5/namespaceggg_1_1graphs_1_1detail.html#aeb9f3893ea5c4778aff18544a1afc7fe',1,'ggg::graphs::detail']]]
 ];

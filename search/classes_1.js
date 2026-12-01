@@ -1,5 +1,6 @@
 var searchData=
 [
-  ['compositevalidator_0',['CompositeValidator',['../d0/d9d/structggg_1_1graphs_1_1CompositeValidator.html',1,'ggg::graphs']]],
-  ['cyclevalidator_1',['CycleValidator',['../da/d06/structggg_1_1stochastic__discounted_1_1graph_1_1CycleValidator.html',1,'ggg::stochastic_discounted::graph']]]
+  ['balancedunion_0',['BalancedUnion',['../dd/d50/classggg_1_1arena_1_1detail_1_1BalancedUnion.html',1,'ggg::arena::detail']]],
+  ['bddset_1',['BddSet',['../da/d6f/classggg_1_1arena_1_1BddSet.html',1,'ggg::arena']]],
+  ['buechistatistics_2',['BuechiStatistics',['../d3/d26/structggg_1_1buechi_1_1BuechiStatistics.html',1,'ggg::buechi']]]
 ];

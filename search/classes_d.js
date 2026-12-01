@@ -1,20 +1,13 @@
 var searchData=
 [
-  ['simplex_0',['Simplex',['../d8/dff/classSimplex.html',1,'']]],
-  ['solver_1',['Solver',['../d4/de2/classggg_1_1solvers_1_1Solver.html',1,'ggg::solvers']]],
-  ['solver_3c_20ggg_3a_3aparity_3a_3agraph_3a_3agraph_2c_20ggg_3a_3asolutions_3a_3arssolution_3c_20ggg_3a_3aparity_3a_3agraph_3a_3agraph_20_3e_20_3e_2',['Solver&lt; ggg::parity::graph::Graph, ggg::solutions::RSSolution&lt; ggg::parity::graph::Graph &gt; &gt;',['../d4/de2/classggg_1_1solvers_1_1Solver.html',1,'ggg::solvers']]],
-  ['solver_3c_20graph_3a_3agraph_2c_20ggg_3a_3asolutions_3a_3arssolution_3c_20graph_3a_3agraph_20_3e_20_3e_3',['Solver&lt; graph::Graph, ggg::solutions::RSSolution&lt; graph::Graph &gt; &gt;',['../d4/de2/classggg_1_1solvers_1_1Solver.html',1,'ggg::solvers']]],
-  ['solver_3c_20graph_3a_3agraph_2c_20mscasolutiontype_20_3e_4',['Solver&lt; graph::Graph, MSCASolutionType &gt;',['../d4/de2/classggg_1_1solvers_1_1Solver.html',1,'ggg::solvers']]],
-  ['solver_3c_20graph_3a_3agraph_2c_20objectivesolutiontype_20_3e_5',['Solver&lt; graph::Graph, ObjectiveSolutionType &gt;',['../d4/de2/classggg_1_1solvers_1_1Solver.html',1,'ggg::solvers']]],
-  ['solver_3c_20graph_3a_3agraph_2c_20recursiveparitysolution_20_3e_6',['Solver&lt; graph::Graph, RecursiveParitySolution &gt;',['../d4/de2/classggg_1_1solvers_1_1Solver.html',1,'ggg::solvers']]],
-  ['solver_3c_20graph_3a_3agraph_2c_20solutiontype_20_3e_7',['Solver&lt; graph::Graph, SolutionType &gt;',['../d4/de2/classggg_1_1solvers_1_1Solver.html',1,'ggg::solvers']]],
-  ['solver_3c_20graph_3a_3agraph_2c_20strategysolutiontype_20_3e_8',['Solver&lt; graph::Graph, StrategySolutionType &gt;',['../d4/de2/classggg_1_1solvers_1_1Solver.html',1,'ggg::solvers']]],
-  ['solver_3c_20graph_3a_3agraph_2c_20valuesolutiontype_20_3e_9',['Solver&lt; graph::Graph, ValueSolutionType &gt;',['../d4/de2/classggg_1_1solvers_1_1Solver.html',1,'ggg::solvers']]],
-  ['ssolution_10',['SSolution',['../da/da0/classggg_1_1solutions_1_1SSolution.html',1,'ggg::solutions']]],
-  ['ssolution_3c_20graph_3a_3agraph_2c_20ggg_3a_3astrategy_3a_3adeterministicstrategy_3c_20graph_3a_3agraph_20_3e_20_3e_11',['SSolution&lt; graph::Graph, ggg::strategy::DeterministicStrategy&lt; graph::Graph &gt; &gt;',['../da/da0/classggg_1_1solutions_1_1SSolution.html',1,'ggg::solutions']]],
-  ['ssolution_3c_20graphtype_2c_20ggg_3a_3astrategy_3a_3adeterministicstrategy_3c_20graphtype_20_3e_20_3e_12',['SSolution&lt; GraphType, ggg::strategy::DeterministicStrategy&lt; GraphType &gt; &gt;',['../da/da0/classggg_1_1solutions_1_1SSolution.html',1,'ggg::solutions']]],
-  ['stochasticdiscountedgamegenerator_13',['StochasticDiscountedGameGenerator',['../d3/df5/classStochasticDiscountedGameGenerator.html',1,'']]],
-  ['stochasticdiscountedobjectivesolver_14',['StochasticDiscountedObjectiveSolver',['../df/dda/classggg_1_1stochastic__discounted_1_1StochasticDiscountedObjectiveSolver.html',1,'ggg::stochastic_discounted']]],
-  ['stochasticdiscountedstrategysolver_15',['StochasticDiscountedStrategySolver',['../d8/deb/classggg_1_1stochastic__discounted_1_1StochasticDiscountedStrategySolver.html',1,'ggg::stochastic_discounted']]],
-  ['stochasticdiscountedvaluesolver_16',['StochasticDiscountedValueSolver',['../d2/de3/classggg_1_1stochastic__discounted_1_1StochasticDiscountedValueSolver.html',1,'ggg::stochastic_discounted']]]
+  ['parity_0',['Parity',['../de/d48/structggg_1_1parity_1_1hoa_1_1Parity.html',1,'ggg::parity::hoa']]],
+  ['paritygamegenerator_1',['ParityGameGenerator',['../dd/d7c/classParityGameGenerator.html',1,'']]],
+  ['parseerror_2',['ParseError',['../d9/d0d/structggg_1_1graphs_1_1ParseError.html',1,'ggg::graphs']]],
+  ['pgscanner_3',['PGScanner',['../df/d57/structggg_1_1parity_1_1graph_1_1detail_1_1PGScanner.html',1,'ggg::parity::graph::detail']]],
+  ['playervalidator_4',['PlayerValidator',['../d0/dce/structggg_1_1graphs_1_1player__utilities_1_1PlayerValidator.html',1,'ggg::graphs::player_utilities::PlayerValidator&lt; AllowedPlayers &gt;'],['../db/d16/structggg_1_1mean__payoff_1_1graph_1_1PlayerValidator.html',1,'ggg::mean_payoff::graph::PlayerValidator&lt; AllowedPlayers &gt;'],['../d8/d8b/structggg_1_1parity_1_1graph_1_1PlayerValidator.html',1,'ggg::parity::graph::PlayerValidator&lt; AllowedPlayers &gt;'],['../d8/d46/structggg_1_1stochastic__discounted_1_1graph_1_1PlayerValidator.html',1,'ggg::stochastic_discounted::graph::PlayerValidator&lt; AllowedPlayers &gt;']]],
+  ['prioritypromotionsolver_5',['PriorityPromotionSolver',['../d8/d63/classggg_1_1parity_1_1PriorityPromotionSolver.html',1,'ggg::parity']]],
+  ['priorityvalidator_6',['PriorityValidator',['../d0/d7f/structggg_1_1graphs_1_1priority__utilities_1_1PriorityValidator.html',1,'ggg::graphs::priority_utilities::PriorityValidator&lt; MinPriority, MaxPriority &gt;'],['../db/d10/structggg_1_1parity_1_1graph_1_1PriorityValidator.html',1,'ggg::parity::graph::PriorityValidator&lt; MinPriority, MaxPriority &gt;']]],
+  ['probabilisticcyclevalidator_7',['ProbabilisticCycleValidator',['../d0/d9b/structggg_1_1stochastic__discounted_1_1graph_1_1ProbabilisticCycleValidator.html',1,'ggg::stochastic_discounted::graph']]],
+  ['probabilityvalidator_8',['ProbabilityValidator',['../dd/db1/structggg_1_1graphs_1_1probability__utilities_1_1ProbabilityValidator.html',1,'ggg::graphs::probability_utilities::ProbabilityValidator'],['../d6/ddb/structggg_1_1stochastic__discounted_1_1graph_1_1ProbabilityValidator.html',1,'ggg::stochastic_discounted::graph::ProbabilityValidator']]],
+  ['progressivesmallprogressmeasuressolver_9',['ProgressiveSmallProgressMeasuresSolver',['../da/d2f/classggg_1_1parity_1_1ProgressiveSmallProgressMeasuresSolver.html',1,'ggg::parity']]]
 ];

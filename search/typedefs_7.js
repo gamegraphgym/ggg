@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['uint_0',['uint',['../d5/d5a/classUintqueue.html#aaadc488b32b31f38c9ac369b1f0dd007',1,'Uintqueue']]]
+  ['objectivesolutiontype_0',['ObjectiveSolutionType',['../dd/d91/namespaceggg_1_1stochastic__discounted.html#abb24e7bcab9d23a4e75436b46f3fe764',1,'ggg::stochastic_discounted']]]
 ];

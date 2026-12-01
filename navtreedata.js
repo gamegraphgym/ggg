@@ -50,10 +50,11 @@ var NAVTREE =
         [ "Class Index", "classes.html", null ],
         [ "Class Hierarchy", "hierarchy.html", "hierarchy" ],
         [ "Class Members", "functions.html", [
-          [ "All", "functions.html", null ],
-          [ "Functions", "functions_func.html", null ],
+          [ "All", "functions.html", "functions_dup" ],
+          [ "Functions", "functions_func.html", "functions_func" ],
           [ "Variables", "functions_vars.html", null ],
           [ "Typedefs", "functions_type.html", null ],
+          [ "Enumerations", "functions_enum.html", null ],
           [ "Related Symbols", "functions_rela.html", null ]
         ] ]
       ] ]
@@ -64,8 +65,13 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"da/d04/conceptggg_1_1solutions_1_1HasInitialStateStatus.html"
+"d3/dc1/structggg_1_1parity_1_1ZielonkaStatistics.html#a265ce40068d941ee0b903cfd89395977",
+"d7/d43/structggg_1_1stochastic__discounted_1_1graph_1_1UniqueNamesValidator.html#a83e1ffe3d29a85b7fb99b2616cd8eae7",
+"da/d6f/classggg_1_1arena_1_1BddSet.html#a70b31a89a30fca0b4469935d82929c27",
+"dd/d7c/classParityGameGenerator.html#aca7eec195677a55cdc01fde40714df84",
+"usergroup0.html"
 ];
 
-var SYNCONMSG = 'click to disable panel synchronisation';
-var SYNCOFFMSG = 'click to enable panel synchronisation';
+var SYNCONMSG = 'click to disable panel synchronization';
+var SYNCOFFMSG = 'click to enable panel synchronization';
+var LISTOFALLMEMBERS = 'List of all members';
